@@ -22,8 +22,8 @@ messaging.onBackgroundMessage(function (payload) {
   var link = d.link || './';
   return self.registration.showNotification(title, {
     body: body,
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
+    icon: 'icon.svg',
+    badge: 'icon.svg',
     dir: 'rtl',
     lang: 'ar',
     tag: d.tag || 'mozna-reminder',
