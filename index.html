@@ -303,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:50 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 5:05 م</div>
         </div>
     </div>
 
@@ -453,7 +453,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:50 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 5:05 م</div></div></div>
             </div>
         </div>
     </div>
@@ -1279,17 +1279,12 @@
             early_checkout: { label: 'انصراف مبكر', icon: 'fa-clock-rotate-left', color: '#c0601a' },
             long_break: { label: 'استراحة أطول من المسموح', icon: 'fa-hourglass-half', color: '#b3402f' }
         };
+        // إشعارات الحضور والانصراف: للأدمن فقط (قرار المستخدم) — مش لمدير القسم ولا للموظف نفسه
         function attendanceManagers(user) {
-            const depts = ((user && user.departments) || []).map(normName);
-            const ids = [];
-            activeUsers().forEach(u => {
-                if (!u || !u.id || u.id === (user && user.id)) return;
-                if (u.role === 'admin') { ids.push(u.id); return; }
-                if (u.role !== 'manager') return;
-                const ud = (u.departments || []).map(normName);
-                if (ud.some(d => depts.indexOf(d) >= 0)) ids.push(u.id);
-            });
-            return ids.filter((v, i, a) => a.indexOf(v) === i);
+            return activeUsers()
+                .filter(u => u && u.id && u.role === 'admin' && (!user || u.id !== user.id))
+                .map(u => u.id)
+                .filter((v, i, a) => a.indexOf(v) === i);
         }
         function attendanceNotify(kind, user, timeStr, extra) {
             try {
