@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
-    <meta name="theme-color" content="#343a40">
+    <meta name="theme-color" content="#0c5424">
+    <link rel="manifest" href="manifest.json">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -34,6 +35,14 @@
         .notif-item:hover { background-color: #f8f9fa; }
         .notif-unread { background-color: #e7f1ff; font-weight: bold; }
         .top-bar { background: white; padding: 10px 20px; border-bottom: 1px solid #dee2e6; position: sticky; top: 0; z-index: 1000; }
+        /* موبايل: المودال جوه الشاشة، والمحتوى هو اللي بيتحرك، والأزرار بتفضل متاحة */
+        @media (max-width: 767.98px) {
+            .modal-dialog { margin: .5rem; max-width: calc(100vw - 1rem); }
+            .modal-dialog.modal-lg, .modal-dialog.modal-xl { max-width: calc(100vw - 1rem); }
+            .modal-content { max-height: calc(100vh - 1rem); }
+            .modal-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+            .modal-header, .modal-footer { flex-shrink: 0; }
+        }
         .profile-pic { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #007bff; }
         .inventory-item { border-left: 5px solid #007bff; }
         .inventory-item.low-stock { border-left-color: #dc3545; background-color: #fff5f5; }
@@ -82,7 +91,9 @@
             pointer-events: none;
             z-index: 0;
         }
-        #appSection, #loginScreen, .modal { position: relative; z-index: 1; }
+        #appSection, #loginSection { position: relative; z-index: 1; }
+        /* المودال لازم يفضل فوق الصفحة (fixed) — لو بقى relative بيتحط آخر الصفحة ويبان معلّق */
+        .modal { z-index: 1055; }
         h1, h2, h3, h4, h5, h6, .display-6 {
             font-family: 'Amiri', Georgia, 'Times New Roman', serif !important;
             color: var(--moz-green-dark);
@@ -212,6 +223,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة c61b201 — 12 ديسمبر 17:41</div>
         </div>
     </div>
 
@@ -323,7 +335,7 @@
                     <h2 class="mb-3">المناسبات (أعياد ميلاد وذكريات تعيين)</h2>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة c61b201 — 12 ديسمبر 17:41</div></div></div>
             </div>
         </div>
     </div>
@@ -420,6 +432,39 @@
         // روابط http/https بس، وأي حاجة تانية تترمي
         function safeUrl(u) { return (typeof u === 'string' && /^https?:\/\//i.test(u)) ? esc(u) : ''; }
         // صور: data:image أو https بس
+        // أي قراءة بتحصل في الواجهة ليها سقف زمني: لو الخادم مردش، بنقول للمستخدم بدل ما الشاشة تعلّق
+        function withTimeout(promise, ms, label) {
+            return new Promise(function (resolve, reject) {
+                let settled = false;
+                const timer = setTimeout(function () {
+                    if (settled) return;
+                    settled = true;
+                    const e = new Error('timeout:' + (label || ''));
+                    e.code = 'timeout';
+                    reject(e);
+                }, ms || 8000);
+                Promise.resolve(promise).then(function (v) {
+                    if (settled) return;
+                    settled = true; clearTimeout(timer); resolve(v);
+                }, function (err) {
+                    if (settled) return;
+                    settled = true; clearTimeout(timer); reject(err);
+                });
+            });
+        }
+        function editLoadFailed(type, id, err) {
+            const code = (err && (err.code || err.message)) || 'unknown';
+            console.error('[mozna] فشل تحميل بيانات التعديل', type, id, code);
+            const body = document.getElementById('addModalBody');
+            const title = document.getElementById('addModalTitle');
+            if (title) title.innerText = 'تعذر التحميل';
+            if (body) body.innerHTML = '<div class="alert alert-warning m-3">تعذر تحميل البيانات — جرّب تاني.'
+                + '<div class="small text-muted mt-1" style="direction:ltr">' + esc(code) + '</div>'
+                + '<div class="mt-3"><button class="btn btn-primary btn-sm" onclick="openEditModal(\'' + esc(type) + '\',\'' + esc(id) + '\')">إعادة المحاولة</button> '
+                + '<button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">إغلاق</button></div></div>';
+            toastr.error('تعذر تحميل البيانات — جرّب تاني');
+        }
+
         // فتح المودال بأمان: بنشيل أي خلفية قديمة الأول عشان الصفحة متتقفلش
         function showModalSafe(el) {
             if (!el) return;
@@ -1589,7 +1634,9 @@
             currentHRUserId = userId;
             const user = allUsers.find(u => u.id === userId); if(!user) return;
             document.getElementById('hrProfileTitle').innerText = `ملف الموظف: ${esc(user.name)}`;
-            
+            // المودال يفتح فورًا، والتبويبات تتحمّل بعده
+            showModalSafe(document.getElementById('hrProfileModal'));
+
             const body = document.getElementById('hrProfileBody');
             body.innerHTML = `
                 ${(currentUserData && currentUserData.role === 'admin') ? '<div class="d-flex justify-content-end mb-2"><button class="btn btn-sm btn-outline-success" onclick="exportVisibleTables(\'hrProfileBody\', \'بيانات الموظف\')"><i class="fas fa-file-excel"></i> تصدير الجداول المعروضة</button></div>' : ''}
@@ -1806,7 +1853,8 @@
             Promise.all([
                 db.ref('users/' + userId).update(updates),
                 db.ref('salaries/' + userId).set(salaryVal)
-            ]).then(() => toastr.success('تم حفظ البيانات')).catch(err => toastr.error(err.message));
+            ]).then(() => toastr.success('تم حفظ التعديلات'))
+              .catch(err => { console.error('[mozna] فشل حفظ ملف الموظف', userId, err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); });
         }
 
         async function uploadBrandLogo() {
@@ -3831,7 +3879,7 @@
             try {
                 await db.ref('settings/companyRules').set(payload);
                 toastr.success('تم حفظ الإعدادات');
-            } catch (err) { toastr.error('مشكلة في الحفظ: ' + err.message); }
+            } catch (err) { console.error('[mozna] فشل حفظ الإعدادات', err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); }
         }
         let kpiEvalUser = '', kpiEvalMonth = '';
         function loadKpiEvalUI() {
@@ -4215,9 +4263,26 @@
         }
         async function openEditModal(type, id) {
             const __path = (type === 'product') ? 'productsSettings' : (type + 's');
-            const snap = await db.ref(__path + '/' + id).once('value'); const data = snap.val(); if(!data) { toastr.error('العنصر مش موجود'); return; }
             currentEdit = { id, type: __path };
             const body = document.getElementById('addModalBody'); const title = document.getElementById('addModalTitle');
+            // بنفتح المودال فورًا عشان أي ضغطة يبقى ليها نتيجة ظاهرة، وبعدها بنحمّل البيانات
+            if (title) title.innerText = 'جاري التحميل...';
+            if (body) body.innerHTML = '<div class="text-center text-muted p-4"><span class="spinner-border spinner-border-sm me-2"></span>جاري تحميل البيانات...</div>';
+            showModalSafe(document.getElementById('addModal'));
+            let data = null;
+            try {
+                const snap = await withTimeout(db.ref(__path + '/' + id).once('value'), 8000, __path);
+                data = snap.val();
+            } catch (err) {
+                editLoadFailed(type, id, err);
+                return;
+            }
+            if (!data) {
+                if (title) title.innerText = 'غير موجود';
+                if (body) body.innerHTML = '<div class="alert alert-warning m-3">العنصر مش موجود — يمكن اتحذف.</div>';
+                toastr.error('العنصر مش موجود');
+                return;
+            }
             if (type === 'user') {
                 title.innerText = 'تعديل مستخدم';
                 const imgSrc = data.photoURL || 'https://via.placeholder.com/100';
@@ -4226,7 +4291,7 @@
                 const salaryField = isAdminEditor
                     ? `<label class="form-label small text-muted">الراتب الأساسي</label><input type="number" id="newSalary" class="form-control mb-2" value="${getSalary(data)}">`
                     : `<label class="form-label small text-muted">الراتب الأساسي (يُعدّل من الإدارة فقط)</label><input type="number" id="newSalary" class="form-control mb-2" value="${getSalary(data)}" readonly disabled style="background:#e9ecef; cursor:not-allowed;">`;
-                body.innerHTML = `<div class="text-center mb-3"><img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview"><br><input type="file" id="profilePhoto" accept="image/*"></div><input type="text" id="newName" class="form-control mb-2" value="${esc(data.name)}"><input type="email" id="newEmail" class="form-control mb-2" value="${esc(data.email)}" readonly><input type="text" id="newPhone" class="form-control mb-2" value="${esc(data.phone || '')}"><input type="date" id="newHireDate" class="form-control mb-2" value="${esc(data.hireDate || '')}"><input type="text" id="newJobTitle" class="form-control mb-2" value="${esc(data.jobTitle || '')}">${salaryField}`;
+                body.innerHTML = `<div class="text-center mb-3"><img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview"><br><input type="file" id="profilePhoto" accept="image/*"></div><input type="text" id="newName" class="form-control mb-2" value="${esc(data.name)}"><input type="email" id="newEmail" class="form-control mb-2" value="${esc(data.email)}" readonly><input type="text" id="newPhone" class="form-control mb-2" value="${esc(data.phone || '')}"><input type="date" id="newHireDate" class="form-control mb-2" value="${esc(data.hireDate || '')}"><input type="text" id="newJobTitle" class="form-control mb-2" value="${esc(data.jobTitle || '')}">${salaryField}<label class="form-label small text-muted mb-0">نموذج الأجر</label><select id="newPayModel" class="form-control mb-2">${[['kpi','راتب أساسي مقسوم 60% متغير (KPI) + 40% ثابت (انضباط)'],['fixed','راتب ثابت فقط'],['fixed_commission','راتب ثابت + عمولة'],['fixed_pending','راتب ثابت — طريقة حساب المبيعات لسه مش محددة']].map(o => `<option value="${o[0]}" ${(data.payModel || 'kpi') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select><label class="form-label small text-muted mb-0">الراتب الثابت (جنيه)</label><input type="number" id="newFixedSalary" class="form-control mb-2" value="${esc(data.fixedSalary || 0)}">`;
                 document.getElementById('profilePhoto').addEventListener('change', e => { if(e.target.files[0]) document.getElementById('profileImgPreview').src = URL.createObjectURL(e.target.files[0]); });
             }
             else if (type === 'inventory') { title.innerText='تعديل صنف'; body.innerHTML = `<input type="text" id="invName" class="form-control mb-2" value="${esc(data.name)}"><select id="invCategory" class="form-control mb-2"><option ${data.category==='مواد خام'?'selected':''}>مواد خام</option><option ${data.category==='منتج نهائي'?'selected':''}>منتج نهائي</option></select><select id="invSize" class="form-control mb-2"><option ${data.size==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.size==='طن'?'selected':''}>طن</option><option ${data.size==='لتر'?'selected':''}>لتر</option></select><input type="number" id="invQty" class="form-control mb-2" value="${esc(data.qty)}">`; }
@@ -4249,6 +4314,10 @@
                 if (currentUserData.role === 'admin') {
                     const salEl = document.getElementById('newSalary');
                     if (salEl && !salEl.disabled) upd.__salary = salEl.value;
+                    const pmEl = document.getElementById('newPayModel');
+                    if (pmEl) upd.payModel = pmEl.value;
+                    const fsEl = document.getElementById('newFixedSalary');
+                    if (fsEl) upd.fixedSalary = num(fsEl.value);
                 }
                 const fileInput = document.getElementById('profilePhoto');
                 if (fileInput && fileInput.files[0]) { toastr.info('جاري رفع الصورة...'); upd.photoURL = await uploadFile(fileInput.files[0]); }
@@ -4265,7 +4334,8 @@
             const __salary = upd.__salary; delete upd.__salary;
             const __ops = [db.ref(t + '/' + id).update(upd)];
             if (__salary !== undefined && t === 'users') __ops.push(db.ref('salaries/' + id).set(num(__salary)));
-            Promise.all(__ops).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم الحفظ'); }).catch(err => toastr.error(err.message));
+            Promise.all(__ops).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم حفظ التعديلات'); })
+                .catch(err => { console.error('[mozna] فشل حفظ التعديل', t, id, err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); });
         }
 
         function openDeleteModal(id, type) { currentDelete = { id, type }; showModalSafe(document.getElementById('deleteModal')); }

@@ -21,4 +21,4 @@ jobs:
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
-        run: node scripts/send-reminders.mjs
+        run: node send-reminders.mjs
