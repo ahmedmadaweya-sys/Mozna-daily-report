@@ -225,7 +225,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:40</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:45</div>
         </div>
     </div>
 
@@ -340,7 +340,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:40</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:45</div></div></div>
             </div>
         </div>
     </div>
@@ -473,14 +473,46 @@
         // فتح المودال بأمان: بنشيل أي خلفية قديمة الأول عشان الصفحة متتقفلش
         function showModalSafe(el) {
             if (!el) return;
-            try {
-                document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
-                document.body.classList.remove('modal-open');
-                document.body.style.overflow = '';
-                document.body.style.paddingRight = '';
-            } catch (e) {}
+            // لو فيه نافذة مفتوحة بالفعل، ما نلمسش الخلفيات: النافذة الجديدة لازم تطلع فوقيها مش تمسح اللي تحتها.
+            var openNow = 0;
+            try { openNow = document.querySelectorAll('.modal.show').length; } catch (e) { openNow = 0; }
+            if (!openNow) {
+                try {
+                    document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                    document.body.classList.remove('modal-open');
+                    document.body.style.overflow = '';
+                    document.body.style.paddingRight = '';
+                } catch (e) {}
+                el.style.zIndex = '';
+            } else {
+                // نافذة فوق نافذة: نرفع ترتيب الجديدة وخلفيتها فوق اللي تحتها
+                el.style.zIndex = String(1055 + openNow * 20);
+            }
             bootstrap.Modal.getOrCreateInstance(el).show();
+            if (openNow) {
+                setTimeout(function () {
+                    var backs = document.querySelectorAll('.modal-backdrop');
+                    if (backs.length) backs[backs.length - 1].style.zIndex = String(1055 + openNow * 20 - 5);
+                }, 0);
+            }
         }
+        // لما نافذة فوق نافذة تتقفل، نرجّع الصفحة مقفولة والخلفية موجودة للنافذة اللي تحتها
+        document.addEventListener('hidden.bs.modal', function () {
+            setTimeout(function () {
+                try {
+                    if (document.querySelector('.modal.show')) {
+                        document.body.classList.add('modal-open');
+                        document.body.style.overflow = 'hidden';
+                        if (!document.querySelector('.modal-backdrop')) {
+                            var bd = document.createElement('div');
+                            bd.className = 'modal-backdrop fade show';
+                            bd.style.zIndex = '1050';
+                            document.body.appendChild(bd);
+                        }
+                    }
+                } catch (e) {}
+            }, 0);
+        });
         function safeImg(u) { return (typeof u === 'string' && /^(data:image\/[a-z0-9.+-]+;base64,|https:\/\/)/i.test(u)) ? esc(u) : ''; }
         function num(v) { const n = parseFloat(v); return isFinite(n) ? n : 0; }
         function round2(v) { return Math.round((num(v) + Number.EPSILON) * 100) / 100; }
