@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 12:50</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 1:05 م</div>
         </div>
     </div>
 
@@ -355,9 +355,22 @@
                         <div class="col-md-9 d-flex flex-column" style="height:calc(100vh - 360px); min-height:340px;">
                             <div id="chatHeader" class="p-2 border-bottom fw-bold text-primary"></div>
                             <div id="chatMessages" class="flex-grow-1 p-3" style="overflow-y:auto; min-height:0; background:#faf7ef;"></div>
-                            <div class="p-2 border-top d-flex gap-2">
-                                <input id="chatInput" class="form-control" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter'){sendChat();}">
-                                <button class="btn btn-primary" onclick="sendChat()"><i class="fas fa-paper-plane"></i> إرسال</button>
+                            <div class="border-top">
+                                <div id="chatPicker" class="px-2 pt-2" style="display:none; background:#fff; border-bottom:1px solid var(--moz-line);">
+                                    <div class="d-flex gap-1 mb-2">
+                                        <button type="button" id="chatTabEmoji" class="btn btn-sm btn-success" onclick="chatPickerTab('emoji')">إيموجي</button>
+                                        <button type="button" id="chatTabSticker" class="btn btn-sm btn-light border" onclick="chatPickerTab('sticker')">استيكرز</button>
+                                        <button type="button" class="btn btn-sm btn-light border ms-auto" onclick="toggleChatPicker('')" title="إغلاق">&times;</button>
+                                    </div>
+                                    <div id="chatEmojiPane" style="max-height:150px; overflow-y:auto;"></div>
+                                    <div id="chatStickerPane" style="max-height:150px; overflow-y:auto; display:none;"></div>
+                                </div>
+                                <div class="p-2 d-flex gap-2 align-items-center">
+                                    <button type="button" class="btn btn-light border px-2" style="flex:0 0 auto; font-size:1.1rem;" onclick="toggleChatPicker('emoji')" title="إيموجي">😊</button>
+                                    <button type="button" class="btn btn-light border px-2" style="flex:0 0 auto;" onclick="toggleChatPicker('sticker')" title="استيكرز"><i class="fas fa-note-sticky"></i></button>
+                                    <input id="chatInput" class="form-control" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter'){sendChat();}">
+                                    <button class="btn btn-primary" style="flex:0 0 auto;" onclick="sendChat()"><i class="fas fa-paper-plane"></i><span class="d-none d-md-inline"> إرسال</span></button>
+                                </div>
                             </div>
                         </div>
                     </div></div>
@@ -369,7 +382,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 12:50</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 1:05 م</div></div></div>
             </div>
         </div>
     </div>
@@ -1169,6 +1182,7 @@
             const list = chatChannelList(currentUserData);
             if (!list.some(c => c.key === chatChannel)) chatChannel = 'general';
             box.innerHTML = list.map(c => `<a href="#" class="d-block p-3 border-bottom text-decoration-none ${c.key === chatChannel ? 'fw-bold text-primary bg-light' : 'text-dark'}" onclick="openChatChannel('${esc(c.key)}'); return false;"><i class="fas ${c.key === 'general' ? 'fa-users' : 'fa-sitemap'}"></i> ${esc(c.name)}</a>`).join('');
+            buildChatPicker();
             openChatChannel(chatChannel);
         }
         function openChatChannel(key) {
@@ -1215,7 +1229,7 @@
                 } catch (e) { delete chatMyReads[m.id]; }
             });
         }
-        function canSeeChatReads() { return !!(currentUserData && (currentUserData.role === 'admin' || currentUserData.role === 'manager')); }
+        function canSeeChatReads() { return !!(currentUserData && currentUserData.role === 'admin'); }
         function chatReadInfo(m) {
             const others = activeUsers().filter(u => u && u.id && u.id !== m.uid);
             const rmap = chatReads[m.id] || {};
@@ -1251,12 +1265,83 @@
                 return `<div class="mb-2 d-flex ${mine ? 'justify-content-start' : 'justify-content-end'}">
                     <div class="p-2 rounded" style="max-width:75%; background:${mine ? '#e8f2ec' : '#fff'}; border:1px solid var(--moz-line);">
                         <div class="small fw-bold" style="color:var(--moz-green-dark);">${esc(m.name || '')}</div>
-                        <div dir="auto" style="white-space:pre-wrap; word-break:break-word; font-family:'Tajawal','Segoe UI','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',Tahoma,sans-serif;">${esc(chatClean(m.text || ''))}</div>
+                        ${m.sticker ? `<div class="text-center rounded p-2 mb-1" style="background:#f3f8f4; border:1px dashed var(--moz-line); min-width:96px;"><div style="font-size:2rem; line-height:1.1;">${esc(m.text || '').split(' ')[0]}</div><div class="small fw-bold" style="color:var(--moz-green-dark);">${esc(chatClean(m.text || '').replace(/^\S+\s*/, ''))}</div></div>` : `<div dir="auto" style="white-space:pre-wrap; word-break:break-word; font-family:'Tajawal','Segoe UI','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',Tahoma,sans-serif;">${esc(chatClean(m.text || ''))}</div>`}
                         <div class="text-muted" style="font-size:.7rem;">${esc(t)}</div>
                         ${reads}
                     </div></div>`;
             }).join('') : '<div class="text-muted small p-2">مفيش رسائل لسه — ابدأ الكلام.</div>';
             el.scrollTop = el.scrollHeight;
+        }
+        // ===== إيموجي واستيكرز في محادثات الفريق =====
+        const CHAT_EMOJI = {
+            'وشوش': ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','😉','😍','🥰','😘','😎','🤩','🥳','😌','😴','🤔','🤨','😐','😑','😬','🙄','😏','😢','😭','😤','😠','😱','😳','🤗','🤭','🤫','🤝','🙏','👍','👎','👏','🙌','💪','👌','✌️','🤞','☝️','👉','👈','✋','🤚','🫡','🫶'],
+            'قلوب': ['❤️','🧡','💚','💙','💜','🖤','🤍','💛','💔','💕','💖','💗','💞','💯','✨','⭐','🌟','🔥','🎉','🎊','🎁','🏆','🥇','👑','💡','📌','📎','📅','📊','📈','💰','💵','⏰','⌛','✅','❌','⚠️','❓','❗','🆗','🆕','🔴','🟢','🔵','⚪','⚫'],
+            'شغل': ['💼','🖥️','💻','⌨️','🖱️','📱','☎️','📞','📧','📨','📝','✏️','🖊️','📋','📁','📂','🗂️','🗒️','📖','📚','🔍','🔧','🔨','⚙️','🛠️','🧰','🚚','🚛','🏭','🏢','🏬','🧪','🧬','🔬','⚗️','🧴','🧼','🪣','🛒','📦','🏷️','🧾','💳','🤝','🕐','🕔','📆','🗓️'],
+            'أكل وقهوة': ['☕','🫖','🍵','🥤','🧃','💧','🍎','🍌','🍊','🍇','🍉','🍓','🥭','🥗','🥙','🌮','🍕','🍔','🍟','🍗','🍖','🍞','🥐','🍰','🎂','🍫','🍬','🍯','🥛','🧊'],
+            'مناسبات': ['🎈','🎀','🎊','🎉','🎂','🕯️','🌹','🌺','🌻','🌸','🎄','🎇','🎆','🧨','🕌','🌙','🕋','🤲','📿','☪️','🇪🇬','🌟','💫','🎓','💍','👶','🚗','✈️','🏖️','🌍']
+        };
+        const CHAT_STICKERS = [
+            { id: 'thanks', e: '🙏', t: 'شكرًا' },
+            { id: 'done', e: '✅', t: 'تمام' },
+            { id: 'bravo', e: '👏', t: 'برافو' },
+            { id: 'morning', e: '☀️', t: 'صباح الخير' },
+            { id: 'keep', e: '💪', t: 'استمر' },
+            { id: 'congrats', e: '🎉', t: 'مبروك' },
+            { id: 'withyou', e: '🤝', t: 'معاك' },
+            { id: 'goodluck', e: '🌟', t: 'بالتوفيق' },
+            { id: 'note', e: '📌', t: 'راجع ده' },
+            { id: 'coffee', e: '☕', t: 'قهوة؟' },
+            { id: 'time', e: '⏰', t: 'الوقت ضيق' },
+            { id: 'love', e: '❤️', t: 'تسلم' }
+        ];
+        function buildChatPicker() {
+            const ep = document.getElementById('chatEmojiPane');
+            if (ep && !ep.dataset.built) {
+                ep.innerHTML = Object.keys(CHAT_EMOJI).map(cat => `<div class="small text-muted fw-bold mb-1">${esc(cat)}</div>
+                    <div class="d-flex flex-wrap gap-1 mb-2">${CHAT_EMOJI[cat].map(e => `<button type="button" class="btn btn-light border" style="font-size:1.15rem; line-height:1; padding:.15rem .3rem;" onclick="chatInsertEmoji('${e}')">${e}</button>`).join('')}</div>`).join('');
+                ep.dataset.built = '1';
+            }
+            const sp = document.getElementById('chatStickerPane');
+            if (sp && !sp.dataset.built) {
+                sp.innerHTML = `<div class="d-flex flex-wrap gap-2">${CHAT_STICKERS.map(st => `<button type="button" class="btn p-2" style="min-width:88px; background:#f3f8f4; border:1px solid var(--moz-line); border-radius:12px;" onclick="chatSendSticker('${st.id}')"><div style="font-size:1.8rem; line-height:1.1;">${st.e}</div><div class="small fw-bold" style="color:var(--moz-green-dark);">${esc(st.t)}</div></button>`).join('')}</div>`;
+                sp.dataset.built = '1';
+            }
+        }
+        function chatPickerTab(which) {
+            buildChatPicker();
+            const ep = document.getElementById('chatEmojiPane'), sp = document.getElementById('chatStickerPane');
+            const be = document.getElementById('chatTabEmoji'), bs = document.getElementById('chatTabSticker');
+            if (!ep || !sp) return;
+            const emoji = which !== 'sticker';
+            ep.style.display = emoji ? '' : 'none';
+            sp.style.display = emoji ? 'none' : '';
+            if (be) be.className = 'btn btn-sm ' + (emoji ? 'btn-success' : 'btn-light border');
+            if (bs) bs.className = 'btn btn-sm ' + (emoji ? 'btn-light border' : 'btn-success');
+        }
+        function toggleChatPicker(which) {
+            const box = document.getElementById('chatPicker');
+            if (!box) return;
+            if (!which || box.style.display !== 'none') { if (!which) { box.style.display = 'none'; return; } }
+            box.style.display = '';
+            chatPickerTab(which || 'emoji');
+        }
+        function chatInsertEmoji(e) {
+            const inp = document.getElementById('chatInput');
+            if (!inp) return;
+            const at = (typeof inp.selectionStart === 'number') ? inp.selectionStart : inp.value.length;
+            inp.value = inp.value.slice(0, at) + e + inp.value.slice(inp.selectionEnd != null ? inp.selectionEnd : at);
+            try { inp.focus(); inp.selectionStart = inp.selectionEnd = at + e.length; } catch (err) {}
+        }
+        function chatSendSticker(id) {
+            const st = CHAT_STICKERS.find(x => x.id === id);
+            if (!st || !currentUserData) return;
+            if (!can('add', 'chat')) return toastr.warning('مالكش صلاحية الكتابة');
+            const box = document.getElementById('chatPicker');
+            if (box) box.style.display = 'none';
+            db.ref('chat/' + chatChannel + '/messages').push({
+                uid: currentUserData.id, name: currentUserData.name, text: st.e + ' ' + st.t,
+                sticker: st.id, at: firebase.database.ServerValue.TIMESTAMP, dept: chatChannel
+            }).catch(() => toastr.error('الاستيكر مبعتش، جرب تاني'));
         }
         function sendChat() {
             const inp = document.getElementById('chatInput');
