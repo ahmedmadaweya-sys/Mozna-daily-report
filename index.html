@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 1:05 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 1:25 م</div>
         </div>
     </div>
 
@@ -335,7 +335,19 @@
                 <div id="requestsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المشتريات</h2><div id="requestsActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="requestsTable"><thead><tr><th>رقم</th><th>الصنف</th><th>الكمية</th><th>طالب الطلب</th><th>موجه لـ</th><th>الحالة</th></tr></thead><tbody id="requestsTbody"></tbody></table></div></div></div>
                 <div id="productionSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>طلبات الإنتاج</h2><div id="productionActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="productionTable"><thead><tr><th>كود</th><th>المنتج</th><th>الكمية</th><th>القسم</th><th>الموظف</th><th>الحالة</th></tr></thead><tbody id="productionTbody"></tbody></table></div></div></div>
                 <div id="missionsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المأموريات</h2><div id="missionsActions"></div></div><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#missionsActive">جارية</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#missionsDone">مكتملة</a></li></ul><div class="tab-content"><div class="tab-pane fade show active" id="missionsActive"><div class="table-responsive"><table class="table table-hover" id="missionsTable"><thead><tr><th>النوع</th><th>الوجهة</th><th>الموظف</th><th>التكلفة المتوقعة</th><th>الحالة</th></tr></thead><tbody id="missionsTbodyActive"></tbody></table></div></div><div class="tab-pane fade" id="missionsDone"><div class="table-responsive"><table class="table table-hover"><thead><tr><th>النوع</th><th>الوجهة</th><th>الموظف</th><th>التكلفة الفعلية</th></tr></thead><tbody id="missionsTbodyDone"></tbody></table></div></div></div></div>
-                <div id="leavesSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>الإجازات</h2><div id="leavesActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="leavesTable"><thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th>الحالة</th></tr></thead><tbody id="leavesTbody"></tbody></table></div></div></div>
+                <div id="leavesSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h2 class="mb-0">الإجازات</h2><div id="leavesActions" class="d-flex gap-2 flex-wrap"></div></div>
+                    <div class="card shadow-sm p-3 mb-3">
+                        <div class="row g-2">
+                            <div class="col-md-4"><label class="form-label small mb-1">بحث بالاسم</label><input id="leaveSearch" class="form-control" placeholder="اسم الموظف" oninput="renderLeaves()"></div>
+                            <div class="col-md-3"><label class="form-label small mb-1">الحالة</label><select id="leaveStatusFilter" class="form-control" onchange="renderLeaves()"><option value="">الكل</option><option>معتمدة</option><option>بانتظار الموافقة</option><option>مرفوضة</option></select></div>
+                            <div class="col-md-3"><label class="form-label small mb-1">النوع</label><select id="leaveTypeFilter" class="form-control" onchange="renderLeaves()"><option value="">الكل</option><option>سنوية</option><option>عارضة</option><option>مرضية</option></select></div>
+                            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-secondary w-100" onclick="clearLeaveFilters()">مسح الفلاتر</button></div>
+                        </div>
+                    </div>
+                    <div id="leavesCards" class="row g-3"></div>
+                    <div id="leavesEmpty" class="text-muted text-center py-4" style="display:none;">مفيش نتايج مطابقة للفلتر</div>
+                </div>
                 <div id="inventorySection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المخزن (منتجات نهائية)</h2><div id="inventoryActions"></div></div><div class="card shadow-sm p-3"><div id="inventoryList"></div></div></div>
                 <div id="productsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>إعدادات المنتجات والأسعار</h2><div id="productsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="productsTable"><thead><tr><th style="width:36px"></th><th>اسم المنتج</th><th>الوحدة</th><th>السعر (جنيه)</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="productsTbody"></tbody><tfoot><tr class="fw-bold"><td colspan="2">الإجمالي</td><td id="totalProductsPrice">0</td><td colspan="2"></td></tr></tfoot></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="prod_name" class="form-control" placeholder="اسم المنتج"></div><div class="col-md-3"><select id="prod_unit" class="form-control"><option>جركن 10لتر</option><option>طن</option><option>لتر</option></select></div><div class="col-md-3"><input type="number" id="prod_price" class="form-control" placeholder="السعر"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addProduct()"><i class="fas fa-plus"></i></button></div></div></div></div>
                 <div id="rawMaterialsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المواد الخام</h2><div id="rawMaterialsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="rawMaterialsTable"><thead><tr><th style="width:36px"></th><th>اسم الخامة</th><th>الحجم</th><th>الكمية المتاحة</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="rawMaterialsTbody"></tbody></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="raw_name" class="form-control" placeholder="اسم الخامة"></div><div class="col-md-3"><select id="raw_size" class="form-control"><option>كيلو</option><option>لتر</option><option>طن</option><option>جرام</option><option>قرص</option><option>عبوة</option></select></div><div class="col-md-3"><input type="number" id="raw_qty" class="form-control" placeholder="الكمية"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addRawMaterial()"><i class="fas fa-plus"></i></button></div></div></div></div>
@@ -382,7 +394,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 1:05 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 1:25 م</div></div></div>
             </div>
         </div>
     </div>
@@ -390,6 +402,7 @@
     <!-- Modals -->
     <div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title" id="addModalTitle">إضافة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="addModalBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button type="button" id="confirmAddBtn" class="btn btn-primary" onclick="confirmAdd()">تأكيد</button></div></div></div></div>
     <div class="modal fade" id="deleteModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-danger text-white"><h5 class="modal-title">تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">هل أنت متأكد؟</div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">تراجع</button><button type="button" class="btn btn-danger" onclick="confirmDelete()">حذف</button></div></div></div></div>
+    <div class="modal fade" id="leaveEmployeeModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title" id="leaveEmployeeTitle">إجازات الموظف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="leaveEmployeeBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button></div></div></div></div>
     <div class="modal fade" id="chatReadsModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title">مين شاف الرسالة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="chatReadsBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button></div></div></div></div>
     <div class="modal fade" id="excelImportModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title" id="excelImportTitle">استيراد من إكسل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="excelImportBody"></div><div class="modal-footer" id="excelImportFooter"></div></div></div></div>
     <div class="modal fade" id="taskChatModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title" id="taskChatTitle">تفاصيل المهمة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="taskChatInfo" class="mb-3"></div><hr><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">المرفقات</h6><label class="btn btn-sm btn-outline-primary mb-0"><i class="fas fa-paperclip"></i> إرفاق ملف<input type="file" id="taskFileInput" multiple hidden onchange="uploadTaskFiles(this)"></label></div><div class="small text-muted mt-1" id="taskFilesHint"></div><div id="taskFilesList" class="mt-2"></div><hr><h6>التعليقات</h6><div class="chat-box mb-3" id="taskChatHistory"></div><textarea id="taskChatInput" class="form-control mb-2" placeholder="اكتب «استلمت» أو تفاصيل أو سؤال..."></textarea></div><div class="modal-footer" id="taskChatFooter"></div></div></div></div>
@@ -4463,17 +4476,113 @@
             const isAdmin = currentUserData.role === 'admin';
             document.getElementById('missionsActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('missionsTable', 'المأموريات')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button>` : ''} ${isAdmin ? `<button onclick="openAddModal('mission')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> تكليف بمأمورية</button>` : ''}`;
         }
-        function renderLeaves() {
+        // ===== شاشة الإجازات بالكروت =====
+        function leavePlaceOf(l) {
+            const p = (l && l.place) ? String(l.place) : '';
+            if (p === 'بره البلد' || p === 'داخل البلد') return p;
+            return 'غير محدد';
+        }
+        function leaveEmployeeUser(userId, name) {
+            const found = (allUsers || []).find(x => x && x.id === userId);
+            if (found) return found;
+            return { id: userId, name: name || 'موظف محذوف', departments: [] };
+        }
+        function leavesVisible() {
             const seesAllLeaves = currentUserData.role === 'admin' || can('edit', 'leaves');
-            let visibleLeaves = seesAllLeaves ? allLeaves : allLeaves.filter(l => l.userId === currentUserData.id);
-            let html = '';
-            visibleLeaves.forEach(l => { 
-                let badge = l.status === 'معتمدة' ? 'success' : l.status === 'مرفوضة' ? 'danger' : 'warning';
-                html += `<tr class="req-row" onclick="openLeaveDetails('${l.id}')"><td>${esc(l.userName)}</td><td>${esc(l.type)}</td><td>${esc(l.startDate)}</td><td>${esc(l.endDate)}</td><td>${esc(l.days || '-')}</td><td><span class="badge bg-${badge}">${esc(l.status)}</span></td></tr>`; 
+            return seesAllLeaves ? (allLeaves || []) : (allLeaves || []).filter(l => l && l.userId === currentUserData.id);
+        }
+        function leavesFiltered() {
+            const q = ((document.getElementById('leaveSearch') || {}).value || '').trim().toLowerCase();
+            const st = (document.getElementById('leaveStatusFilter') || {}).value || '';
+            const tp = (document.getElementById('leaveTypeFilter') || {}).value || '';
+            return leavesVisible().filter(l => {
+                if (!l) return false;
+                if (st && l.status !== st) return false;
+                if (tp && l.type !== tp) return false;
+                if (q) {
+                    const u = leaveEmployeeUser(l.userId, l.userName);
+                    const hay = (String(l.userName || '') + ' ' + String(u.name || '') + ' ' + String(l.reason || '')).toLowerCase();
+                    if (hay.indexOf(q) < 0) return false;
+                }
+                return true;
             });
-            document.getElementById('leavesTbody').innerHTML = html || '<tr><td colspan="6" class="text-center text-muted">لا توجد إجازات</td></tr>';
+        }
+        function clearLeaveFilters() {
+            ['leaveSearch', 'leaveStatusFilter', 'leaveTypeFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            renderLeaves();
+        }
+        function renderLeaves() {
+            const box = document.getElementById('leavesCards');
+            if (!box || !currentUserData) return;
+            const rows = leavesFiltered();
+            const groups = {};
+            rows.forEach(l => { const k = l.userId || 'unknown'; (groups[k] = groups[k] || []).push(l); });
+            const ids = Object.keys(groups).sort((a, b) => String(leaveEmployeeUser(a, groups[a][0].userName).name || '').localeCompare(String(leaveEmployeeUser(b, groups[b][0].userName).name || ''), 'ar'));
+            box.innerHTML = ids.map(uid => {
+                const u = leaveEmployeeUser(uid, groups[uid][0].userName);
+                const ent = leaveEntitlement(u.hireDate), taken = leaveDaysTaken(u.id), bal = Math.max(0, ent - taken);
+                const pending = groups[uid].filter(l => l.status !== 'معتمدة' && l.status !== 'مرفوضة').length;
+                const dept = (u.departments || []).filter(Boolean).join(' · ') || 'بدون قسم';
+                const pct = ent ? Math.min(100, Math.round(taken / ent * 100)) : 0;
+                return `<div class="col-md-6 col-xl-4">
+                    <div class="card shadow-sm h-100" style="cursor:pointer; border-right:4px solid var(--moz-green-dark);" onclick="openLeaveEmployee('${esc(uid)}')">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div><div class="fw-bold" style="color:var(--moz-green-dark);">${esc(u.name)}</div><div class="small text-muted">${esc(dept)}</div></div>
+                                ${pending ? `<span class="badge bg-warning text-dark">${pending} بانتظار الموافقة</span>` : ''}
+                            </div>
+                            <div class="d-flex align-items-baseline gap-2 mb-2"><span class="fs-3 fw-bold" style="color:var(--moz-green-dark);">${bal}</span><span class="text-muted">يوم متبقي</span></div>
+                            <div class="progress mb-2" style="height:6px;"><div class="progress-bar bg-success" style="width:${pct}%"></div></div>
+                            <div class="d-flex justify-content-between small text-muted"><span>الاستحقاق ${ent}</span><span>المستنفد ${taken}</span><span>${groups[uid].length} إجازة</span></div>
+                        </div>
+                    </div></div>`;
+            }).join('');
+            const empty = document.getElementById('leavesEmpty');
+            if (empty) empty.style.display = ids.length ? 'none' : '';
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('leavesActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('leavesTable', 'الإجازات')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button>` : ''} ${isAdmin ? `<button onclick="openAddModal('leave_admin')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إجازة لموظف</button>` : `<button onclick="openAddModal('leave')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> طلب إجازة</button>`}`;
+            const acts = document.getElementById('leavesActions');
+            if (acts) acts.innerHTML = `${isAdmin ? `<button onclick="exportLeavesExcel()" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i> تصدير</button>` : ''} ${isAdmin ? `<button onclick="openAddModal('leave_admin')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة إجازة لموظف</button>` : `<button onclick="openAddModal('leave')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> طلب إجازة</button>`}`;
+        }
+        function openLeaveEmployee(userId) {
+            const rows = leavesVisible().filter(l => l && l.userId === userId);
+            const u = leaveEmployeeUser(userId, rows[0] && rows[0].userName);
+            const body = document.getElementById('leaveEmployeeBody');
+            const titleEl = document.getElementById('leaveEmployeeTitle');
+            if (!body) return;
+            const ent = leaveEntitlement(u.hireDate), taken = leaveDaysTaken(u.id), bal = Math.max(0, ent - taken);
+            const sum = (pred) => rows.filter(pred).reduce((s, l) => s + (num(l.days) || 0), 0);
+            const inside = sum(l => leavePlaceOf(l) === 'داخل البلد');
+            const outside = sum(l => leavePlaceOf(l) === 'بره البلد');
+            const unknown = sum(l => leavePlaceOf(l) === 'غير محدد');
+            const stat = (label, val, color) => `<div class="col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">${label}</div><div class="fs-4 fw-bold" style="color:${color};">${val}</div></div></div>`;
+            const list = rows.slice().sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
+            if (titleEl) titleEl.innerText = 'إجازات: ' + (u.name || '');
+            body.innerHTML = `
+                <div class="mb-2 small text-muted">${esc((u.departments || []).filter(Boolean).join(' · ') || 'بدون قسم')}${u.hireDate ? ' · تاريخ التعيين ' + esc(u.hireDate) : ''}</div>
+                <div class="row g-2 mb-3">${stat('الاستحقاق السنوي', ent, '#495057')}${stat('المستنفد', taken, '#b02a37')}${stat('المتبقي', bal, 'var(--moz-green-dark)')}</div>
+                <div class="row g-2 mb-3">
+                    <div class="col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">جوه البلد</div><div class="fw-bold">${inside} يوم</div></div></div>
+                    <div class="col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">بره البلد</div><div class="fw-bold">${outside} يوم</div></div></div>
+                    <div class="col-4"><div class="border rounded p-2 text-center"><div class="small text-muted">مش محدد</div><div class="fw-bold">${unknown} يوم</div></div></div>
+                </div>
+                <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th>المكان</th><th>الحالة</th></tr></thead><tbody>
+                ${list.length ? list.map(l => { const b = l.status === 'معتمدة' ? 'success' : l.status === 'مرفوضة' ? 'danger' : 'warning'; return `<tr class="req-row" onclick="openLeaveDetails('${esc(l.id)}')"><td>${esc(l.type || '')}</td><td>${esc(l.startDate || '')}</td><td>${esc(l.endDate || '')}</td><td>${esc(l.days || '-')}</td><td>${esc(leavePlaceOf(l))}</td><td><span class="badge bg-${b}">${esc(l.status || '')}</span></td></tr>`; }).join('') : '<tr><td colspan="6" class="text-center text-muted">مفيش إجازات مسجلة</td></tr>'}
+                </tbody></table></div>`;
+            showModalSafe(document.getElementById('leaveEmployeeModal'));
+        }
+        function exportLeavesExcel() {
+            const rows = leavesFiltered().map(l => {
+                const u = leaveEmployeeUser(l.userId, l.userName);
+                return { 'الموظف': u.name || l.userName || '', 'القسم': (u.departments || []).filter(Boolean).join(' · '), 'النوع': l.type || '', 'من': l.startDate || '', 'إلى': l.endDate || '', 'الأيام': num(l.days) || '', 'المكان': leavePlaceOf(l), 'الحالة': l.status || '', 'السبب': l.reason || '' };
+            });
+            if (!rows.length) return toastr.warning('لا توجد بيانات للتصدير');
+            try {
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'الإجازات');
+                XLSX.writeFile(wb, 'الإجازات.xlsx');
+                toastr.success('تم التصدير');
+            } catch (e) { toastr.error('التصدير فشل، جرب تاني'); }
         }
         const CUSTOMER_TYPES = ['دعم فني', 'مبيعات', 'أون لاين', 'معارض', 'تاجر', 'موزع', 'منفذ بيع', 'جمعية', 'مزارع', 'أخرى'];
         // وحدات مساحة الأرض: فدان = 24 قيراط = 4200 متر مربع
@@ -5821,7 +5930,7 @@
                 title.innerText = type === 'leave_admin' ? 'تسجيل إجازة لموظف' : 'طلب إجازة جديد';
                 let userOpts = '<option value="">-- اختر الموظف --</option>'; activeUsers().forEach(u => userOpts += `<option value="${u.id}">${esc(u.name)}</option>`);
                 body.innerHTML = type === 'leave_admin' ? `<select id="leaveAdminUser" class="form-control mb-2">${userOpts}</select>` : ``;
-                body.innerHTML += `<select id="leaveType" class="form-control mb-2"><option value="سنوية">سنوية</option><option value="عارضة">عارضة</option><option value="مرضية">مرضية</option></select><div class="row mb-2"><div class="col-6"><label>من</label><input type="date" id="leaveStart" class="form-control"></div><div class="col-6"><label>إلى</label><input type="date" id="leaveEnd" class="form-control"></div></div><textarea id="leaveReason" class="form-control mb-2" placeholder="السبب"></textarea>`;
+                body.innerHTML += `<select id="leaveType" class="form-control mb-2"><option value="سنوية">سنوية</option><option value="عارضة">عارضة</option><option value="مرضية">مرضية</option></select><select id="leavePlace" class="form-control mb-2"><option value="داخل البلد">الإجازة جوه البلد</option><option value="بره البلد">الإجازة بره البلد</option></select><div class="row mb-2"><div class="col-6"><label>من</label><input type="date" id="leaveStart" class="form-control"></div><div class="col-6"><label>إلى</label><input type="date" id="leaveEnd" class="form-control"></div></div><textarea id="leaveReason" class="form-control mb-2" placeholder="السبب"></textarea>`;
             } else if (type === 'inventory') {
                 title.innerText = 'إضافة صنف للمخزن';
                 body.innerHTML = `<input type="text" id="invName" class="form-control mb-2" placeholder="اسم الصنف"><select id="invCategory" class="form-control mb-2"><option>مواد خام</option><option>منتج نهائي</option></select><select id="invSize" class="form-control mb-2"><option>جركن 10لتر</option><option>طن</option><option>لتر</option></select><input type="number" id="invQty" class="form-control mb-2" placeholder="الكمية">`;
@@ -5925,7 +6034,7 @@
                     }
                 }
                 
-                db.ref('leaves').push({ type: document.getElementById('leaveType').value, startDate: lStart, endDate: lEnd, reason: document.getElementById('leaveReason').value, status: type === 'leave_admin' ? 'معتمدة' : 'بانتظار الموافقة', days: leaveDays, userId: type === 'leave_admin' ? u.value : currentUserData.id, userName: type === 'leave_admin' ? u.options[u.selectedIndex].text : currentUserData.name }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم تسجيل الإجازة'); }); 
+                db.ref('leaves').push({ type: document.getElementById('leaveType').value, startDate: lStart, endDate: lEnd, reason: document.getElementById('leaveReason').value, status: type === 'leave_admin' ? 'معتمدة' : 'بانتظار الموافقة', days: leaveDays, place: (document.getElementById('leavePlace') ? document.getElementById('leavePlace').value : 'داخل البلد'), userId: type === 'leave_admin' ? u.value : currentUserData.id, userName: type === 'leave_admin' ? u.options[u.selectedIndex].text : currentUserData.name }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم تسجيل الإجازة'); }); 
             }
             else if (type === 'inventory') { db.ref('counters/inventory').transaction(c => (c || 0) + 1).then(res => { const num = res.snapshot.val(); const code = `moz${String(num).padStart(3, '0')}`; db.ref('inventory').push({ code: code, name: document.getElementById('invName').value, category: document.getElementById('invCategory').value, size: document.getElementById('invSize').value, qty: document.getElementById('invQty').value }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تمت الإضافة بكود: ' + code); }); }); }
         }
