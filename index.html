@@ -228,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:55</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 08:05</div>
         </div>
     </div>
 
@@ -343,7 +343,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:55</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 08:05</div></div></div>
             </div>
         </div>
     </div>
@@ -367,7 +367,7 @@
     <div class="modal fade" id="dtReportModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title">تقرير المهام اليومية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>اختر الشهر</label><input type="month" id="dtReportMonth" class="form-control"></div><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="dtSelectAll" onchange="toggleAllDtUsers(this)"><label class="form-check-label" for="dtSelectAll">تحديد الكل</label></div><hr><div id="dtUsersList" style="max-height: 300px; overflow-y: auto;"></div></div><div class="modal-footer"><button class="btn btn-success" onclick="exportMultiUserDailyTasks()"><i class="fas fa-file-excel"></i> تصدير المحدد</button></div></div></div></div>
 
     <!-- Attendance Report Modal -->
-    <div class="modal fade" id="attendanceReportModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title"><i class="fas fa-clock"></i> تقرير الحضور والانصراف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="fw-bold">اختر الموظفين:</label><select id="reportEmployees" class="form-select" multiple size="8" style="height:auto;"></select><small class="text-muted">اضغط Ctrl لاختيار أكثر من موظف</small></div><div class="mb-3"><label class="fw-bold">من تاريخ:</label><input type="date" id="reportStartDate" class="form-control"></div><div class="mb-3"><label class="fw-bold">إلى تاريخ:</label><input type="date" id="reportEndDate" class="form-control"></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="summary" checked id="rtSummary"><label class="form-check-label" for="rtSummary">ملخص شهري (إجمالي ساعات لكل موظف)</label></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="detailed" id="rtDetailed"><label class="form-check-label" for="rtDetailed">تفصيلي (كل جلسة حضور وانصراف)</label></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-success" onclick="generateAttendanceReport()"><i class="fas fa-file-excel"></i> تصدير Excel</button></div></div></div></div>
+    <div class="modal fade" id="attendanceReportModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title"><i class="fas fa-clock"></i> تقرير الحضور والانصراف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="fw-bold">اختر الموظفين:</label><div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-outline-success" onclick="attReportSelectAll(true)"><i class="fas fa-check-double"></i> تحديد الكل</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="attReportSelectAll(false)"><i class="fas fa-xmark"></i> إلغاء التحديد</button><span class="small text-muted align-self-center" id="reportEmpCount">0 محدد</span></div><select id="reportEmployees" class="form-select" multiple size="8" style="height:auto;" onchange="updateAttReportCount()"></select><small class="text-muted">على الموبايل اضغط على الأسماء واحدة واحدة، أو استخدم «تحديد الكل».</small></div><div class="mb-3"><label class="fw-bold">من تاريخ:</label><input type="date" id="reportStartDate" class="form-control"></div><div class="mb-3"><label class="fw-bold">إلى تاريخ:</label><input type="date" id="reportEndDate" class="form-control"></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="summary" checked id="rtSummary"><label class="form-check-label" for="rtSummary">ملخص شهري (إجمالي ساعات لكل موظف)</label></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="detailed" id="rtDetailed"><label class="form-check-label" for="rtDetailed">تفصيلي (كل جلسة حضور وانصراف)</label></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-success" onclick="generateAttendanceReport()"><i class="fas fa-file-excel"></i> تصدير Excel</button></div></div></div></div>
 
     <!-- Lab Item Edit Modal -->
     <div class="modal fade" id="labEditModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title" id="labEditTitle"><i class="fas fa-edit"></i> تعديل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="labEditBody"></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-primary" onclick="saveLabItemEdit()"><i class="fas fa-save"></i> حفظ التعديلات</button></div></div></div></div>
@@ -5358,7 +5358,23 @@
             const endEl = document.getElementById('reportEndDate');
             if (startEl) startEl.value = fmt(firstDay);
             if (endEl) endEl.value = fmt(lastDay);
+            updateAttReportCount();
             showModalSafe(document.getElementById('attendanceReportModal'));
+        }
+        function attReportSelectAll(state) {
+            const sel = document.getElementById('reportEmployees');
+            if (!sel) return;
+            Array.from(sel.options).forEach(o => { o.selected = !!state; });
+            updateAttReportCount();
+        }
+        function updateAttReportCount() {
+            const sel = document.getElementById('reportEmployees');
+            const el = document.getElementById('reportEmpCount');
+            if (!sel || !el) return;
+            const total = sel.options.length;
+            const picked = Array.from(sel.options).filter(o => o.selected).length;
+            el.innerText = picked + ' من ' + total + ' محدد';
+            el.className = 'small align-self-center ' + (picked ? 'text-success fw-bold' : 'text-muted');
         }
 
         async function generateAttendanceReport() {
