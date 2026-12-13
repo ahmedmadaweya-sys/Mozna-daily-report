@@ -217,6 +217,22 @@
         .sidebar a i { color: #ffe6c9 !important; opacity: .95; }
         .sidebar a:hover i { color: #fff !important; }
         .sidebar a.active i { color: var(--moz-orange) !important; }
+
+    /* ===== منتقي التاريخ الموحّد ===== */
+    .dp-display { text-align: right; background: #fff; cursor: pointer; }
+    .dp-display:empty::before { content: 'اختر التاريخ'; color: #9aa39a; }
+    .dp-panel { position: fixed; z-index: 3000; background: #fff; border: 1px solid #cfd6cf; border-radius: 12px; box-shadow: 0 12px 34px rgba(0,0,0,.2); padding: 10px; width: 300px; display: none; direction: rtl; }
+    .dp-panel.show { display: block; }
+    .dp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .dp-title { font-weight: 700; font-size: .95rem; cursor: pointer; }
+    .dp-nav { border: 0; background: #eef3ee; border-radius: 8px; width: 30px; height: 30px; font-size: 1.1rem; line-height: 1; }
+    .dp-body { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .dp-body.days { grid-template-columns: repeat(7, 1fr); }
+    .dp-cell { border: 0; background: #f6f8f6; border-radius: 8px; padding: 8px 0; font-size: .85rem; }
+    .dp-cell.sel { background: #0c5424; color: #fff; }
+    .dp-cell.muted { color: #a9b1a9; }
+    .dp-cell.head { background: transparent; font-size: .68rem; color: #7b847b; padding: 2px 0; }
+    .dp-foot { display: flex; gap: 6px; justify-content: space-between; margin-top: 8px; }
     </style>
 </head>
 <body>
@@ -228,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 10:00</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 10:35</div>
         </div>
     </div>
 
@@ -273,11 +289,11 @@
                         <img id="brandLogoImg" alt="مزنة للحلول الزراعية">
                         <div class="brand-sub">للحلول الزراعية — نظام الإدارة المتكامل</div>
                     </div>
-                    <button onclick="openEditMyProfileModal()" class="btn btn-outline-primary btn-sm ms-2"><i class="fas fa-user-circle"></i> ملفي</button>
+                    <button id="myProfileBtn" onclick="openEditMyProfileModal()" class="btn btn-outline-primary btn-sm ms-2"><i class="fas fa-user-circle"></i> ملفي</button>
                     <button id="installAppBtn" class="btn btn-success btn-sm ms-2 d-none"><i class="fas fa-download"></i> تثبيت</button>
                     <button id="manageAnnouncementsBtn" onclick="openManageAnnouncementsModal()" class="btn btn-info btn-sm ms-2 d-none text-white"><i class="fas fa-tasks"></i> إدارة الإعلانات</button>
                     <button id="postAnnouncementBtn" onclick="openAnnouncementModal()" class="btn btn-warning btn-sm ms-2 d-none"><i class="fas fa-bullhorn"></i> إعلان جديد</button>
-                    <div class="dropdown">
+                    <div class="dropdown" id="notifBellWrap">
                         <button class="btn btn-light position-relative shadow-sm" id="notifBell" data-bs-toggle="dropdown" data-bs-auto-close="outside">
                             <i class="fas fa-bell fa-lg"></i>
                             <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notifCount" style="display:none;">0</span>
@@ -353,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 10:00</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 10:35</div></div></div>
             </div>
         </div>
     </div>
@@ -1074,6 +1090,10 @@
             if (section === 'reports') loadReports();
             if (section === 'hr') renderHRCards();
             if (section === 'customers') renderCustomers();
+            ['postAnnouncementBtn', 'manageAnnouncementsBtn', 'myProfileBtn', 'notifBellWrap'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.style.display = (section === 'dashboard') ? '' : 'none';
+            });
         }
 
         function formatTime(t) { if (!t) return '--:--'; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${m.toString().padStart(2, '0')} ${h >= 12 ? 'م' : 'ص'}`; }
@@ -1498,52 +1518,96 @@
         function markNotifRead(id) { db.ref('notifications/' + currentUserData.id + '/' + id).update({ read: true }); }
 
         // ANNOUNCEMENTS SYSTEM
+        function annLatest(list) {
+            if (!list || !list.length) return null;
+            return list.slice().sort((a, b) => num(b.timestamp) - num(a.timestamp))[0];
+        }
+        let annListenersOn = false;
         function loadAnnouncements() {
-            db.ref('settings/announcements').limitToLast(1).on('value', snap => {
-                const data = snap.val();
-                if (data) {
-                    const key = Object.keys(data)[0]; const ann = data[key];
-                    // Check Expiration
-                    if(ann.expire && new Date(ann.expire) < new Date()) {
-                        document.getElementById('announcementBar').classList.add('d-none');
-                        return;
-                    }
-                    // Check Target
-                    if(ann.target && ann.target !== 'all' && currentUserData.role !== ann.target) {
-                        document.getElementById('announcementBar').classList.add('d-none');
-                        return;
-                    }
-                    if (localStorage.getItem('dismissedAnn_' + key) !== 'true') {
-                        document.getElementById('announcementBar').innerHTML = `<strong><i class="fas fa-bullhorn"></i> إعلان: </strong> ${esc(ann.text)} <button type="button" class="btn-close float-start" onclick="dismissAnnouncement()"></button>`;
-                        document.getElementById('announcementBar').classList.remove('d-none');
-                    }
-                } else {
-                    document.getElementById('announcementBar').classList.add('d-none');
-                }
+            if (annListenersOn) return;
+            annListenersOn = true;
+            db.ref('settings/announcements').on('value', snap => {
+                const data = snap.val() || {};
+                const list = Object.keys(data).map(k => Object.assign({ id: k }, data[k] || {}));
+                const ann = annLatest(list);
+                const bar = document.getElementById('announcementBar');
+                if (!bar) return;
+                if (!ann || !String(ann.text || '').trim()) { bar.classList.add('d-none'); return; }
+                if (ann.expire && new Date(ann.expire + 'T23:59:59') < new Date()) { bar.classList.add('d-none'); return; }
+                if (ann.target && ann.target !== 'all' && currentUserData.role !== ann.target) { bar.classList.add('d-none'); return; }
+                if (localStorage.getItem('dismissedAnn_' + ann.id) === 'true') { bar.classList.add('d-none'); return; }
+                bar.innerHTML = `<strong><i class="fas fa-bullhorn"></i> إعلان: </strong> ${esc(ann.text)} <button type="button" class="btn-close float-start" onclick="dismissAnnouncement('${esc(ann.id)}')"></button>`;
+                bar.classList.remove('d-none');
+            }, err => {
+                console.error('[mozna] فشل تحميل الإعلانات', err && (err.code || err.message));
             });
         }
-        function dismissAnnouncement() { db.ref('settings/announcements').limitToLast(1).once('value').then(snap => { const key = Object.keys(snap.val() || {})[0]; if (key) localStorage.setItem('dismissedAnn_' + key, 'true'); document.getElementById('announcementBar').classList.add('d-none'); }); }
-        function openAnnouncementModal() { document.getElementById('annText').value=''; document.getElementById('annExpire').value=''; document.getElementById('annTarget').value='all'; showModalSafe(document.getElementById('announcementModal')); }
-        function postAnnouncement() {
-            const text = document.getElementById('annText').value;
-            if(!text.trim()) return toastr.warning('أدخل نص الإعلان');
-            const target = document.getElementById('annTarget').value;
-            const expire = document.getElementById('annExpire').value || null;
-            db.ref('settings/announcements').push({ text, target, expire, timestamp: firebase.database.ServerValue.TIMESTAMP }).then(() => { toastr.success('تم نشر الإعلان'); bootstrap.Modal.getOrCreateInstance(document.getElementById('announcementModal')).hide(); });
+        function dismissAnnouncement(key) {
+            if (key) localStorage.setItem('dismissedAnn_' + key, 'true');
+            const bar = document.getElementById('announcementBar');
+            if (bar) bar.classList.add('d-none');
+        }
+        function openAnnouncementModal() {
+            document.getElementById('annText').value = '';
+            document.getElementById('annExpire').value = '';
+            document.getElementById('annTarget').value = 'all';
+            showModalSafe(document.getElementById('announcementModal'));
+        }
+        async function postAnnouncement() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('نشر الإعلان للأدمن بس');
+            const textEl = document.getElementById('annText');
+            const text = textEl ? textEl.value : '';
+            if (!String(text || '').trim()) return toastr.warning('أدخل نص الإعلان');
+            const target = (document.getElementById('annTarget') || {}).value || 'all';
+            const expire = (document.getElementById('annExpire') || {}).value || null;
+            const payload = { text: String(text).trim(), target: target, expire: expire, timestamp: Date.now(), by: (currentUserData || {}).name || '' };
+            const ref = db.ref('settings/announcements');
+            try {
+                let res = null;
+                try {
+                    res = await ref.push(payload);
+                } catch (e1) {
+                    try { if (auth && auth.currentUser) await auth.currentUser.getIdToken(true); } catch (e2) {}
+                    res = await ref.push(payload);
+                }
+                const back = await db.ref('settings/announcements/' + res.key).once('value');
+                if (!back || !back.exists()) throw new Error('الإعلان مااتحفظش في قاعدة البيانات');
+                toastr.success('تم نشر الإعلان');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('announcementModal')).hide();
+                loadAnnouncements();
+            } catch (err) {
+                console.error('[mozna] فشل نشر الإعلان', err && (err.code || err.message));
+                toastr.error('مشكلة في نشر الإعلان: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
         }
         function openManageAnnouncementsModal() {
             db.ref('settings/announcements').once('value').then(snap => {
                 const data = snap.val() || {};
-                let html = '<ul class="list-group">';
-                Object.keys(data).forEach(key => {
-                    html += `<li class="list-group-item d-flex justify-content-between align-items-center">${esc(data[key].text)} <button class="btn btn-sm btn-danger" onclick="deleteAnnouncement('${key}')"><i class="fas fa-trash"></i> حذف</button></li>`;
-                });
-                html += '</ul>';
-                document.getElementById('manageAnnBody').innerHTML = html || '<p class="text-muted">لا توجد إعلانات نشطة</p>';
+                const list = Object.keys(data).map(k => Object.assign({ id: k }, data[k] || {}))
+                    .sort((a, b) => num(b.timestamp) - num(a.timestamp));
+                let html = '';
+                if (!list.length) {
+                    html = '<p class="text-muted mb-0">لا توجد إعلانات منشورة.</p>';
+                } else {
+                    html = '<ul class="list-group">' + list.map(a => {
+                        const expired = a.expire && new Date(a.expire + 'T23:59:59') < new Date();
+                        const tgt = a.target === 'all' ? 'الجميع' : (a.target === 'admin' ? 'المديرين' : (a.target === 'manager' ? 'مدراء الأقسام' : 'الموظفين'));
+                        return `<li class="list-group-item"><div class="d-flex justify-content-between align-items-start gap-2"><div><div>${esc(a.text)}</div><div class="small text-muted">${esc(tgt)}${a.expire ? ' — ينتهي ' + esc(a.expire) : ''}${expired ? ' <span class="badge bg-secondary">منتهي</span>' : ' <span class="badge bg-success">نشط</span>'}</div></div><button class="btn btn-sm btn-danger" onclick="deleteAnnouncement('${esc(a.id)}')"><i class="fas fa-trash"></i></button></div></li>`;
+                    }).join('') + '</ul>';
+                }
+                document.getElementById('manageAnnBody').innerHTML = html;
+                showModalSafe(document.getElementById('manageAnnouncementsModal'));
+            }).catch(err => {
+                console.error('[mozna] فشل تحميل إدارة الإعلانات', err && (err.code || err.message));
+                document.getElementById('manageAnnBody').innerHTML = '<div class="alert alert-danger small mb-0">مش قادر أجيب الإعلانات: ' + esc((err && (err.code || err.message)) || '') + '</div>';
                 showModalSafe(document.getElementById('manageAnnouncementsModal'));
             });
         }
-        function deleteAnnouncement(key) { db.ref('settings/announcements/' + key).remove().then(() => { toastr.success('تم الحذف'); openManageAnnouncementsModal(); }); }
+        function deleteAnnouncement(key) {
+            db.ref('settings/announcements/' + key).remove()
+                .then(() => { toastr.success('تم الحذف'); openManageAnnouncementsModal(); })
+                .catch(err => toastr.error('مشكلة في الحذف: ' + ((err && (err.code || err.message)) || '')));
+        }
 
         function calculateDistance(lat1, lon1, lat2, lon2) { const R = 6371; const dLat = (lat2 - lat1) * Math.PI / 180; const dLon = (lon2 - lon1) * Math.PI / 180; const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2); const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); return R * c; }
         async function getSecureLocation() {
@@ -5873,6 +5937,193 @@
         }
 
 
+
+        /* ================= منتقي تاريخ موحّد (شبكة سنين + شهور + أيام) ================= */
+        (function () {
+            const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+            const DAYS_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+            let panel = null, activeInput = null, activeDisplay = null;
+            let mode = 'year', viewY = 0, viewM = 0, pageStart = 0;
+
+            function pad2(n) { return String(n).padStart(2, '0'); }
+            function isoOf(y, m, d) { return y + '-' + pad2(m + 1) + '-' + pad2(d); }
+            function dispOf(v) { if (!v) return ''; const p = String(v).split('-'); if (p.length !== 3) return String(v); return p[2] + '/' + p[1] + '/' + p[0]; }
+            function parseIso(v) { const p = String(v || '').split('-').map(Number); if (p.length !== 3 || !p[0]) return null; return { y: p[0], m: p[1] - 1, d: p[2] }; }
+
+            function ensurePanel() {
+                if (panel) return panel;
+                panel = document.createElement('div');
+                panel.className = 'dp-panel';
+                panel.id = 'dpPanel';
+                panel.innerHTML = '<div class="dp-head"><button type="button" class="dp-nav" data-nav="prev">‹</button><div class="dp-title" id="dpTitle" data-act="up"></div><button type="button" class="dp-nav" data-nav="next">›</button></div>'
+                    + '<div id="dpBody" class="dp-body"></div>'
+                    + '<div class="dp-foot"><button type="button" class="btn btn-sm btn-outline-secondary" data-act="today">النهارده</button><button type="button" class="btn btn-sm btn-outline-danger" data-act="clear">مسح</button><button type="button" class="btn btn-sm btn-secondary" data-act="close">إغلاق</button></div>';
+                document.body.appendChild(panel);
+                panel.addEventListener('click', onPanelClick);
+                document.addEventListener('mousedown', onDocDown, true);
+                window.addEventListener('resize', place);
+                window.addEventListener('scroll', place, true);
+                return panel;
+            }
+            function place() {
+                if (!panel || !activeDisplay) return;
+                const r = activeDisplay.getBoundingClientRect();
+                const w = 300, h = panel.offsetHeight || 320;
+                let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+                let top = r.bottom + 6;
+                if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+                panel.style.left = left + 'px';
+                panel.style.top = top + 'px';
+            }
+            function close() {
+                if (panel) panel.classList.remove('show');
+                activeInput = null; activeDisplay = null;
+            }
+            function onDocDown(e) {
+                if (!panel || !panel.classList.contains('show')) return;
+                if (panel.contains(e.target)) return;
+                if (activeDisplay && (e.target === activeDisplay || activeDisplay.contains(e.target))) return;
+                close();
+            }
+            function setValue(v) {
+                if (!activeInput) return;
+                activeInput.value = v;
+                try { activeInput.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+                try { activeInput.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+                if (activeInput.__dpSync) activeInput.__dpSync();
+            }
+            function render() {
+                const body = document.getElementById('dpBody');
+                const title = document.getElementById('dpTitle');
+                if (!body || !title) return;
+                const cur = parseIso(activeInput ? activeInput.value : '');
+                if (mode === 'year') {
+                    title.innerText = pageStart + ' — ' + (pageStart + 11);
+                    body.className = 'dp-body';
+                    let h = '';
+                    for (let i = 0; i < 12; i++) {
+                        const y = pageStart + i;
+                        h += '<button type="button" class="dp-cell' + (cur && cur.y === y ? ' sel' : '') + '" data-cell="y" data-v="' + y + '">' + y + '</button>';
+                    }
+                    body.innerHTML = h;
+                } else if (mode === 'month') {
+                    title.innerText = viewY;
+                    body.className = 'dp-body';
+                    let h = '';
+                    for (let m = 0; m < 12; m++) {
+                        h += '<button type="button" class="dp-cell' + (cur && cur.y === viewY && cur.m === m ? ' sel' : '') + '" data-cell="m" data-v="' + m + '">' + MONTHS_AR[m] + '</button>';
+                    }
+                    body.innerHTML = h;
+                } else {
+                    title.innerText = MONTHS_AR[viewM] + ' ' + viewY;
+                    body.className = 'dp-body days';
+                    let h = DAYS_AR.map(d => '<div class="dp-cell head">' + d + '</div>').join('');
+                    const first = new Date(viewY, viewM, 1).getDay();
+                    const days = new Date(viewY, viewM + 1, 0).getDate();
+                    const prevDays = new Date(viewY, viewM, 0).getDate();
+                    for (let i = first - 1; i >= 0; i--) h += '<button type="button" class="dp-cell muted" data-cell="d" data-v="p' + (prevDays - i) + '">' + (prevDays - i) + '</button>';
+                    for (let d = 1; d <= days; d++) {
+                        h += '<button type="button" class="dp-cell' + (cur && cur.y === viewY && cur.m === viewM && cur.d === d ? ' sel' : '') + '" data-cell="d" data-v="' + d + '">' + d + '</button>';
+                    }
+                    const used = first + days;
+                    const tail = (7 - (used % 7)) % 7;
+                    for (let d = 1; d <= tail; d++) h += '<button type="button" class="dp-cell muted" data-cell="d" data-v="n' + d + '">' + d + '</button>';
+                    body.innerHTML = h;
+                }
+                place();
+            }
+            function onPanelClick(e) {
+                const nav = e.target.closest('[data-nav]');
+                const act = e.target.closest('[data-act]');
+                const cell = e.target.closest('[data-cell]');
+                if (nav) {
+                    const dir = nav.getAttribute('data-nav') === 'next' ? 1 : -1;
+                    if (mode === 'year') pageStart += dir * 12;
+                    else if (mode === 'month') viewY += dir;
+                    else { viewM += dir; if (viewM > 11) { viewM = 0; viewY++; } if (viewM < 0) { viewM = 11; viewY--; } }
+                    render();
+                    return;
+                }
+                if (act) {
+                    const a = act.getAttribute('data-act');
+                    if (a === 'close') { close(); return; }
+                    if (a === 'today') {
+                        const t = new Date();
+                        viewY = t.getFullYear(); viewM = t.getMonth();
+                        setValue(isoOf(viewY, viewM, t.getDate()));
+                        close();
+                        return;
+                    }
+                    if (a === 'clear') { setValue(''); close(); return; }
+                    if (a === 'up') {
+                        if (mode === 'month') { mode = 'year'; pageStart = viewY - (viewY % 12); render(); }
+                        else if (mode === 'day') { mode = 'month'; render(); }
+                        return;
+                    }
+                }
+                if (cell) {
+                    const kind = cell.getAttribute('data-cell');
+                    const v = cell.getAttribute('data-v');
+                    if (kind === 'y') { viewY = parseInt(v, 10); mode = 'month'; render(); return; }
+                    if (kind === 'm') { viewM = parseInt(v, 10); mode = 'day'; render(); return; }
+                    if (kind === 'd') {
+                        if (String(v).charAt(0) === 'p') { viewM--; if (viewM < 0) { viewM = 11; viewY--; } render(); return; }
+                        if (String(v).charAt(0) === 'n') { viewM++; if (viewM > 11) { viewM = 0; viewY++; } render(); return; }
+                        setValue(isoOf(viewY, viewM, parseInt(v, 10)));
+                        close();
+                        return;
+                    }
+                }
+            }
+            function openFor(inp, disp) {
+                ensurePanel();
+                activeInput = inp;
+                activeDisplay = disp;
+                const cur = parseIso(inp.value) || (function () { const t = new Date(); return { y: t.getFullYear(), m: t.getMonth(), d: t.getDate() }; })();
+                viewY = cur.y; viewM = cur.m; pageStart = viewY - (viewY % 12);
+                mode = 'year';
+                render();
+                panel.classList.add('show');
+                place();
+            }
+            function upgrade(root) {
+                const scope = (root && root.querySelectorAll) ? root : document;
+                let inputs = [];
+                try { inputs = Array.prototype.slice.call(scope.querySelectorAll('input[type="date"]:not([data-dp="1"])')); } catch (e) { return; }
+                if (root && root.tagName === 'INPUT' && root.type === 'date' && !root.getAttribute('data-dp')) inputs.push(root);
+                inputs.forEach(function (inp) {
+                    inp.setAttribute('data-dp', '1');
+                    const disp = document.createElement('button');
+                    disp.type = 'button';
+                    disp.className = 'form-control dp-display';
+                    disp.setAttribute('data-dp-for', inp.id || '');
+                    const sync = function () { disp.innerText = dispOf(inp.value); };
+                    try {
+                        const proto = Object.getPrototypeOf(inp);
+                        const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+                        Object.defineProperty(inp, 'value', {
+                            configurable: true,
+                            get: function () { return desc.get.call(inp); },
+                            set: function (v) { desc.set.call(inp, v); sync(); }
+                        });
+                    } catch (e) {}
+                    inp.style.display = 'none';
+                    if (inp.parentNode) inp.parentNode.insertBefore(disp, inp.nextSibling);
+                    inp.__dpSync = sync;
+                    sync();
+                    disp.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); openFor(inp, disp); });
+                    inp.addEventListener('change', sync);
+                });
+            }
+            window.dpUpgrade = upgrade;
+            document.addEventListener('DOMContentLoaded', function () { upgrade(document); });
+            try {
+                const mo = new MutationObserver(function () { upgrade(document); });
+                mo.observe(document.documentElement, { childList: true, subtree: true });
+            } catch (e) {}
+            setTimeout(function () { upgrade(document); }, 300);
+            setTimeout(function () { upgrade(document); }, 1500);
+        })();
     </script>
 </body>
 </html>
