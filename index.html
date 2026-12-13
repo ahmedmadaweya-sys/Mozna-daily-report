@@ -223,7 +223,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة c61b201 — 12 ديسمبر 17:41</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:55</div>
         </div>
     </div>
 
@@ -332,10 +332,13 @@
                     </div></div>
                 </div>
                 <div id="occasionsSection" style="display: none;">
-                    <h2 class="mb-3">المناسبات (أعياد ميلاد وذكريات تعيين)</h2>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <h2 class="mb-0">المناسبات</h2>
+                        <div class="d-flex gap-2 flex-wrap" id="occasionsActions"></div>
+                    </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة c61b201 — 12 ديسمبر 17:41</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:55</div></div></div>
             </div>
         </div>
     </div>
@@ -1125,6 +1128,10 @@
             }).catch(e => toastr.error(e.message));
         }
         // ================= المناسبات =================
+        // أعياد الميلاد وذكريات التعيين بتتقرأ من ملف الموظف ومش بتتعدل من هنا.
+        // مناسبات الشركة اللي الأدمن بيضيفها بتتخزن في settings/occasions وتتعدل وتتحذف من الشاشة.
+        let customOccasions = [];
+
         function occasionDates(u) {
             const out = [];
             const today = new Date(); today.setHours(0,0,0,0);
@@ -1145,32 +1152,191 @@
             mk(u.hireDate, 'anniversary', 'fa-award');
             return out;
         }
-        function loadOccasions() {
+
+        // أقرب مرة جاية لمناسبة مضافة من الشاشة
+        function nextOccurrence(rawDate, repeatYearly) {
+            const today = new Date(); today.setHours(0,0,0,0);
+            const p = String(rawDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!p) return null;
+            const orig = new Date(+p[1], +p[2] - 1, +p[3]);
+            if (isNaN(orig.getTime())) return null;
+            let next;
+            if (repeatYearly === false) {
+                next = orig;
+            } else {
+                next = new Date(today.getFullYear(), orig.getMonth(), orig.getDate());
+                if (next < today) next = new Date(today.getFullYear() + 1, orig.getMonth(), orig.getDate());
+            }
+            const days = Math.round((next - today) / 86400000);
+            return { date: next, days: days, years: next.getFullYear() - orig.getFullYear() };
+        }
+
+        function occasionsAdmin() {
+            return !!(currentUserData && currentUserData.role === 'admin');
+        }
+
+        async function loadOccasions() {
             const box = document.getElementById('occasionsList');
             if (!box) return;
-            let items = [];
-            (allUsers || []).forEach(u => { occasionDates(u).forEach(o => items.push(o)); });
+            box.innerHTML = '<div class="card shadow-sm p-3 text-muted small">جاري تحميل المناسبات…</div>';
+            let snap = null;
+            try {
+                snap = await withTimeout(db.ref('settings/occasions').once('value'), 8000, 'settings/occasions');
+            } catch (err) {
+                console.error('[mozna] فشل تحميل المناسبات', err && (err.code || err.message));
+            }
+            customOccasions = [];
+            const val = snap ? snap.val() : null;
+            if (val && typeof val === 'object') {
+                Object.keys(val).forEach(k => { if (val[k] && typeof val[k] === 'object') customOccasions.push(Object.assign({ id: k }, val[k])); });
+            }
+            renderOccasions();
+        }
+
+        function renderOccasions() {
+            const box = document.getElementById('occasionsList');
+            if (!box) return;
+            const isAdmin = occasionsAdmin();
+            const items = [];
+            (allUsers || []).forEach(u => occasionDates(u).forEach(o => items.push(Object.assign({ source: 'employee' }, o))));
+            customOccasions.forEach(c => {
+                const nx = nextOccurrence(c.date, c.repeatYearly !== false);
+                if (!nx) return;
+                const emp = c.employeeId ? (allUsers || []).find(x => x.id === c.employeeId) : null;
+                items.push({ source: 'custom', id: c.id, name: c.title || 'مناسبة', person: emp ? emp.name : '', employeeId: c.employeeId || '',
+                    type: 'custom', icon: 'fa-star', date: nx.date, days: nx.days, years: nx.years, note: c.note || '',
+                    repeatYearly: c.repeatYearly !== false, raw: c.date });
+            });
             items.sort((a, b) => a.days - b.days);
-            const soon = items.filter(o => o.days <= 60);
-            const missingBirth = (allUsers || []).filter(u => !u.birthDate).length;
+            const soon = items.filter(o => o.days >= 0 && o.days <= 60);
+            const missing = (allUsers || []).filter(u => !u.birthDate);
+
             const rows = soon.map(o => {
                 const when = o.days === 0 ? 'النهاردة' : (o.days === 1 ? 'بكرة' : 'بعد ' + o.days + ' يوم');
-                const label = o.type === 'birthday' ? 'عيد ميلاد' : ('ذكرى تعيين' + (o.years ? ' — ' + o.years + ' سنة' : ''));
-                return `<tr><td><i class="fas ${o.icon}" style="color:var(--moz-orange)"></i> ${esc(o.name)}</td><td>${esc(label)}</td>
-                    <td>${esc(o.date.toLocaleDateString('ar-EG'))} <span class="badge bg-light text-dark">${esc(when)}</span></td>
-                    <td>${o.days === 0 ? `<button class="btn btn-sm btn-success" onclick="congratulate('${esc(o.id)}','${esc(o.type)}')">بارك له</button>` : ''}</td></tr>`;
+                let label;
+                if (o.type === 'birthday') label = 'عيد ميلاد';
+                else if (o.type === 'anniversary') label = 'ذكرى تعيين' + (o.years ? ' — ' + o.years + ' سنة' : '');
+                else label = esc(o.name) + (o.repeatYearly ? '' : ' (مرة واحدة)') + (o.person ? ' — ' + esc(o.person) : '');
+                const source = o.source === 'custom'
+                    ? '<span class="badge bg-warning text-dark">مضافة</span>'
+                    : '<span class="badge bg-light text-dark">من ملف الموظف</span>';
+                let actions = '';
+                if (isAdmin) {
+                    if (o.source === 'custom') {
+                        actions += '<button class="btn btn-sm btn-outline-secondary ms-1" onclick="openOccasionForm(\'' + esc(o.id) + '\')">تعديل</button>';
+                        actions += '<button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteOccasion(\'' + esc(o.id) + '\')">حذف</button>';
+                    } else {
+                        actions += '<button class="btn btn-sm btn-outline-secondary ms-1" onclick="openHRProfile(\'' + esc(o.id) + '\')">افتح الملف</button>';
+                    }
+                }
+                if (o.days === 0 && (o.type === 'birthday' || o.type === 'anniversary')) {
+                    actions += '<button class="btn btn-sm btn-success ms-1" onclick="congratulate(\'' + esc(o.id) + '\',\'' + esc(o.type) + '\')">بارك له</button>';
+                }
+                return '<tr><td><i class="fas ' + (o.source === 'custom' ? 'fa-star' : o.icon) + '" style="color:var(--moz-orange)"></i> ' + esc(o.name)
+                    + (o.note ? '<div class="small text-muted">' + esc(o.note) + '</div>' : '') + '</td>'
+                    + '<td>' + label + '<div class="small">' + source + '</div></td>'
+                    + '<td>' + esc(o.date.toLocaleDateString('ar-EG')) + ' <span class="badge bg-light text-dark">' + esc(when) + '</span></td>'
+                    + '<td class="text-nowrap">' + actions + '</td></tr>';
             }).join('');
-            box.innerHTML = `<div class="card shadow-sm p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="mb-0">الـ60 يوم الجاية</h5>
-                    <span class="small text-muted">${esc(soon.length)} مناسبة</span>
-                </div>
-                <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>الموظف</th><th>المناسبة</th><th>التاريخ</th><th></th></tr></thead><tbody>
-                ${rows || '<tr><td colspan="4" class="text-muted small">مفيش مناسبات مسجلة في الـ60 يوم الجاية.</td></tr>'}
-                </tbody></table></div>
-                ${missingBirth ? `<div class="alert alert-light border small mt-3 mb-0">${esc(missingBirth)} موظف من غير تاريخ ميلاد مسجل — ضيفه من ملفه في الموارد البشرية عشان يظهر هنا (مش بنخترع تواريخ).</div>` : ''}
-            </div>`;
+
+            const act = document.getElementById('occasionsActions');
+            if (act) {
+                let btns = '';
+                if (isAdmin) {
+                    btns += '<button class="btn btn-success btn-sm" onclick="openOccasionForm(\'\')"><i class="fas fa-plus"></i> إضافة مناسبة</button>';
+                    if (missing.length) btns += '<button class="btn btn-outline-secondary btn-sm ms-1" onclick="openMissingBirthdays()"><i class="fas fa-user-clock"></i> ' + esc(missing.length) + ' من غير تاريخ ميلاد</button>';
+                }
+                act.innerHTML = btns;
+            }
+
+            box.innerHTML = '<div class="card shadow-sm p-3">'
+                + '<div class="d-flex justify-content-between align-items-center mb-2"><h5 class="mb-0">الـ60 يوم الجاية</h5><span class="small text-muted">' + esc(soon.length) + ' مناسبة</span></div>'
+                + '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>الموظف / المناسبة</th><th>النوع</th><th>التاريخ</th><th></th></tr></thead><tbody>'
+                + (rows || '<tr><td colspan="4" class="text-muted small">مفيش مناسبات في الـ60 يوم الجاية.</td></tr>')
+                + '</tbody></table></div>'
+                + (missing.length ? '<div class="alert alert-light border small mt-3 mb-0">' + esc(missing.length) + ' موظف من غير تاريخ ميلاد مسجل — ضيفه من ملفه عشان يظهر هنا (مش بنخترع تواريخ).'
+                    + (isAdmin ? ' <button class="btn btn-sm btn-outline-success ms-1" onclick="openMissingBirthdays()">افتح القائمة</button>' : '') + '</div>' : '')
+                + '</div>';
         }
+
+        function openMissingBirthdays() {
+            if (!occasionsAdmin()) return;
+            const missing = (allUsers || []).filter(u => !u.birthDate)
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+            document.getElementById('detailsModalTitle').innerText = 'موظفين من غير تاريخ ميلاد (' + missing.length + ')';
+            document.getElementById('detailsModalBody').innerHTML = missing.length
+                ? '<div class="small text-muted mb-2">اضغط على الاسم يفتح ملفه على طول — ضيف تاريخ الميلاد واحفظ.</div>'
+                  + '<div class="list-group">' + missing.map(u => '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" onclick="openHRFromOccasions(\'' + esc(u.id) + '\')"><span>' + esc(u.name) + '</span><span class="small text-muted">' + esc(u.jobTitle || '') + ' <i class="fas fa-chevron-left"></i></span></button>').join('') + '</div>'
+                : '<div class="alert alert-success mb-0">كل الموظفين عندهم تاريخ ميلاد مسجل.</div>';
+            document.getElementById('detailsModalFooter').innerHTML = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>';
+            showModalSafe(document.getElementById('detailsModal'));
+        }
+
+        function openHRFromOccasions(userId) {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('detailsModal')).hide();
+            setTimeout(() => openHRProfile(userId), 250);
+        }
+
+        function openOccasionForm(id) {
+            if (!occasionsAdmin()) return toastr.warning('الإضافة والتعديل للأدمن بس');
+            const rec = id ? customOccasions.find(x => x.id === id) : null;
+            if (id && !rec) return toastr.error('المناسبة مش موجودة');
+            document.getElementById('addModalTitle').innerText = rec ? 'تعديل مناسبة' : 'إضافة مناسبة';
+            let empOpts = '<option value="">— مش مرتبطة بموظف —</option>';
+            (allUsers || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar')).forEach(u => {
+                empOpts += '<option value="' + esc(u.id) + '" ' + (rec && rec.employeeId === u.id ? 'selected' : '') + '>' + esc(u.name) + '</option>';
+            });
+            document.getElementById('addModalBody').innerHTML =
+                '<label class="form-label small text-muted mb-0">اسم المناسبة</label>'
+                + '<input type="text" id="occTitle" class="form-control mb-2" placeholder="مثال: عيد ميلاد الشركة" value="' + esc(rec ? (rec.title || '') : '') + '">'
+                + '<label class="form-label small text-muted mb-0">التاريخ</label>'
+                + '<input type="date" id="occDate" class="form-control mb-2" value="' + esc(rec ? (rec.date || '') : '') + '">'
+                + '<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="occRepeat" ' + ((!rec || rec.repeatYearly !== false) ? 'checked' : '') + '><label class="form-check-label" for="occRepeat">بتتكرر كل سنة</label></div>'
+                + '<label class="form-label small text-muted mb-0">مرتبطة بموظف (اختياري)</label>'
+                + '<select id="occEmployee" class="form-control mb-2">' + empOpts + '</select>'
+                + '<label class="form-label small text-muted mb-0">ملاحظة (اختياري)</label>'
+                + '<input type="text" id="occNote" class="form-control mb-2" value="' + esc(rec ? (rec.note || '') : '') + '">'
+                + '<div class="small text-muted">أعياد الميلاد وذكريات التعيين بتتقرأ من ملف الموظف وبتتعدل من ملفه، مش من هنا.</div>';
+            document.getElementById('confirmAddBtn').setAttribute('onclick', "saveOccasion('" + (id || '') + "')");
+            showModalSafe(document.getElementById('addModal'));
+        }
+
+        async function saveOccasion(id) {
+            if (!occasionsAdmin()) return toastr.warning('الإضافة والتعديل للأدمن بس');
+            const t = String((document.getElementById('occTitle') || {}).value || '').trim();
+            const d = String((document.getElementById('occDate') || {}).value || '').trim();
+            if (!t) return toastr.warning('اكتب اسم المناسبة');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toastr.warning('اختار تاريخ صحيح');
+            const payload = {
+                title: t, date: d,
+                repeatYearly: !!(document.getElementById('occRepeat') || {}).checked,
+                employeeId: String((document.getElementById('occEmployee') || {}).value || ''),
+                note: String((document.getElementById('occNote') || {}).value || '').trim(),
+                at: firebase.database.ServerValue.TIMESTAMP,
+                by: (currentUserData || {}).id || ''
+            };
+            try {
+                if (id) await db.ref('settings/occasions/' + id).update(payload);
+                else await db.ref('settings/occasions').push().set(payload);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide();
+                toastr.success(id ? 'تم حفظ التعديلات' : 'تمت إضافة المناسبة');
+                loadOccasions();
+            } catch (err) {
+                console.error('[mozna] فشل حفظ المناسبة', err && (err.code || err.message));
+                toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
+        }
+
+        function deleteOccasion(id) {
+            if (!occasionsAdmin()) return toastr.warning('الحذف للأدمن بس');
+            const rec = customOccasions.find(x => x.id === id);
+            if (!rec) return;
+            if (!confirm('تحذف المناسبة «' + (rec.title || '') + '»؟')) return;
+            db.ref('settings/occasions/' + id).remove()
+                .then(() => { toastr.success('اتحذفت المناسبة'); loadOccasions(); })
+                .catch(err => { console.error('[mozna] فشل حذف المناسبة', err && (err.code || err.message)); toastr.error('مشكلة في الحذف: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); });
+        }
+
         function congratulate(userId, type) {
             const u = (allUsers || []).find(x => x.id === userId);
             if (!u) return;
@@ -2269,6 +2435,23 @@
                         await db.ref('settings/migrations/salesFixedPending').set({ at: new Date().toISOString(), fixed: SALES_FIXED_PENDING.fixed, names: h2.map(u => u.name) });
                         toastr.info('تم تثبيت راتب ' + h2.map(u => u.name).join('، ') + ' على ' + SALES_FIXED_PENDING.fixed + ' جنيه (طريقة الحساب لسه مش محددة)');
                     }
+                }
+                // 4) تصحيح نموذج أجر موظفي الأون لاين اللي اتسجلوا بعد الميجريشن الأول (زي مني سالم)
+                //    الميجريشن الأول بيقفل بعلامة، فأي حد اتضاف بعده ما كانش بياخد النموذج. الخطوة دي idempotent:
+                //    بتكتب بس لو النموذج أو الراتب الثابت مختلفين، وبتحط علامة خاصة بيها.
+                const f4 = await db.ref('settings/migrations/onlineCommissionPayModel').once('value');
+                if (!f4.val()) {
+                    const wantFixed = num((appRules.commission || {}).fixedDefault) || 2000;
+                    const hits4 = (allUsers || []).filter(u => COMMISSION_OFFICERS.some(nm => normPersonName(u.name) === normPersonName(nm)));
+                    const changed4 = [];
+                    for (let i = 0; i < hits4.length; i++) {
+                        const u = hits4[i];
+                        if (u.payModel === 'fixed_commission' && num(u.fixedSalary) === wantFixed) continue;
+                        await db.ref('users/' + u.id).update({ payModel: 'fixed_commission', fixedSalary: wantFixed });
+                        changed4.push(u.name);
+                    }
+                    await db.ref('settings/migrations/onlineCommissionPayModel').set({ at: new Date().toISOString(), fixed: wantFixed, checked: hits4.map(u => u.name), changed: changed4 });
+                    if (changed4.length) toastr.info('اتظبط نموذج أجر: ' + changed4.join('، ') + ' — ثابت ' + wantFixed + ' + عمولة');
                 }
             } catch (e) {} finally { commissionAssignBusy = false; }
         }
