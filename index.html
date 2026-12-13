@@ -303,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 8:36 ص</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 8:45 ص</div>
         </div>
     </div>
 
@@ -467,7 +467,7 @@
                             <span id="emailCfgStatus" class="small text-muted"></span>
                         </div>
                     </div>
-                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 8:36 ص</div></div></div>
+                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 8:45 ص</div></div></div>
             </div>
         </div>
     </div>
@@ -2752,18 +2752,36 @@
                 toastr.error('إرسال التجربة فشل: ' + why);
             }
         }
-        // إيميل حركة راتب: للموظف + للمحاسبين/المالية
-        function payrollEmailTargets(employeeId) {
+        // مستلمو حركات المرتب: صاحب الحركة + صاحب الحساب (أحمد) + المحاسب/المالية — بدون تكرار
+        const PAYROLL_OWNER_EMAIL = 'ahmed.madaweya@gmail.com';
+        function isPayrollOwner(u) {
+            return !!(u && !u.suspended && String(u.email || '').trim().toLowerCase() === PAYROLL_OWNER_EMAIL);
+        }
+        function isPayrollAccountant(u) {
+            if (!u || u.suspended) return false;
+            if (u.payrollNotify === true) return true;
+            const job = normName(u.jobTitle || '');
+            if (job.indexOf(normName('محاسب')) >= 0 || job.indexOf(normName('حسابات')) >= 0 || job.indexOf(normName('رواتب')) >= 0 || job.indexOf(normName('مالية')) >= 0) return true;
+            const depts = (u.departments || []).map(normName);
+            return depts.some(d => d.indexOf(normName('حساب')) >= 0 || d.indexOf(normName('مالي')) >= 0);
+        }
+        function payrollRecipients(employeeId) {
             const out = [];
-            const emp = (allUsers || []).find(u => u && u.id === employeeId);
-            if (emp && emp.email) out.push({ name: emp.name || '', email: emp.email, role: 'employee' });
-            (allUsers || []).forEach(u => {
-                if (!u || !u.email || u.id === employeeId) return;
-                if (!isPayrollWatcher(u)) return;
-                if (out.some(x => x.email.toLowerCase() === String(u.email).toLowerCase())) return;
-                out.push({ name: u.name || '', email: u.email, role: 'watcher' });
-            });
+            const add = (u, role) => {
+                if (!u || !u.id) return;
+                if (out.some(x => x.id === u.id)) return;
+                out.push({ id: u.id, name: u.name || '', email: String(u.email || '').trim(), role: role });
+            };
+            add((allUsers || []).find(u => u && u.id === employeeId), 'employee');
+            add((allUsers || []).find(u => isPayrollOwner(u)), 'owner');
+            (allUsers || []).forEach(u => { if (isPayrollAccountant(u) && !isPayrollOwner(u)) add(u, 'accountant'); });
             return out;
+        }
+        // إيميل حركة راتب: صاحب الحركة + أحمد + المحاسب
+        function payrollEmailTargets(employeeId) {
+            return payrollRecipients(employeeId)
+                .filter(r => r.email && r.email.indexOf('@') > 0)
+                .map(r => ({ name: r.name, email: r.email, role: r.role }));
         }
         async function emailPayrollEvent(employeeId, kindLabel, monthKey, detailLines, actorName) {
             const targets = payrollEmailTargets(employeeId);
@@ -2800,26 +2818,18 @@
             reward: { icon: 'fa-award', color: '#007848' },
             allowance: { icon: 'fa-hand-holding-dollar', color: '#23707c' }
         };
-        // مين بيتابع الرواتب: الأدمن، أو وظيفته محاسب/حسابات، أو قسمه حسابات/مالية، أو معلّم عليه صراحةً
-        function isPayrollWatcher(u) {
-            if (!u || u.suspended) return false;
-            if (u.payrollNotify === true) return true;
-            if (u.role === 'admin') return true;
-            const job = normName(u.jobTitle || '');
-            if (job.indexOf(normName('محاسب')) >= 0 || job.indexOf(normName('حسابات')) >= 0 || job.indexOf(normName('رواتب')) >= 0) return true;
-            const depts = (u.departments || []).map(normName);
-            return depts.some(d => d.indexOf(normName('حساب')) >= 0 || d.indexOf(normName('مالي')) >= 0);
-        }
+        // إشعار داخلي بنفس مستلمي الإيميل: صاحب الحركة + أحمد + المحاسب
         function notifyPayroll(employeeId, kind, textEmp, textWatchers) {
             const emp = (allUsers || []).find(u => u && u.id === employeeId) || {};
             const empName = emp.name || '';
             const meta = { type: 'payroll', kind: kind, link: 'hr', employeeId: employeeId, employeeName: empName };
-            try { sendNotification(employeeId, textEmp, meta); } catch (e) { console.warn('[mozna] إشعار الموظف فشل', e && e.message); }
             let sent = 0;
-            (allUsers || []).forEach(u => {
-                if (!u || !u.id || u.id === employeeId) return;
-                if (!isPayrollWatcher(u)) return;
-                try { sendNotification(u.id, textWatchers, meta); sent++; } catch (e) {}
+            payrollRecipients(employeeId).forEach(r => {
+                if (r.id === employeeId) {
+                    try { sendNotification(employeeId, textEmp, meta); } catch (e) { console.warn('[mozna] إشعار الموظف فشل', e && e.message); }
+                    return;
+                }
+                try { sendNotification(r.id, textWatchers, meta); sent++; } catch (e) {}
             });
             return sent;
         }
