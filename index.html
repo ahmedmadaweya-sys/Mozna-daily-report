@@ -225,7 +225,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:05</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:15</div>
         </div>
     </div>
 
@@ -308,8 +308,8 @@
                 <div id="missionsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المأموريات</h2><div id="missionsActions"></div></div><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#missionsActive">جارية</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#missionsDone">مكتملة</a></li></ul><div class="tab-content"><div class="tab-pane fade show active" id="missionsActive"><div class="table-responsive"><table class="table table-hover" id="missionsTable"><thead><tr><th>النوع</th><th>الوجهة</th><th>الموظف</th><th>التكلفة المتوقعة</th><th>الحالة</th></tr></thead><tbody id="missionsTbodyActive"></tbody></table></div></div><div class="tab-pane fade" id="missionsDone"><div class="table-responsive"><table class="table table-hover"><thead><tr><th>النوع</th><th>الوجهة</th><th>الموظف</th><th>التكلفة الفعلية</th></tr></thead><tbody id="missionsTbodyDone"></tbody></table></div></div></div></div>
                 <div id="leavesSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>الإجازات</h2><div id="leavesActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="leavesTable"><thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th>الحالة</th></tr></thead><tbody id="leavesTbody"></tbody></table></div></div></div>
                 <div id="inventorySection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المخزن (منتجات نهائية)</h2><div id="inventoryActions"></div></div><div class="card shadow-sm p-3"><div id="inventoryList"></div></div></div>
-                <div id="productsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>إعدادات المنتجات والأسعار</h2><div id="productsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="productsTable"><thead><tr><th>اسم المنتج</th><th>الوحدة</th><th>السعر (جنيه)</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="productsTbody"></tbody><tfoot><tr class="fw-bold"><td colspan="2">الإجمالي</td><td id="totalProductsPrice">0</td><td colspan="2"></td></tr></tfoot></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="prod_name" class="form-control" placeholder="اسم المنتج"></div><div class="col-md-3"><select id="prod_unit" class="form-control"><option>جركن 10لتر</option><option>طن</option><option>لتر</option></select></div><div class="col-md-3"><input type="number" id="prod_price" class="form-control" placeholder="السعر"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addProduct()"><i class="fas fa-plus"></i></button></div></div></div></div>
-                <div id="rawMaterialsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المواد الخام</h2><div id="rawMaterialsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="rawMaterialsTable"><thead><tr><th>اسم الخامة</th><th>الحجم</th><th>الكمية المتاحة</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="rawMaterialsTbody"></tbody></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="raw_name" class="form-control" placeholder="اسم الخامة"></div><div class="col-md-3"><select id="raw_size" class="form-control"><option>كيلو</option><option>لتر</option><option>طن</option><option>جرام</option><option>قرص</option><option>عبوة</option></select></div><div class="col-md-3"><input type="number" id="raw_qty" class="form-control" placeholder="الكمية"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addRawMaterial()"><i class="fas fa-plus"></i></button></div></div></div></div>
+                <div id="productsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>إعدادات المنتجات والأسعار</h2><div id="productsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="productsTable"><thead><tr><th style="width:36px"></th><th>اسم المنتج</th><th>الوحدة</th><th>السعر (جنيه)</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="productsTbody"></tbody><tfoot><tr class="fw-bold"><td colspan="2">الإجمالي</td><td id="totalProductsPrice">0</td><td colspan="2"></td></tr></tfoot></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="prod_name" class="form-control" placeholder="اسم المنتج"></div><div class="col-md-3"><select id="prod_unit" class="form-control"><option>جركن 10لتر</option><option>طن</option><option>لتر</option></select></div><div class="col-md-3"><input type="number" id="prod_price" class="form-control" placeholder="السعر"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addProduct()"><i class="fas fa-plus"></i></button></div></div></div></div>
+                <div id="rawMaterialsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المواد الخام</h2><div id="rawMaterialsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="rawMaterialsTable"><thead><tr><th style="width:36px"></th><th>اسم الخامة</th><th>الحجم</th><th>الكمية المتاحة</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="rawMaterialsTbody"></tbody></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="raw_name" class="form-control" placeholder="اسم الخامة"></div><div class="col-md-3"><select id="raw_size" class="form-control"><option>كيلو</option><option>لتر</option><option>طن</option><option>جرام</option><option>قرص</option><option>عبوة</option></select></div><div class="col-md-3"><input type="number" id="raw_qty" class="form-control" placeholder="الكمية"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addRawMaterial()"><i class="fas fa-plus"></i></button></div></div></div></div>
                 <div id="labSettingsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>إعدادات التحاليل والباقات</h2><div id="labSettingsActions"></div></div><ul class="nav nav-tabs mb-3" id="labTabsNav"></ul><div class="tab-content" id="labTabsContent"></div></div>
                 <div id="calendarSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>تقويم العمل والإجازات</h2></div><div class="card shadow-sm p-4"><div id="calendarContainer"></div></div></div>
                 <div id="reportsSection" style="display: none;"><h2 class="mb-4">التقارير</h2><div class="row" id="reportsList"></div></div>
@@ -340,7 +340,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:05</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:15</div></div></div>
             </div>
         </div>
     </div>
@@ -2973,13 +2973,14 @@
                 let html = ''; let totalPrice = 0;
                 productsSettings.forEach((p, i) => {
                     totalPrice += parseFloat(p.price || 0);
-                    html += `<tr><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td>${esc(p.price)}</td><td><button class="btn btn-sm btn-warning" onclick="openEditModal('product','${i}')"><i class="fas fa-edit"></i></button></td><td><button class="btn btn-sm btn-danger" onclick="deleteProduct('${i}')"><i class="fas fa-trash"></i></button></td></tr>`;
+                    html += `<tr><td><input type="checkbox" class="bulk-check form-check-input m-0" data-coll="products" data-id="${i}" onchange="bulkSync('products')"></td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td>${esc(p.price)}</td><td><button class="btn btn-sm btn-warning" onclick="openEditModal('product','${i}')"><i class="fas fa-edit"></i></button></td><td><button class="btn btn-sm btn-danger" onclick="deleteProduct('${i}')"><i class="fas fa-trash"></i></button></td></tr>`;
                 });
-                document.getElementById('productsTbody').innerHTML = html || '<tr><td colspan="5" class="text-center text-muted">لا توجد منتجات</td></tr>';
+                document.getElementById('productsTbody').innerHTML = html || '<tr><td colspan="6" class="text-center text-muted">لا توجد منتجات</td></tr>';
+                bulkSync('products');
                 document.getElementById('totalProductsPrice').innerText = totalPrice.toFixed(2);
             });
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('productsActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('productsTable', 'المنتجات')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'products')" hidden></label>` : ''}`;
+            document.getElementById('productsActions').innerHTML = `${bulkToolbar('products', isAdmin, isAdmin)} ${isAdmin ? `<button onclick="bulkExport('products')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'products')" hidden></label>` : ''}`;
         }
         function addProduct() {
             const p = { name: document.getElementById('prod_name').value, unit: document.getElementById('prod_unit').value, price: document.getElementById('prod_price').value };
@@ -2993,12 +2994,13 @@
                 const rv = snap.val(); rawMaterials = Array.isArray(rv) ? rv : Object.values(rv || {});
                 let html = '';
                 rawMaterials.forEach((m, i) => {
-                    html += `<tr><td>${esc(m.name)}</td><td>${esc(m.size)}</td><td>${esc(m.qty)}</td><td><button class="btn btn-sm btn-warning" onclick="openEditModal('rawMaterial','${i}')"><i class="fas fa-edit"></i></button></td><td><button class="btn btn-sm btn-danger" onclick="deleteRawMaterial('${i}')"><i class="fas fa-trash"></i></button></td></tr>`;
+                    html += `<tr><td><input type="checkbox" class="bulk-check form-check-input m-0" data-coll="raw" data-id="${i}" onchange="bulkSync('raw')"></td><td>${esc(m.name)}</td><td>${esc(m.size)}</td><td>${esc(m.qty)}</td><td><button class="btn btn-sm btn-warning" onclick="openEditModal('rawMaterial','${i}')"><i class="fas fa-edit"></i></button></td><td><button class="btn btn-sm btn-danger" onclick="deleteRawMaterial('${i}')"><i class="fas fa-trash"></i></button></td></tr>`;
                 });
-                document.getElementById('rawMaterialsTbody').innerHTML = html || '<tr><td colspan="5" class="text-center text-muted">لا توجد خامات</td></tr>';
+                document.getElementById('rawMaterialsTbody').innerHTML = html || '<tr><td colspan="6" class="text-center text-muted">لا توجد خامات</td></tr>';
+                bulkSync('raw');
             });
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('rawMaterialsActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('rawMaterialsTable', 'المواد_الخام')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'rawMaterials')" hidden></label>` : ''}`;
+            document.getElementById('rawMaterialsActions').innerHTML = `${bulkToolbar('raw', isAdmin, isAdmin)} ${isAdmin ? `<button onclick="bulkExport('raw')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'rawMaterials')" hidden></label>` : ''}`;
         }
         function addRawMaterial() {
             const m = { name: document.getElementById('raw_name').value, size: document.getElementById('raw_size').value, qty: document.getElementById('raw_qty').value };
@@ -3947,19 +3949,107 @@
             const isAdmin = currentUserData.role === 'admin';
             document.getElementById('customersActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('customersTable', 'العملاء')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'customers')" hidden></label>` : ''} <button onclick="openAddModal('customer')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> عميل</button>`;
         }
+        // ================= التحديد المتعدد والحذف/التصدير الجماعي =================
+        const BULK = {
+            inventory: {
+                label: 'المخزن', kind: 'push', node: 'inventory',
+                heads: ['الكود', 'الصنف', 'التصنيف', 'الحجم', 'الكمية'],
+                items: () => (allInventory || []), cols: i => [i.code, i.name, i.category, i.size, i.qty]
+            },
+            products: {
+                label: 'المنتجات', kind: 'array', node: 'productsSettings',
+                heads: ['المنتج', 'الوحدة', 'السعر'],
+                items: () => (productsSettings || []), cols: p => [p.name, p.unit, p.price]
+            },
+            raw: {
+                label: 'المواد الخام', kind: 'array', node: 'rawMaterials',
+                heads: ['الخامة', 'الحجم', 'الكمية'],
+                items: () => (rawMaterials || []), cols: m => [m.name, m.size, m.qty]
+            }
+        };
+        function bulkSel(coll) {
+            return Array.from(document.querySelectorAll('.bulk-check[data-coll="' + coll + '"]:checked')).map(cb => cb.getAttribute('data-id'));
+        }
+        function bulkSync(coll) {
+            const all = document.querySelectorAll('.bulk-check[data-coll="' + coll + '"]');
+            const picked = document.querySelectorAll('.bulk-check[data-coll="' + coll + '"]:checked').length;
+            const badge = document.getElementById('bulkCount_' + coll);
+            if (badge) badge.innerText = picked + ' من ' + all.length + ' محدد';
+            const master = document.getElementById('bulkAll_' + coll);
+            if (master) {
+                master.checked = all.length > 0 && picked === all.length;
+                master.indeterminate = picked > 0 && picked < all.length;
+            }
+        }
+        function bulkToggleAll(coll, on) {
+            document.querySelectorAll('.bulk-check[data-coll="' + coll + '"]').forEach(cb => { cb.checked = !!on; });
+            bulkSync(coll);
+        }
+        function bulkToolbar(coll, canDel, canExp) {
+            return '<div class="d-inline-flex align-items-center gap-2 flex-wrap me-2">'
+                + '<label class="form-check-inline mb-0"><input class="form-check-input" type="checkbox" id="bulkAll_' + coll + '" onchange="bulkToggleAll(\'' + coll + '\', this.checked)"> <span class="small fw-bold">تحديد الكل</span></label>'
+                + '<span class="badge bg-secondary" id="bulkCount_' + coll + '">0 محدد</span>'
+                + (canDel ? '<button class="btn btn-sm btn-outline-danger" onclick="bulkDelete(\'' + coll + '\')"><i class="fas fa-trash"></i> حذف المحدد</button>' : '')
+                + (canExp ? '<button class="btn btn-sm btn-outline-success" onclick="bulkExport(\'' + coll + '\')"><i class="fas fa-file-excel"></i> تصدير المحدد</button>' : '')
+                + '</div>';
+        }
+        async function bulkDelete(coll) {
+            const def = BULK[coll];
+            if (!def) return;
+            const ids = bulkSel(coll);
+            if (!ids.length) return toastr.warning('حدد عناصر الأول');
+            if (!confirm('تحذف ' + ids.length + ' عنصر من ' + def.label + '؟')) return;
+            try {
+                if (def.kind === 'array') {
+                    const idxs = ids.map(x => parseInt(x, 10)).filter(n => !isNaN(n)).sort((a, b) => b - a);
+                    await db.ref(def.node).transaction(arr => {
+                        if (!Array.isArray(arr)) return arr;
+                        idxs.forEach(i => { if (i >= 0 && i < arr.length) arr.splice(i, 1); });
+                        return arr;
+                    });
+                } else {
+                    await Promise.all(ids.map(id => db.ref(def.node + '/' + id).remove()));
+                }
+                toastr.success('اتحذف ' + ids.length + ' عنصر');
+            } catch (err) {
+                console.error('[mozna] فشل الحذف الجماعي', coll, err && (err.code || err.message));
+                toastr.error('مشكلة في الحذف: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
+            bulkSync(coll);
+        }
+        function bulkExport(coll) {
+            const def = BULK[coll];
+            if (!def) return;
+            const ids = bulkSel(coll);
+            const only = ids.length ? ids : null;
+            const rows = [];
+            def.items().forEach((it, i) => {
+                const key = def.kind === 'array' ? String(i) : it.id;
+                if (only && only.indexOf(key) < 0) return;
+                rows.push(def.cols(it));
+            });
+            if (!rows.length) return toastr.warning('مفيش بيانات للتصدير');
+            const ws = XLSX.utils.aoa_to_sheet([def.heads].concat(rows));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, def.label);
+            XLSX.writeFile(wb, def.label + '_' + (only ? 'المحدد' : 'الكل') + '.xlsx');
+            toastr.success('تم التصدير');
+        }
+
         function renderInventory() {
             let html = '<div class="list-group">';
             allInventory.forEach(i => {
                 let isLowStock = parseFloat(i.qty) < 10;
                 const __editBtn = can('edit', 'inventory') ? `<button onclick="openEditModal('inventory','${i.id}')" class="btn btn-sm btn-success"><i class="fas fa-edit"></i></button>` : '';
                 const __delBtn = can('delete', 'inventory') ? `<button onclick="openDeleteModal('${i.id}','inventory')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>` : '';
-                html += `<div class="list-group-item inventory-item ${isLowStock ? 'low-stock' : ''} d-flex justify-content-between"><div><h6>${esc(i.name)} <span class="badge bg-primary">${esc(i.code)}</span></h6><small>${esc(i.category)} | ${esc(i.size)} | كمية: ${esc(i.qty)}</small></div><div class="d-flex gap-1">${__editBtn}${__delBtn}</div></div>`;
+                html += `<div class="list-group-item inventory-item ${isLowStock ? 'low-stock' : ''} d-flex justify-content-between align-items-center"><div class="d-flex align-items-center gap-2"><input type="checkbox" class="bulk-check form-check-input m-0" data-coll="inventory" data-id="${esc(i.id)}" onchange="bulkSync('inventory')"><div><h6>${esc(i.name)} <span class="badge bg-primary">${esc(i.code)}</span></h6><small>${esc(i.category)} | ${esc(i.size)} | كمية: ${esc(i.qty)}</small></div></div><div class="d-flex gap-1">${__editBtn}${__delBtn}</div></div>`;
             });
             html += '</div>';
             document.getElementById('inventoryList').innerHTML = html || '<p class="text-muted">المخزن فارغ</p>';
             const canManageInventory = can('add', 'inventory');
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('inventoryActions').innerHTML = `${can('export', 'inventory') ? `<button onclick="exportToExcel('inventoryList', 'المخزن')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'inventory')" hidden></label>` : ''} ${canManageInventory ? `<button onclick="openAddModal('inventory')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة</button>` : ''}`;
+            document.getElementById('inventoryActions').innerHTML = `${bulkToolbar('inventory', can('delete', 'inventory'), can('export', 'inventory'))} ${can('export', 'inventory') ? `<button onclick="bulkExport('inventory')" class="btn btn-success btn-sm" title="تصدير"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'inventory')" hidden></label>` : ''} ${canManageInventory ? `<button onclick="openAddModal('inventory')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة</button>` : ''}`;
+            bulkSync('inventory');
         }
         function renderProduction() {
             let html = '';
