@@ -303,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 5:05 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 5:25 م</div>
         </div>
     </div>
 
@@ -453,7 +453,21 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 5:05 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button>
+                    <div class="card p-3 mt-4" style="border:1px solid var(--moz-line); border-right:3px solid var(--moz-gold);">
+                        <h6 class="mb-2" style="color:var(--moz-green-dark); font-weight:800;"><i class="fas fa-envelope"></i> إيميلات النظام (اختياري)</h6>
+                        <div class="small text-muted mb-2">لو الخانتين دول فاضيين، السيستم بيعمل كل حاجة عادي من غير ما يبعت إيميلات.</div>
+                        <div class="row g-2">
+                            <div class="col-md-8"><label class="form-label small">رابط تطبيق Apps Script</label><input id="emailCfgUrl" class="form-control" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></div>
+                            <div class="col-md-4"><label class="form-label small">التوكن السري</label><input id="emailCfgToken" class="form-control" dir="ltr" placeholder="التوكن اللي حطيته في السكربت"></div>
+                        </div>
+                        <div class="mt-2 d-flex gap-2 flex-wrap align-items-center">
+                            <button type="button" class="btn btn-success btn-sm" onclick="saveEmailConfig()"><i class="fas fa-save"></i> حفظ إعدادات الإيميل</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="testSystemEmail()"><i class="fas fa-paper-plane"></i> إرسال إيميل تجربة لنفسي</button>
+                            <span id="emailCfgStatus" class="small text-muted"></span>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 5:25 م</div></div></div>
             </div>
         </div>
     </div>
@@ -1163,7 +1177,7 @@
             permissionsTree = normalizePermissions(permSnap ? permSnap.val() : {});
             userPermissions = (permissionsTree.levels && permissionsTree.levels.employee) || {};
             applyBrandLogo(brandLogo);
-            applyPermissions(); loadAttendanceStatus(); loadDailyTasks(); loadNotifications(); loadAnnouncements(); loadLeaveBalanceUI(); startVersionWatch();
+            applyPermissions(); loadAttendanceStatus(); loadDailyTasks(); loadNotifications(); loadAnnouncements(); loadLeaveBalanceUI(); loadEmailConfig(); startVersionWatch();
             loadPermissions(); loadRules();
             loadData(); loadLabSettings(); loadProductsSettings(); loadRawMaterials(); loadCalendar(); loadLabReports(); loadLabLogo();
         });
@@ -2672,6 +2686,102 @@
             if (!currentUserData || currentUserData.role !== 'admin') return;
             try { await db.ref('settings/companyLogo').remove(); companyLogo = null; toastr.info('اتشال الشعار'); loadSettingsUI(); } catch (e) { toastr.error(e.message); }
         }
+        // ===== إيميلات النظام: كلها بتعدي من هنا. لو الإعدادات فاضية بنكمل عادي من غير إيميل =====
+        let emailCfg = { url: '', token: '', fromName: 'نظام مزنة' };
+        function loadEmailConfig() {
+            try {
+                db.ref('settings/email').on('value', snap => {
+                    const v = snap.val() || {};
+                    emailCfg = { url: String(v.url || '').trim(), token: String(v.token || '').trim(), fromName: String(v.fromName || 'نظام مزنة') };
+                    const uEl = document.getElementById('emailCfgUrl');
+                    const tEl = document.getElementById('emailCfgToken');
+                    if (uEl && !uEl.value) uEl.value = emailCfg.url;
+                    if (tEl && !tEl.value) tEl.value = emailCfg.token;
+                });
+            } catch (e) { console.warn('[mozna] فشل تحميل إعدادات الإيميل', e && e.message); }
+        }
+        async function saveEmailConfig() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('إعدادات الإيميل للمدير العام بس');
+            const url = String(((document.getElementById('emailCfgUrl') || {}).value) || '').trim();
+            const token = String(((document.getElementById('emailCfgToken') || {}).value) || '').trim();
+            const st = document.getElementById('emailCfgStatus');
+            if (url && !/^https:\/\/script\.google\.com\//.test(url)) return toastr.warning('الرابط لازم يبدأ بـ https://script.google.com/');
+            try {
+                await db.ref('settings/email').set({ url: url, token: token, fromName: 'نظام مزنة', at: new Date().toISOString() });
+                emailCfg = { url: url, token: token, fromName: 'نظام مزنة' };
+                if (st) st.textContent = url ? 'اتحفظ — الإيميلات هتشتغل من دلوقتي.' : 'اتحفظ — الإيميلات متوقفة (الرابط فاضي).';
+                toastr.success('اتحفظت إعدادات الإيميل');
+            } catch (e) { toastr.error('مش قادر أحفظ: ' + ((e && e.message) || '')); }
+        }
+        function emailConfigured() { return !!(emailCfg && emailCfg.url); }
+        // إرسال إيميل واحد. بيرجع {ok:true/false, skipped:true لو مفيش إعدادات}
+        async function sendSystemEmail(to, subject, bodyText) {
+            const addr = String(to || '').trim();
+            if (!addr || addr.indexOf('@') < 1) return { ok: false, error: 'no-recipient' };
+            if (!emailConfigured()) return { ok: false, skipped: true, error: 'no-config' };
+            const payload = { token: emailCfg.token, to: addr, subject: String(subject || ''), body: String(bodyText || ''), fromName: emailCfg.fromName || 'نظام مزنة' };
+            const bodyStr = JSON.stringify(payload);
+            try {
+                const res = await fetch(emailCfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: bodyStr, redirect: 'follow' });
+                const txt = await res.text();
+                let j = {};
+                try { j = JSON.parse(txt); } catch (e) { j = { ok: res.ok, raw: String(txt || '').slice(0, 200) }; }
+                return j;
+            } catch (e1) {
+                // لو المتصفح منع قراءة الرد، بنبعت من غير قراءة (التسليم بيتم برضه)
+                try {
+                    await fetch(emailCfg.url, { method: 'POST', mode: 'no-cors', body: bodyStr });
+                    return { ok: true, unconfirmed: true };
+                } catch (e2) { return { ok: false, error: String((e2 && e2.message) || e2) }; }
+            }
+        }
+        async function testSystemEmail() {
+            if (!currentUserData) return;
+            const st = document.getElementById('emailCfgStatus');
+            if (!emailConfigured()) return toastr.warning('سجّل رابط السكربت والتوكن الأول');
+            const addr = String(currentUserData.email || '').trim();
+            if (!addr) return toastr.warning('مفيش إيميل مسجل في حسابك');
+            if (st) st.textContent = 'جاري الإرسال...';
+            const r = await sendSystemEmail(addr, 'إيميل تجربة من نظام مزنة', 'ده إيميل تجربة من نظام مزنة.\nلو وصلك، الإيميلات شغالة تمام.\n\n' + new Date().toLocaleString('ar-EG'));
+            if (r && r.ok) {
+                if (st) st.textContent = r.unconfirmed ? 'اتبعت (من غير تأكيد من جوجل)' : 'تم الإرسال بنجاح ✔';
+                toastr.success('تم إرسال إيميل التجربة');
+            } else {
+                const why = (r && (r.error || r.raw)) || 'خطأ غير معروف';
+                if (st) st.textContent = 'فشل: ' + why;
+                toastr.error('إرسال التجربة فشل: ' + why);
+            }
+        }
+        // إيميل حركة راتب: للموظف + للمحاسبين/المالية
+        function payrollEmailTargets(employeeId) {
+            const out = [];
+            const emp = (allUsers || []).find(u => u && u.id === employeeId);
+            if (emp && emp.email) out.push({ name: emp.name || '', email: emp.email, role: 'employee' });
+            (allUsers || []).forEach(u => {
+                if (!u || !u.email || u.id === employeeId) return;
+                if (!isPayrollWatcher(u)) return;
+                if (out.some(x => x.email.toLowerCase() === String(u.email).toLowerCase())) return;
+                out.push({ name: u.name || '', email: u.email, role: 'watcher' });
+            });
+            return out;
+        }
+        async function emailPayrollEvent(employeeId, kindLabel, monthKey, detailLines, actorName) {
+            if (!emailConfigured()) return;
+            const targets = payrollEmailTargets(employeeId);
+            if (!targets.length) return;
+            const subject = kindLabel + ' — ' + monthKey;
+            for (const t of targets) {
+                const lines = [];
+                lines.push('أهلاً ' + (t.name || '') + '،');
+                lines.push('');
+                lines.push('تم تسجيل ' + kindLabel + ' لشهر ' + monthKey + ':');
+                detailLines.forEach(l => lines.push('• ' + l));
+                if (actorName) lines.push('• بواسطة: ' + actorName);
+                lines.push('');
+                lines.push('ده إيميل تلقائي من نظام مزنة — لو فيه اعتراض كلّم الإدارة.');
+                sendSystemEmail(t.email, subject, lines.join('\n'));
+            }
+        }
         // ===== إشعارات الرواتب: خصم/مكافأة/بدل توصل للموظف وللمحاسبين =====
         const PAYROLL_KINDS = {
             penalty: { icon: 'fa-circle-minus', color: '#b3402f' },
@@ -2725,6 +2835,10 @@
                         notifyPayroll(userId, reward ? 'reward' : 'allowance',
                             'تم تسجيل ' + adjDetail + ' لشهر ' + monthKey,
                             'تم تسجيل ' + adjDetail + ' لـ ' + empNameA + ' لشهر ' + monthKey);
+                        const adjLines = [];
+                        if (reward) adjLines.push('مكافأة: ' + reward + ' جنيه' + (rewardReason ? ' (السبب: ' + rewardReason + ')' : ''));
+                        if (allowance) adjLines.push('بدل: ' + allowance + ' جنيه' + (allowanceReason ? ' (السبب: ' + allowanceReason + ')' : ''));
+                        emailPayrollEvent(userId, 'مكافأة/بدل لـ ' + empNameA, monthKey, adjLines, (currentUserData || {}).name || '');
                     }
                     toastr.success('اتحفظت المكافأة والبدل لشهر ' + monthKey);
                 }
@@ -2753,6 +2867,10 @@
                     notifyPayroll(userId, 'penalty',
                         'تم تسجيل خصم عليك لشهر ' + monthKey + ': ' + detail + (byName ? ' (بواسطة ' + byName + ')' : ''),
                         'خصم على ' + empName + ' لشهر ' + monthKey + ': ' + detail);
+                    emailPayrollEvent(userId, 'خصم على ' + empName, monthKey, [
+                        'عدد الأيام: ' + (days > 0 ? days + ' يوم' : 'غير محدد'),
+                        'السبب: ' + (reason || 'غير مذكور')
+                    ], byName);
                     toastr.success('اتحفظ الخصم لشهر ' + monthKey);
                 }
                 calculateHRPayroll(userId);
