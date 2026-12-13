@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 12:35</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 12:50</div>
         </div>
     </div>
 
@@ -369,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 12:35</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 12:50</div></div></div>
             </div>
         </div>
     </div>
@@ -4262,7 +4262,8 @@
             allDepartments.forEach(d => {
                 let act = can('edit', 'departments') ? `<button onclick="openEditModal('department','${d.id}')" class="btn btn-sm btn-success"><i class="fas fa-edit"></i></button> ` : '';
                 if (can('delete', 'departments')) act += `<button onclick="openDeleteModal('${d.id}','departments')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>`;
-                html += `<tr><td>${esc(d.name)}</td><td>${esc(d.managerName || '')}</td><td>${esc(d.desc || '')}</td><td>${act}</td></tr>`;
+                const mName = d.managerId ? (((allUsers || []).find(u => u.id === d.managerId) || {}).name || d.managerName || '') : (d.managerName || '');
+                html += `<tr><td>${esc(d.name)}</td><td>${esc(mName)}${d.managerId && !(allUsers || []).some(u => u.id === d.managerId) ? ' <span class="badge bg-secondary">غير نشط</span>' : ''}</td><td>${esc(d.desc || '')}</td><td>${act}</td></tr>`;
             });
             document.getElementById('departmentsTbody').innerHTML = html || '<tr><td colspan="4" class="text-center text-muted">لا توجد أقسام</td></tr>';
             const isAdmin = currentUserData.role === 'admin';
@@ -4328,6 +4329,28 @@
             if (v === undefined || v === null || String(v).trim() === '') return '—';
             const u = unit || 'متر';
             return esc(v) + ' ' + esc(u) + ' (≈ ' + esc(landM2(v, u)) + ' م²)';
+        }
+        function deptManagerOptions(selId, selName) {
+            const list = activeUsers();
+            let html = '<option value="">— بدون مسؤول —</option>';
+            let found = false;
+            list.forEach(u => {
+                const sel = (selId && u.id === selId) ? ' selected' : '';
+                if (sel) found = true;
+                html += '<option value="' + esc(u.id) + '"' + sel + '>' + esc(u.name) + (u.jobTitle ? ' — ' + esc(u.jobTitle) : '') + '</option>';
+            });
+            if (!found && selId) html += '<option value="' + esc(selId) + '" selected>' + esc(selName || 'مسؤول غير نشط') + '</option>';
+            return html;
+        }
+        function filterDeptManagerOptions(inputId, selectId) {
+            const inp = document.getElementById(inputId);
+            const sel = document.getElementById(selectId);
+            if (!inp || !sel) return;
+            const q = String(inp.value || '').trim();
+            Array.prototype.forEach.call(sel.options, o => {
+                if (!o.value) { o.hidden = false; return; }
+                o.hidden = q ? (o.text.indexOf(q) < 0) : false;
+            });
         }
         function landUnitOptions(sel) {
             return ['متر', 'قيراط', 'فدان'].map(u => '<option ' + ((sel || 'متر') === u ? 'selected' : '') + '>' + u + '</option>').join('');
@@ -5615,8 +5638,12 @@
                 body.innerHTML = `<input type="text" id="custName" class="form-control mb-2" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custType" class="form-control mb-2">${CUSTOMER_TYPES.map(t => '<option>' + esc(t) + '</option>').join('')}</select><input type="text" id="custPhone" class="form-control mb-2" placeholder="التليفون"><input type="text" id="custArea" class="form-control mb-2" placeholder="المنطقة"><input type="text" id="custAddress" class="form-control mb-2" placeholder="العنوان"><label class="form-label small mb-0">مساحة الأرض (اختياري)</label>${landFieldsHtml('custNew', '', 'متر')}<textarea id="custNotes" class="form-control mb-2" placeholder="ملاحظات"></textarea>`;
             } else if (type === 'department') {
                 title.innerText = 'إضافة قسم';
-                let opts = '<option value="">--</option>'; activeUsers().forEach(u => opts += `<option value="${esc(u.name)}">${esc(u.name)}</option>`);
-                body.innerHTML = `<input type="text" id="depName" class="form-control mb-2" placeholder="اسم القسم"><select id="depManager" class="form-control mb-2">${opts}</select><textarea id="depDesc" class="form-control" placeholder="الوصف"></textarea>`;
+                body.innerHTML = `<label class="form-label small fw-bold">اسم القسم</label><input type="text" id="depName" class="form-control mb-2" placeholder="مثال: المبيعات">
+                    <label class="form-label small fw-bold">المسؤول عن القسم</label>
+                    <input type="text" id="depManagerSearch" class="form-control form-control-sm mb-1" placeholder="ابحث بالاسم..." oninput="filterDeptManagerOptions('depManagerSearch','depManager')">
+                    <select id="depManager" class="form-control mb-2">${deptManagerOptions('', '')}</select>
+                    <label class="form-label small fw-bold">ملاحظات</label>
+                    <textarea id="depDesc" class="form-control" rows="2" placeholder="وصف أو ملاحظات (اختياري)"></textarea>`;
             } else if (type === 'task') {
                 title.innerText = 'إضافة مهمة';
                 let deptField = `<select id="taskDept" class="form-control mb-2" onchange="fillTaskUsers(this.value)"><option value="">-- اختر القسم --</option>${depOptsData.map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</select>`;
@@ -5702,7 +5729,7 @@
                 }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('اتضاف العميل'); })
                   .catch(err => toastr.error('مشكلة في الإضافة: ' + ((err && err.message) || '')));
             }
-            else if (type === 'department') { db.ref('departments').push({ name: document.getElementById('depName').value, managerName: document.getElementById('depManager').value, desc: document.getElementById('depDesc').value }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم الإضافة'); }); }
+            else if (type === 'department') { const mSel = document.getElementById('depManager'); const mId = mSel ? mSel.value : ''; const mUser = (allUsers || []).find(u => u.id === mId); db.ref('departments').push({ name: document.getElementById('depName').value, managerId: mId, managerName: mUser ? mUser.name : (mSel && mSel.selectedIndex >= 0 ? mSel.options[mSel.selectedIndex].text : ''), desc: document.getElementById('depDesc').value }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم الإضافة'); }); }
             else if (type === 'task') { 
                 const u = document.getElementById('taskUser'); 
                 if (!document.getElementById('taskTitle').value.trim()) return toastr.warning('اكتب عنوان المهمة');
@@ -5844,7 +5871,15 @@
                 body.innerHTML = `<input type="text" id="custNameEdit" class="form-control mb-2" value="${esc(data.name)}" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custTypeEdit" class="form-control mb-2">${opts}</select><input type="text" id="custPhoneEdit" class="form-control mb-2" value="${esc(data.phone || '')}" placeholder="التليفون"><input type="text" id="custAreaEdit" class="form-control mb-2" value="${esc(data.area || data.region || '')}" placeholder="المنطقة"><input type="text" id="custAddressEdit" class="form-control mb-2" value="${esc(data.address || '')}" placeholder="العنوان"><label class="form-label small mb-0">مساحة الأرض</label>${landFieldsHtml('custEdit', data.land, data.landUnit)}<textarea id="custNotesEdit" class="form-control mb-2" placeholder="ملاحظات">${esc(data.notes || '')}</textarea>`;
             }
             else if (type === 'inventory') { title.innerText='تعديل صنف'; body.innerHTML = `<input type="text" id="invName" class="form-control mb-2" value="${esc(data.name)}"><select id="invCategory" class="form-control mb-2"><option ${data.category==='مواد خام'?'selected':''}>مواد خام</option><option ${data.category==='منتج نهائي'?'selected':''}>منتج نهائي</option></select><select id="invSize" class="form-control mb-2"><option ${data.size==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.size==='طن'?'selected':''}>طن</option><option ${data.size==='لتر'?'selected':''}>لتر</option></select><input type="number" id="invQty" class="form-control mb-2" value="${esc(data.qty)}">`; }
-            else if (type === 'department') { title.innerText='تعديل قسم'; body.innerHTML = `<input type="text" id="depName" class="form-control mb-2" value="${esc(data.name)}"><input type="text" id="depManager" class="form-control mb-2" value="${esc(data.managerName || '')}"><textarea id="depDesc" class="form-control">${esc(data.desc || '')}</textarea>`; }
+            else if (type === 'department') {
+                title.innerText = 'تعديل قسم';
+                body.innerHTML = `<label class="form-label small fw-bold">اسم القسم</label><input type="text" id="depName" class="form-control mb-2" value="${esc(data.name || '')}">
+                    <label class="form-label small fw-bold">المسؤول عن القسم</label>
+                    <input type="text" id="depManagerSearch" class="form-control form-control-sm mb-1" placeholder="ابحث بالاسم..." oninput="filterDeptManagerOptions('depManagerSearch','depManager')">
+                    <select id="depManager" class="form-control mb-2">${deptManagerOptions(data.managerId || '', data.managerName || '')}</select>
+                    <label class="form-label small fw-bold">ملاحظات</label>
+                    <textarea id="depDesc" class="form-control" rows="2">${esc(data.desc || '')}</textarea>`;
+            }
             else if (type === 'product') { title.innerText='تعديل منتج'; body.innerHTML = `<input type="text" id="prod_name_edit" class="form-control mb-2" value="${esc(data.name)}"><select id="prod_unit_edit" class="form-control mb-2"><option ${data.unit==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.unit==='طن'?'selected':''}>طن</option><option ${data.unit==='لتر'?'selected':''}>لتر</option></select><input type="number" id="prod_price_edit" class="form-control mb-2" value="${esc(data.price)}">`; }
             else if (type === 'rawMaterial') { title.innerText='تعديل خامة'; body.innerHTML = `<input type="text" id="raw_name_edit" class="form-control mb-2" value="${esc(data.name)}"><select id="raw_size_edit" class="form-control mb-2"><option ${data.size==='كيلو'?'selected':''}>كيلو</option><option ${data.size==='لتر'?'selected':''}>لتر</option><option ${data.size==='طن'?'selected':''}>طن</option><option ${data.size==='جرام'?'selected':''}>جرام</option><option ${data.size==='قرص'?'selected':''}>قرص</option><option ${data.size==='عبوة'?'selected':''}>عبوة</option></select><input type="number" id="raw_qty_edit" class="form-control mb-2" value="${esc(data.qty)}">`; }
             else if (type === 'task') { title.innerText='تعديل مهمة'; const users = allUsers; let opts = '<option value="">--</option>'; users.forEach(u => opts += `<option value="${u.id}" ${data.userId===u.id?'selected':''}>${esc(u.name)}</option>`); body.innerHTML = `<input type="text" id="taskTitle" class="form-control mb-2" value="${esc(data.title)}"><select id="taskUser" class="form-control mb-2">${opts}</select><div class="row"><div class="col-6"><label>تاريخ البدء</label><input type="date" id="taskStart" class="form-control mb-2" value="${data.startDate||''}"></div><div class="col-6"><label>تاريخ الانتهاء</label><input type="date" id="taskEnd" class="form-control mb-2" value="${data.endDate||''}"></div></div><select id="taskStatus" class="form-control mb-2"><option ${data.status==='جديدة'?'selected':''}>جديدة</option><option ${data.status==='قيد التنفيذ'?'selected':''}>قيد التنفيذ</option><option ${data.status==='مكتملة'?'selected':''}>مكتملة</option><option ${data.status==='مرفوضة'?'selected':''}>مرفوضة</option></select>`; }
@@ -5879,7 +5914,12 @@
                 const lfE = landFieldsValue('custEdit');
                 upd = { name: document.getElementById('custNameEdit').value, type: (document.getElementById('custTypeEdit') || {}).value || '', phone: (document.getElementById('custPhoneEdit') || {}).value || '', area: (document.getElementById('custAreaEdit') || {}).value || '', address: (document.getElementById('custAddressEdit') || {}).value || '', notes: (document.getElementById('custNotesEdit') || {}).value || '', land: lfE.land, landUnit: lfE.landUnit, landM2: landM2(lfE.land, lfE.landUnit) };
             }
-            else if (t === 'departments') { upd = { name: document.getElementById('depName').value, managerName: document.getElementById('depManager').value, desc: document.getElementById('depDesc').value }; }
+            else if (t === 'departments') {
+                const mSel = document.getElementById('depManager');
+                const mId = mSel ? mSel.value : '';
+                const mUser = (allUsers || []).find(u => u.id === mId);
+                upd = { name: document.getElementById('depName').value, managerId: mId, managerName: mUser ? mUser.name : '', desc: document.getElementById('depDesc').value };
+            }
             else if (t === 'productsSettings') { upd = { name: document.getElementById('prod_name_edit').value, unit: document.getElementById('prod_unit_edit').value, price: document.getElementById('prod_price_edit').value }; }
             else if (t === 'rawMaterials') { upd = { name: document.getElementById('raw_name_edit').value, size: document.getElementById('raw_size_edit').value, qty: document.getElementById('raw_qty_edit').value }; }
             else if (t === 'tasks') { const u = document.getElementById('taskUser'); upd = { title: document.getElementById('taskTitle').value, userId: u.value, userName: u.options[u.selectedIndex].text, startDate: document.getElementById('taskStart').value, endDate: document.getElementById('taskEnd').value, status: document.getElementById('taskStatus').value }; }
