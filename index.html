@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 12:20</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 12:35</div>
         </div>
     </div>
 
@@ -369,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 12:20</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 12:35</div></div></div>
             </div>
         </div>
     </div>
@@ -5800,7 +5800,35 @@
                 const missingAlert = missList.length
                     ? `<div class="alert alert-warning small mb-2"><b>${isAdminEditor ? 'بيانات ناقصة:' : 'بياناتك ناقصة:'}</b> ${esc(missList.join(' — '))}. كمّلها هنا واضغط حفظ.</div>`
                     : '<div class="alert alert-success small mb-2">كل بياناتك مكتملة.</div>';
-                body.innerHTML = `<div class="text-center mb-3"><img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview"><br><input type="file" id="profilePhoto" accept="image/*"></div><input type="text" id="newName" class="form-control mb-2" value="${esc(data.name)}"><input type="email" id="newEmail" class="form-control mb-2" value="${esc(data.email)}" readonly><input type="text" id="newPhone" class="form-control mb-2" value="${esc(data.phone || '')}"><input type="date" id="newHireDate" class="form-control mb-2" value="${esc(data.hireDate || '')}"><input type="text" id="newJobTitle" class="form-control mb-2" value="${esc(data.jobTitle || '')}">${missingAlert}${birthField}${salaryField}<label class="form-label small text-muted mb-0">نموذج الأجر</label><select id="newPayModel" class="form-control mb-2">${[['kpi','راتب أساسي مقسوم 60% متغير (KPI) + 40% ثابت (انضباط)'],['fixed','راتب ثابت فقط'],['fixed_commission','راتب ثابت + عمولة'],['fixed_pending','راتب ثابت — طريقة حساب المبيعات لسه مش محددة']].map(o => `<option value="${o[0]}" ${(data.payModel || 'kpi') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select><label class="form-label small text-muted mb-0">الراتب الثابت (جنيه)</label><input type="number" id="newFixedSalary" class="form-control mb-2" value="${esc(data.fixedSalary || 0)}">`;
+                const payModelOpts = [['kpi', '60% متغير (KPI) + 40% ثابت (انضباط)'], ['fixed', 'راتب ثابت فقط'], ['fixed_commission', 'راتب ثابت + عمولة'], ['fixed_pending', 'راتب ثابت — طريقة حساب المبيعات لسه مش محددة']]
+                    .map(o => '<option value="' + o[0] + '" ' + ((data.payModel || 'kpi') === o[0] ? 'selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+                body.innerHTML = `
+                    <div class="text-center mb-3">
+                        <img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview">
+                        <div class="small text-muted mb-1">الصورة الشخصية</div>
+                        <input type="file" id="profilePhoto" accept="image/*" class="form-control form-control-sm mx-auto" style="max-width:280px">
+                    </div>
+                    ${missingAlert}
+                    <h6 class="text-primary bg-light p-2 rounded">بيانات شخصية</h6>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><label class="form-label small fw-bold">الاسم</label><input type="text" id="newName" class="form-control" value="${esc(data.name || '')}"></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">الإيميل</label><input type="email" id="newEmail" class="form-control" value="${esc(data.email || '')}" readonly style="background:#e9ecef"></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">رقم التليفون</label><input type="text" id="newPhone" class="form-control" value="${esc(data.phone || '')}" placeholder="01xxxxxxxxx"></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">تاريخ الميلاد</label><input type="date" id="newBirthDate" class="form-control" value="${esc(data.birthDate || '')}"><div class="small text-muted">بيستخدم في المناسبات (عيد الميلاد).</div></div>
+                    </div>
+                    <h6 class="text-primary bg-light p-2 rounded">بيانات وظيفية</h6>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><label class="form-label small fw-bold">المسمى الوظيفي</label><input type="text" id="newJobTitle" class="form-control" value="${esc(data.jobTitle || '')}" placeholder="مثال: مندوب مبيعات"></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">تاريخ التعيين</label><input type="date" id="newHireDate" class="form-control" value="${esc(data.hireDate || '')}"></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">الأقسام</label><input type="text" class="form-control" value="${esc((data.departments || []).join('، '))}" readonly style="background:#e9ecef"><div class="small text-muted">بتتعدل من الإدارة.</div></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">منصب KPI</label><input type="text" class="form-control" value="${esc((appRules.kpiRoles[data.kpiRole] || {}).label || 'غير محدد')}" readonly style="background:#e9ecef"><div class="small text-muted">بيتحدد من الإدارة.</div></div>
+                    </div>
+                    <h6 class="text-primary bg-light p-2 rounded">بيانات الأجر</h6>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4"><label class="form-label small fw-bold">الراتب الأساسي ${isAdminEditor ? '' : '(يُعدّل من الإدارة فقط)'}</label><input type="number" id="newSalary" class="form-control" value="${getSalary(data)}" ${isAdminEditor ? '' : 'readonly disabled'} style="${isAdminEditor ? '' : 'background:#e9ecef; cursor:not-allowed;'}"></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">نموذج الأجر</label><select id="newPayModel" class="form-control">${payModelOpts}</select></div>
+                        <div class="col-md-4"><label class="form-label small fw-bold">الراتب الثابت (جنيه)</label><input type="number" id="newFixedSalary" class="form-control" value="${esc(data.fixedSalary || 0)}"></div>
+                    </div>`;
                 document.getElementById('profilePhoto').addEventListener('change', e => { if(e.target.files[0]) document.getElementById('profileImgPreview').src = URL.createObjectURL(e.target.files[0]); });
                 if (!isAdminEditor) {
                     ['newPayModel', 'newFixedSalary'].forEach(fid => { const fEl = document.getElementById(fid); if (fEl) { fEl.disabled = true; fEl.style.background = '#e9ecef'; } });
