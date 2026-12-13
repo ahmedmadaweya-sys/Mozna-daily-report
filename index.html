@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 11:50</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 12:20</div>
         </div>
     </div>
 
@@ -369,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 11:50</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 12:20</div></div></div>
             </div>
         </div>
     </div>
@@ -417,6 +417,7 @@
         toastr.options = { "positionClass": "toast-bottom-left", "timeOut": "3000" };
 
         let currentDelete = { id: '', type: '' }, currentAdd = { type: '' }, currentEdit = { id: '', type: '' };
+        function activeUsers() { return (allUsers || []).filter(u => !u || !u.suspended); }
         let allUsers = [], allTasks = [], allRequests = [], allMissions = [], allCustomers = [], allInventory = [], allLeaves = [], allProduction = [], allVisits = [], allDepartments = [], labSettings = {}, productsSettings = [], rawMaterials = [];
         let labReports = [];
         let currentLabReport = { id: null, isEdit: false, tests: [] };
@@ -927,7 +928,7 @@
             if (salariesMigrated || !currentUserData || currentUserData.role !== 'admin') return;
             salariesMigrated = true;
             const moves = [];
-            allUsers.forEach(u => {
+            activeUsers().forEach(u => {
                 const legacy = u.salary;
                 if (legacy === undefined || legacy === null || legacy === '') return;
                 if (allSalaries[u.id] !== undefined && allSalaries[u.id] !== null) return;
@@ -989,6 +990,14 @@
                 document.getElementById('appSection').classList.add('d-none');
                 toastr.error('الحساب ده مش مسجل في النظام. كلّم الإدارة تضيفك.');
                 auth.signOut();
+                return;
+            }
+            if (found.suspended) {
+                document.getElementById('loginSection').classList.remove('d-none');
+                document.getElementById('appSection').classList.add('d-none');
+                currentUserData = null;
+                toastr.error('حسابك موقوف عن الدخول. كلّم الإدارة لو ده مش مظبوط.');
+                try { await auth.signOut(); } catch (e) {}
                 return;
             }
             currentUserData = found;
@@ -1117,7 +1126,7 @@
         function attendanceManagers(user) {
             const depts = ((user && user.departments) || []).map(normName);
             const ids = [];
-            (allUsers || []).forEach(u => {
+            activeUsers().forEach(u => {
                 if (!u || !u.id || u.id === (user && user.id)) return;
                 if (u.role === 'admin') { ids.push(u.id); return; }
                 if (u.role !== 'manager') return;
@@ -1192,7 +1201,7 @@
                 at: firebase.database.ServerValue.TIMESTAMP, dept: chatChannel
             }).then(() => {
                 // منشن: @اسم أول كلمة من اسم الموظف
-                (allUsers || []).forEach(u => {
+                activeUsers().forEach(u => {
                     if (!u || u.id === currentUserData.id || !u.name) return;
                     const first = String(u.name).replace(/^(م|د|أ|ا|مهندس|دكتور|دكتورة)\s+/, '').split(' ')[0];
                     if (first && text.indexOf('@' + first) >= 0) {
@@ -1272,7 +1281,7 @@
             if (!box) return;
             const isAdmin = occasionsAdmin();
             const items = [];
-            (allUsers || []).forEach(u => occasionDates(u).forEach(o => items.push(Object.assign({ source: 'employee' }, o))));
+            activeUsers().forEach(u => occasionDates(u).forEach(o => items.push(Object.assign({ source: 'employee' }, o))));
             customOccasions.forEach(c => {
                 const nx = nextOccurrence(c.date, c.repeatYearly !== false);
                 if (!nx) return;
@@ -1897,7 +1906,7 @@
             const now = new Date(); const day = now.getDate(); const monthYear = now.toLocaleDateString('en-GB', { month: '2-digit', year: 'numeric' }).split('/').reverse().join('-');
 
             let html = '';
-            allUsers.forEach(u => {
+            activeUsers().forEach(u => {
                 const userAtt = allAtt[u.id] && allAtt[u.id][monthYear] && allAtt[u.id][monthYear][day];
                 const isCheckedIn = userAtt && userAtt.activeSession;
                 const statusColor = (isCheckedIn || u.role === 'admin') ? 'success' : 'warning';
@@ -1955,7 +1964,9 @@
 
             const body = document.getElementById('hrProfileBody');
             body.innerHTML = `
-                ${(currentUserData && currentUserData.role === 'admin') ? '<div class="d-flex justify-content-end mb-2"><button class="btn btn-sm btn-outline-success" onclick="exportVisibleTables(\'hrProfileBody\', \'بيانات الموظف\')"><i class="fas fa-file-excel"></i> تصدير الجداول المعروضة</button></div>' : ''}
+                ${(currentUserData && currentUserData.role === 'admin') ? '<div class="d-flex justify-content-end gap-2 mb-2"><button class="btn btn-sm btn-outline-success" onclick="exportVisibleTables(\'hrProfileBody\', \'بيانات الموظف\')"><i class="fas fa-file-excel"></i> تصدير الجداول المعروضة</button>' + (user.suspended
+                    ? '<button class="btn btn-sm btn-success" onclick="toggleUserSuspend(\'' + esc(user.id) + '\')"><i class="fas fa-user-check"></i> تفعيل الحساب</button>'
+                    : '<button class="btn btn-sm btn-warning" onclick="toggleUserSuspend(\'' + esc(user.id) + '\')"><i class="fas fa-user-slash"></i> إيقاف الحساب</button>') + (user.suspended ? '<span class="badge bg-secondary align-self-center">موقوف</span>' : '') + '</div>' : ''}
                 <ul class="nav nav-tabs mb-3">
                     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#hrBasic">البيانات الأساسية</a></li>
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#hrPayroll">الأداء والرواتب</a></li>
@@ -2325,7 +2336,7 @@
             }
             if (key === 'hr') {
                 const rows = [['الاسم', 'المسمى الوظيفي', 'القسم', 'التليفون', 'تاريخ التعيين', 'الدور', 'نموذج الأجر']];
-                (allUsers || []).forEach(u => rows.push([u.name || '', u.jobTitle || '', (u.departments || []).join('، '), u.phone || '', u.hireDate || '', u.role === 'admin' ? 'مدير عام' : (u.role === 'manager' ? 'مدير قسم' : 'موظف'), u.payModel === 'fixed_commission' ? 'ثابت + عمولة' : (u.payModel === 'fixed_pending' ? 'ثابت (طريقة الحساب معلّقة)' : (u.payModel === 'fixed' ? 'ثابت' : '60/40'))]));
+                activeUsers().forEach(u => rows.push([u.name || '', u.jobTitle || '', (u.departments || []).join('، '), u.phone || '', u.hireDate || '', u.role === 'admin' ? 'مدير عام' : (u.role === 'manager' ? 'مدير قسم' : 'موظف'), u.payModel === 'fixed_commission' ? 'ثابت + عمولة' : (u.payModel === 'fixed_pending' ? 'ثابت (طريقة الحساب معلّقة)' : (u.payModel === 'fixed' ? 'ثابت' : '60/40'))]));
                 return rows;
             }
             return null;
@@ -2615,7 +2626,7 @@
         async function purgePlainPasswordsOnce() {
             if (purgePassBusy) return;
             if (!currentUserData || currentUserData.role !== 'admin') return;
-            if (!allUsers || !allUsers.length) return;
+            if (!activeUsers().length) return;
             purgePassBusy = true;
             try {
                 const f5 = await db.ref('settings/migrations/purgePlainPasswords').once('value');
@@ -3042,7 +3053,7 @@
         function openDailyTasksReportModal() {
             const list = document.getElementById('dtUsersList');
             let html = '';
-            allUsers.forEach(u => {
+            activeUsers().forEach(u => {
                 html += `<div class="form-check"><input class="form-check-input dt-user-check" type="checkbox" value="${u.id}" id="dt_${u.id}"><label class="form-check-label" for="dt_${u.id}">${esc(u.name)}</label></div>`;
             });
             list.innerHTML = html || '<p class="text-muted">لا يوجد موظفين</p>';
@@ -3775,7 +3786,7 @@
             const meta = calKindMeta(kind);
             const who = user ? (' لـ ' + user.name) : '';
             const text = ((currentUserData || {}).name || 'الإدارة') + ' ضاف ' + meta.label + who + ' يوم ' + dateStr + ': ' + title + (details ? ' — ' + details : '');
-            (allUsers || []).forEach(u => {
+            activeUsers().forEach(u => {
                 try { sendNotification(u.id, text, { type: 'calendar', kind: kind, link: 'calendar' }); } catch (e) {}
             });
         }
@@ -4233,12 +4244,15 @@
             if (!can('view', 'users')) return;
             const isAdmin = currentUserData.role === 'admin';
             let html = '';
-            allUsers.forEach(u => {
+            activeUsers().forEach(u => {
                 let act = '';
                 if (isAdmin) act += `<button onclick="resetUserPassword('${esc(u.email)}')" class="btn btn-sm btn-warning"><i class="fas fa-key"></i></button> `;
                 if (can('edit', 'users') || u.id === currentUserData.id) act += `<button onclick="openEditModal('user','${u.id}')" class="btn btn-sm btn-success"><i class="fas fa-edit"></i></button> `;
-                if (can('delete', 'users')) act += `<button onclick="openDeleteModal('${u.id}','users')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>`;
-                html += `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.departments ? u.departments.join(', ') : u.deptName || '')}</td><td>${isAdmin || u.id === currentUserData.id ? (getSalary(u) || '-') : 'مخفي'}</td><td>${act}</td></tr>`;
+                if (isAdmin) act += u.suspended
+                    ? `<button onclick="toggleUserSuspend('${u.id}')" class="btn btn-sm btn-outline-success" title="تفعيل الحساب"><i class="fas fa-user-check"></i></button>`
+                    : `<button onclick="toggleUserSuspend('${u.id}')" class="btn btn-sm btn-outline-warning" title="إيقاف الحساب"><i class="fas fa-user-slash"></i></button>`;
+                if (can('delete', 'users')) act += ` <button onclick="openDeleteModal('${u.id}','users')" class="btn btn-sm btn-danger" title="حذف نهائي"><i class="fas fa-trash"></i></button>`;
+                html += `<tr${u.suspended ? ' class="table-secondary"' : ''}><td>${esc(u.name)}${u.suspended ? ' <span class="badge bg-secondary">موقوف</span>' : ''}</td><td>${esc(u.email)}</td><td>${esc(u.departments ? u.departments.join(', ') : u.deptName || '')}</td><td>${isAdmin || u.id === currentUserData.id ? (getSalary(u) || '-') : 'مخفي'}</td><td>${act}</td></tr>`;
             });
             document.getElementById('usersTbody').innerHTML = html;
             document.getElementById('usersActions').innerHTML = `${can('export', 'users') ? `<button onclick="exportToExcel('usersTable', 'المستخدمين')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'users')" hidden></label>` : ''} ${can('add', 'users') ? `<button onclick="openAddModal('user')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة</button>` : ''}`;
@@ -5097,7 +5111,7 @@
                 return;
             }
             let opts = '';
-            (allUsers || []).forEach(u => {
+            activeUsers().forEach(u => {
                 if (u.role === 'admin') return;
                 const roleLabel = (appRules.kpiRoles[u.kpiRole] || {}).label || 'بدون منصب KPI';
                 opts += `<option value="${u.id}" ${kpiEvalUser === u.id ? 'selected' : ''}>${esc(u.name)} — ${esc(roleLabel)}</option>`;
@@ -5348,7 +5362,7 @@
         function changeTaskAssignee() {
             let opts = '<select id="newAssignee" class="form-control">';
             const __task = allTasks.find(x => x.id === currentTaskChatId) || {};
-            allUsers.forEach(u => opts += `<option value="${u.id}" ${u.id === __task.userId ? 'selected' : ''}>${esc(u.name)}</option>`);
+            activeUsers().forEach(u => opts += `<option value="${u.id}" ${u.id === __task.userId ? 'selected' : ''}>${esc(u.name)}</option>`);
             opts += '</select>';
             document.getElementById('taskChatInfo').innerHTML += `<hr><h6>تغيير الموظف المسؤول</h6>${opts}<button class="btn btn-primary mt-2" onclick="saveTaskAssignee()">حفظ</button>`;
         }
@@ -5595,13 +5609,13 @@
                 title.innerText = 'إضافة مستخدم';
                 let depCheckboxes = '';
                 departmentNames().forEach(nm => { depCheckboxes += `<div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="${esc(nm)}"><label class="form-check-label">${esc(nm)}</label></div>`; });
-                body.innerHTML = `<input type="text" id="newName" class="form-control mb-2" placeholder="الاسم"><input type="email" id="newEmail" class="form-control mb-2" placeholder="البريد"><input type="password" id="newPassword" class="form-control mb-2" placeholder="كلمة المرور"><input type="text" id="newPhone" class="form-control mb-2" placeholder="التليفون"><input type="date" id="newHireDate" class="form-control mb-2"><input type="text" id="newJobTitle" class="form-control mb-2" placeholder="المسمى الوظيفي"><input type="number" id="newSalary" class="form-control mb-2" placeholder="الراتب الأساسي"><label>الأقسام</label><div class="mb-2 border p-2 rounded">${depCheckboxes}</div><select id="newRole" class="form-control"><option value="user">مستخدم</option><option value="manager">مدير قسم</option><option value="admin">مدير عام</option></select>`;
+                body.innerHTML = `<input type="text" id="newName" class="form-control mb-2" placeholder="الاسم"><input type="email" id="newEmail" class="form-control mb-2" placeholder="البريد"><input type="password" id="newPassword" class="form-control mb-2" placeholder="كلمة المرور"><input type="text" id="newPhone" class="form-control mb-2" placeholder="التليفون"><input type="date" id="newHireDate" class="form-control mb-2"><input type="text" id="newJobTitle" class="form-control mb-2" placeholder="المسمى الوظيفي"><input type="number" id="newSalary" class="form-control mb-2" placeholder="الراتب الأساسي"><label>الأقسام</label><div class="mb-2 border p-2 rounded">${depCheckboxes}</div><select id="newRole" class="form-control mb-2"><option value="user">مستخدم</option><option value="manager">مدير قسم</option><option value="admin">مدير عام</option></select><label class="form-label small mb-0">نموذج الأجر</label><select id="newPayModel" class="form-control"><option value="kpi">راتب أساسي مقسوم 60% متغير (KPI) + 40% ثابت (انضباط)</option><option value="fixed">راتب ثابت فقط</option><option value="fixed_commission">راتب ثابت + عمولة</option><option value="fixed_pending">راتب ثابت — طريقة حساب المبيعات لسه مش محددة</option></select>`;
             } else if (type === 'customer') {
                 title.innerText = 'عميل جديد';
                 body.innerHTML = `<input type="text" id="custName" class="form-control mb-2" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custType" class="form-control mb-2">${CUSTOMER_TYPES.map(t => '<option>' + esc(t) + '</option>').join('')}</select><input type="text" id="custPhone" class="form-control mb-2" placeholder="التليفون"><input type="text" id="custArea" class="form-control mb-2" placeholder="المنطقة"><input type="text" id="custAddress" class="form-control mb-2" placeholder="العنوان"><label class="form-label small mb-0">مساحة الأرض (اختياري)</label>${landFieldsHtml('custNew', '', 'متر')}<textarea id="custNotes" class="form-control mb-2" placeholder="ملاحظات"></textarea>`;
             } else if (type === 'department') {
                 title.innerText = 'إضافة قسم';
-                let opts = '<option value="">--</option>'; allUsers.forEach(u => opts += `<option value="${esc(u.name)}">${esc(u.name)}</option>`);
+                let opts = '<option value="">--</option>'; activeUsers().forEach(u => opts += `<option value="${esc(u.name)}">${esc(u.name)}</option>`);
                 body.innerHTML = `<input type="text" id="depName" class="form-control mb-2" placeholder="اسم القسم"><select id="depManager" class="form-control mb-2">${opts}</select><textarea id="depDesc" class="form-control" placeholder="الوصف"></textarea>`;
             } else if (type === 'task') {
                 title.innerText = 'إضافة مهمة';
@@ -5620,11 +5634,11 @@
                 body.innerHTML = `<select id="prodName" class="form-control mb-2">${prodOpts}</select><div class="row"><div class="col-6"><input type="number" id="prodQty" class="form-control" placeholder="الكمية"></div><div class="col-6"><select id="prodUnit" class="form-control"><option>جركن 10لتر</option><option>طن</option><option>لتر</option></select></div></div><div class="row mt-2"><div class="col-6"><select id="prodDept" class="form-control"><option value="">-- القسم --</option>${deptOpts}</select></div><div class="col-6"><select id="prodUser" class="form-control"><option value="">-- الموظف --</option>${userOpts}</select></div></div><input type="date" id="prodDeliveryDate" class="form-control mt-2 mb-2"><textarea id="prodNotes" class="form-control" placeholder="ملاحظات (العبوات، الأحجام، موجه لمن)"></textarea>`;
             } else if (type === 'mission') {
                 title.innerText = 'تكليف بمأمورية جديدة';
-                let userOpts = '<option value="">-- اختر الموظف --</option>'; allUsers.forEach(u => userOpts += `<option value="${u.id}">${esc(u.name)}</option>`);
+                let userOpts = '<option value="">-- اختر الموظف --</option>'; activeUsers().forEach(u => userOpts += `<option value="${u.id}">${esc(u.name)}</option>`);
                 body.innerHTML = `<select id="missionUser" class="form-control mb-2">${userOpts}</select><select id="missionType" class="form-control mb-2"><option value="سفر عمل">سفر عمل</option><option value="زيارة عميل">زيارة عميل</option></select><div class="row mb-2"><div class="col-6"><input type="date" id="missionStart" class="form-control"></div><div class="col-6"><input type="date" id="missionEnd" class="form-control"></div></div><input type="text" id="missionDest" class="form-control mb-2" placeholder="الوجهة"><input type="number" id="missionCost" class="form-control mb-2" placeholder="التكلفة المتوقعة">`;
             } else if (type === 'leave' || type === 'leave_admin') {
                 title.innerText = type === 'leave_admin' ? 'تسجيل إجازة لموظف' : 'طلب إجازة جديد';
-                let userOpts = '<option value="">-- اختر الموظف --</option>'; allUsers.forEach(u => userOpts += `<option value="${u.id}">${esc(u.name)}</option>`);
+                let userOpts = '<option value="">-- اختر الموظف --</option>'; activeUsers().forEach(u => userOpts += `<option value="${u.id}">${esc(u.name)}</option>`);
                 body.innerHTML = type === 'leave_admin' ? `<select id="leaveAdminUser" class="form-control mb-2">${userOpts}</select>` : ``;
                 body.innerHTML += `<select id="leaveType" class="form-control mb-2"><option value="سنوية">سنوية</option><option value="عارضة">عارضة</option><option value="مرضية">مرضية</option></select><div class="row mb-2"><div class="col-6"><label>من</label><input type="date" id="leaveStart" class="form-control"></div><div class="col-6"><label>إلى</label><input type="date" id="leaveEnd" class="form-control"></div></div><textarea id="leaveReason" class="form-control mb-2" placeholder="السبب"></textarea>`;
             } else if (type === 'inventory') {
@@ -5659,7 +5673,10 @@
                         hireDate: document.getElementById('newHireDate').value,
                         jobTitle: document.getElementById('newJobTitle').value,
                         departments: selectedDepts,
-                        role: document.getElementById('newRole').value
+                        role: document.getElementById('newRole').value,
+                        payModel: (document.getElementById('newPayModel') || {}).value || 'kpi',
+                        status: 'active',
+                        createdAt: new Date().toISOString()
                     });
                     await db.ref('salaries/' + uid).set(num(document.getElementById('newSalary').value));
                     await creatorAuth.signOut();
@@ -5849,7 +5866,34 @@
                 .catch(err => { console.error('[mozna] فشل حفظ التعديل', t, id, err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); });
         }
 
-        function openDeleteModal(id, type) { currentDelete = { id, type }; showModalSafe(document.getElementById('deleteModal')); }
+        function openDeleteModal(id, type) {
+            currentDelete = { id, type };
+            const body = document.querySelector('#deleteModal .modal-body');
+            if (body) {
+                if (type === 'users') {
+                    const u = (allUsers || []).find(x => x.id === id);
+                    body.innerHTML = 'حذف نهائي' + (u ? ' لـ <b>' + esc(u.name) + '</b>' : '') + '؟<div class="small text-danger mt-2">الحذف نهائي ومش ممكن الرجوع فيه. لو عايز تمنعه من الدخول بس، استخدم «إيقاف» بدل الحذف.</div>';
+                } else {
+                    body.innerHTML = 'هل أنت متأكد؟';
+                }
+            }
+            showModalSafe(document.getElementById('deleteModal'));
+        }
+        async function toggleUserSuspend(id) {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('ده للأدمن بس');
+            const u = (allUsers || []).find(x => x.id === id);
+            if (!u) return;
+            if (id === currentUserData.id) return toastr.warning('مش ممكن توقف حسابك انت');
+            const willSuspend = !u.suspended;
+            if (!confirm((willSuspend ? 'توقف حساب ' : 'ترجّع حساب ') + u.name + (willSuspend ? '؟ مش هيقدر يدخل التطبيق.' : '؟ هيرجع يدخل عادي.'))) return;
+            try {
+                await withTimeout(db.ref('users/' + id).update({ suspended: willSuspend, suspendedAt: willSuspend ? new Date().toISOString() : null, suspendedBy: willSuspend ? (currentUserData.name || '') : null }), 12000, 'suspend');
+                toastr.success(willSuspend ? 'اتوقف حساب ' + u.name : 'اتفعّل حساب ' + u.name);
+            } catch (err) {
+                console.error('[mozna] فشل تغيير حالة الحساب', err && (err.code || err.message));
+                toastr.error('مشكلة: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
+        }
         async function confirmDelete() {
             if (!currentDelete || !currentDelete.type || !currentDelete.id) return;
             const modalEl = document.getElementById('deleteModal');
@@ -5951,7 +5995,7 @@
             const sel = document.getElementById('reportEmployees');
             if (!sel) return toastr.error('مودال التقرير غير موجود');
             sel.innerHTML = '';
-            allUsers.forEach(u => {
+            activeUsers().forEach(u => {
                 if (u.role && u.role !== 'admin') {
                     sel.appendChild(new Option(u.name + ' (' + (u.jobTitle || 'موظف') + ')', u.id));
                 }
