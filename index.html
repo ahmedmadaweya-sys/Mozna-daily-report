@@ -225,7 +225,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:52</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:05</div>
         </div>
     </div>
 
@@ -340,7 +340,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:52</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:05</div></div></div>
             </div>
         </div>
     </div>
@@ -348,7 +348,7 @@
     <!-- Modals -->
     <div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title" id="addModalTitle">إضافة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="addModalBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button type="button" id="confirmAddBtn" class="btn btn-primary" onclick="confirmAdd()">تأكيد</button></div></div></div></div>
     <div class="modal fade" id="deleteModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-danger text-white"><h5 class="modal-title">تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">هل أنت متأكد؟</div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">تراجع</button><button type="button" class="btn btn-danger" onclick="confirmDelete()">حذف</button></div></div></div></div>
-    <div class="modal fade" id="taskChatModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title" id="taskChatTitle">تفاصيل المهمة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="taskChatInfo" class="mb-3"></div><hr><h6>التعليقات</h6><div class="chat-box mb-3" id="taskChatHistory"></div><textarea id="taskChatInput" class="form-control mb-2" placeholder="تحديث جديد..."></textarea></div><div class="modal-footer" id="taskChatFooter"></div></div></div></div>
+    <div class="modal fade" id="taskChatModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title" id="taskChatTitle">تفاصيل المهمة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="taskChatInfo" class="mb-3"></div><hr><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">المرفقات</h6><label class="btn btn-sm btn-outline-primary mb-0"><i class="fas fa-paperclip"></i> إرفاق ملف<input type="file" id="taskFileInput" multiple hidden onchange="uploadTaskFiles(this)"></label></div><div class="small text-muted mt-1" id="taskFilesHint"></div><div id="taskFilesList" class="mt-2"></div><hr><h6>التعليقات</h6><div class="chat-box mb-3" id="taskChatHistory"></div><textarea id="taskChatInput" class="form-control mb-2" placeholder="اكتب «استلمت» أو تفاصيل أو سؤال..."></textarea></div><div class="modal-footer" id="taskChatFooter"></div></div></div></div>
     <div class="modal fade" id="detailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title" id="detailsModalTitle">التفاصيل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="detailsModalBody"></div><div class="modal-footer" id="detailsModalFooter"></div></div></div></div>
     <div class="modal fade" id="dailyTasksModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title"><i class="fas fa-list-check"></i> مهام يومية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>تاريخ اليوم</label><input type="text" id="dtDate" class="form-control" readonly></div><div class="row mb-2"><div class="col-6"><label>من الساعة</label><input type="time" id="dtStart" class="form-control"></div><div class="col-6"><label>إلى الساعة</label><input type="time" id="dtEnd" class="form-control"></div></div><div class="mb-3"><label>تفاصيل المهمة</label><textarea id="dtDetails" class="form-control" rows="2"></textarea></div><button onclick="saveDailyTask()" class="btn btn-success w-100 mb-3"><i class="fas fa-plus"></i> إضافة المهمة</button><hr><h6>المهام المسجلة اليوم:</h6><div id="todayTasksList" class="text-start"></div></div></div></div></div>
     
@@ -2514,6 +2514,19 @@
                 }
             } catch (e) {} finally { commissionAssignBusy = false; }
         }
+
+        // ميجريشن أمني جاهز ومش بيتنفذ لوحده: مسح خانة password النصية القديمة من المستخدمين.
+        // بيتنادى بس لما قواعد Firebase تتقفل، عشان ما نمسحش دليل قبل ما نتأكد إن القراءة اتقفلت.
+        async function purgePlainPasswordsOnce() {
+            const f5 = await db.ref('settings/migrations/purgePlainPasswords').once('value');
+            if (f5.val()) return;
+            const withPass = (allUsers || []).filter(u => u.password !== undefined && u.password !== null);
+            for (let i = 0; i < withPass.length; i++) {
+                await db.ref('users/' + withPass[i].id + '/password').remove();
+            }
+            await db.ref('settings/migrations/purgePlainPasswords').set({ at: new Date().toISOString(), removed: withPass.length });
+            if (withPass.length) toastr.info('اتشالت كلمات المرور النصية القديمة من ' + withPass.length + ' حساب');
+        }
         async function getKpiEval(userId, monthYearStr) {
             try { const s = await db.ref(`kpiEval/${userId}/${monthYearStr}`).once('value'); return s.val() || null; }
             catch (e) { return null; }
@@ -3869,7 +3882,7 @@
             document.getElementById('departmentsActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('departmentsTable', 'الأقسام')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'departments')" hidden></label>` : ''} <button onclick="openAddModal('department')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة</button>`;
         }
         function renderTasks() {
-            let visibleTasks = currentUserData.role === 'admin' ? allTasks : allTasks.filter(t => t.userId === currentUserData.id || t.createdById === currentUserData.id);
+            let visibleTasks = allTasks.filter(t => canSeeTask(t));
             let activeHtml = '', lateHtml = '', doneHtml = '';
             visibleTasks.forEach(t => {
                 let isLate = t.endDate && t.status !== 'مكتملة' && t.status !== 'مرفوضة' && new Date(t.endDate) < new Date();
@@ -4341,9 +4354,12 @@
             const t = allTasks.find(task => task.id === id); if (!t) return;
             currentTaskChatId = id;
             document.getElementById('taskChatTitle').innerText = `متابعة: ${esc(t.title)}`;
-            document.getElementById('taskChatInfo').innerHTML = `<p><b>المسؤول:</b> ${esc(t.userName)}<br><b>الحالة:</b> ${esc(t.status)}</p>`;
+            document.getElementById('taskChatInfo').innerHTML = `<p><b>المسؤول:</b> ${esc(t.userName)}<br><b>الحالة:</b> ${esc(t.status)}<br><b>القسم:</b> ${esc(t.deptName || '-')}<br><b>من</b> ${esc(t.startDate || '-')} <b>إلى</b> ${esc(t.endDate || '-')}</p>`;
             let chatHtml = '';
-            if(t.chat) { Object.values(t.chat).forEach(msg => { chatHtml += `<div class="chat-msg"><small class="text-muted fw-bold">${esc(msg.senderName)}</small><p class="mb-0 mt-1">${esc(msg.text)}</p></div>`; }); }
+            if(t.chat) { Object.values(t.chat).sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(msg => {
+                const when = msg.at ? new Date(msg.at).toLocaleString('ar-EG') : '';
+                chatHtml += `<div class="chat-msg"><small class="text-muted fw-bold">${esc(msg.senderName)}</small>${when ? ` <small class="text-muted">— ${esc(when)}</small>` : ''}<p class="mb-0 mt-1">${esc(msg.text)}</p></div>`;
+            }); }
             document.getElementById('taskChatHistory').innerHTML = chatHtml || '<p class="text-center text-muted">لا توجد تعليقات</p>';
             document.getElementById('taskChatInput').value = '';
             let footer = `<button class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>`;
@@ -4359,6 +4375,9 @@
                 footer += `<button class="btn btn-warning" onclick="openEditModal('task','${t.id}')"><i class="fas fa-edit"></i> تعديل</button>`;
             }
             document.getElementById('taskChatFooter').innerHTML = footer;
+            const box = document.getElementById('taskChatInput');
+            if (box) box.classList.toggle('d-none', !canSeeTask(t));
+            loadTaskFiles(id);
             showModalSafe(document.getElementById('taskChatModal'));
         }
         function changeTaskAssignee() {
@@ -4378,10 +4397,129 @@
         function addTaskComment() {
             const text = document.getElementById('taskChatInput').value;
             if(!text.trim()) return toastr.warning('اكتب تعليقاً');
-            db.ref('tasks/' + currentTaskChatId + '/chat').push({ senderId: currentUserData.id, senderName: currentUserData.name, text: text }).then(() => { toastr.success('تم إضافة التحديث'); openTaskChat(currentTaskChatId); });
+            db.ref('tasks/' + currentTaskChatId + '/chat').push({ senderId: currentUserData.id, senderName: currentUserData.name, role: currentUserData.role || 'user', text: text, at: firebase.database.ServerValue.TIMESTAMP }).then(() => { toastr.success('تم إضافة التحديث'); openTaskChat(currentTaskChatId); });
         }
         function updateTaskStatus(newStatus) {
             db.ref('tasks/' + currentTaskChatId).update({ status: newStatus }).then(() => { toastr.success('تم تحديث الحالة'); bootstrap.Modal.getOrCreateInstance(document.getElementById('taskChatModal')).hide(); });
+        }
+
+        // ================= مرفقات المهمة =================
+        // الملفات بتتخزن base64 في قاعدة البيانات (مفيش Cloud Storage على المشروع، وتفعيله محتاج Blaze).
+        // الميتاداتا في taskFiles/<taskId>/<fileId> والملف نفسه في taskFileData/<fileId> عشان القائمة تتحمل خفيفة.
+        const TASK_FILE_MAX_BYTES = 2 * 1024 * 1024;
+        const TASK_FILE_MAX_COUNT = 10;
+        const TASK_FILE_EXTS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'txt', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif', 'tif', 'tiff'];
+        let currentTaskFiles = {};
+
+        function taskFileExt(name) { const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+        function taskFileSize(b) {
+            const n = num(b);
+            if (n >= 1048576) return round2(n / 1048576) + ' ميجا';
+            if (n >= 1024) return Math.round(n / 1024) + ' كيلو';
+            return n + ' بايت';
+        }
+        // مين يشوف المهمة ومرفقاتها: الأدمن، الموظف المكلّف، مدير قسمه، ومين أنشأها
+        function canSeeTask(t) {
+            if (!t || !currentUserData) return false;
+            if (currentUserData.role === 'admin') return true;
+            if (t.userId === currentUserData.id || t.createdById === currentUserData.id) return true;
+            if (currentUserData.role === 'manager') {
+                const mine = (currentUserData.departments || []).map(normName);
+                if (t.deptName && mine.indexOf(normName(t.deptName)) >= 0) return true;
+            }
+            return false;
+        }
+
+        async function loadTaskFiles(taskId) {
+            const box = document.getElementById('taskFilesList');
+            if (!box) return;
+            const hint = document.getElementById('taskFilesHint');
+            if (hint) hint.innerText = 'بحد أقصى ' + (TASK_FILE_MAX_BYTES / 1048576) + ' ميجا للملف و' + TASK_FILE_MAX_COUNT + ' ملفات للمهمة. المرفقات بتشوفها إنت ومديرك والأدمن بس.';
+            box.innerHTML = '<div class="small text-muted">جاري تحميل المرفقات…</div>';
+            let val = null;
+            try {
+                const snap = await withTimeout(db.ref('taskFiles/' + taskId).once('value'), 8000, 'taskFiles');
+                val = snap ? snap.val() : null;
+            } catch (err) {
+                console.error('[mozna] فشل تحميل المرفقات', err && (err.code || err.message));
+            }
+            currentTaskFiles = (val && typeof val === 'object') ? val : {};
+            const ids = Object.keys(currentTaskFiles).sort((a, b) => (currentTaskFiles[a].at || 0) - (currentTaskFiles[b].at || 0));
+            if (!ids.length) { box.innerHTML = '<div class="small text-muted">مفيش مرفقات لسه.</div>'; return; }
+            box.innerHTML = ids.map(id => {
+                const f = currentTaskFiles[id] || {};
+                const canDel = currentUserData.role === 'admin' || f.by === currentUserData.id;
+                const when = f.at ? new Date(f.at).toLocaleString('ar-EG') : '';
+                return '<div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1">'
+                    + '<div class="small text-truncate"><i class="fas fa-paperclip text-muted"></i> ' + esc(f.name) + ' <span class="text-muted">(' + esc(taskFileSize(f.size)) + ')</span>'
+                    + '<div class="text-muted" style="font-size:.7rem">' + esc(f.byName || '') + (when ? ' — ' + esc(when) : '') + '</div></div>'
+                    + '<div class="text-nowrap"><button class="btn btn-sm btn-outline-success ms-1" onclick="downloadTaskFile(\'' + esc(id) + '\')">تحميل</button>'
+                    + (canDel ? '<button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteTaskFile(\'' + esc(taskId) + '\',\'' + esc(id) + '\')">حذف</button>' : '')
+                    + '</div></div>';
+            }).join('');
+        }
+
+        async function uploadTaskFiles(input) {
+            const taskId = currentTaskChatId;
+            const t = allTasks.find(x => x.id === taskId);
+            if (!taskId || !t) return;
+            if (!canSeeTask(t)) return toastr.warning('مش مسموح لك ترفع على المهمة دي');
+            const files = Array.from(input.files || []);
+            input.value = '';
+            if (!files.length) return;
+            let count = Object.keys(currentTaskFiles || {}).length;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (count >= TASK_FILE_MAX_COUNT) { toastr.warning('الحد الأقصى ' + TASK_FILE_MAX_COUNT + ' ملفات للمهمة'); break; }
+                const ext = taskFileExt(file.name);
+                if (TASK_FILE_EXTS.indexOf(ext) < 0) { toastr.error('صيغة مش مدعومة: ' + (file.name || '')); continue; }
+                if (file.size > TASK_FILE_MAX_BYTES) { toastr.error('الملف أكبر من ' + (TASK_FILE_MAX_BYTES / 1048576) + ' ميجا: ' + file.name); continue; }
+                try {
+                    toastr.info('جاري رفع ' + file.name + '…');
+                    const dataUrl = await uploadFile(file);
+                    const fileId = db.ref('taskFileData').push().key;
+                    await db.ref('taskFileData/' + fileId).set({ b64: dataUrl, at: firebase.database.ServerValue.TIMESTAMP });
+                    await db.ref('taskFiles/' + taskId + '/' + fileId).set({
+                        name: file.name, mime: file.type || '', size: file.size || 0,
+                        by: currentUserData.id, byName: currentUserData.name || '', at: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    count++;
+                    toastr.success('اترفع: ' + file.name);
+                } catch (err) {
+                    console.error('[mozna] فشل رفع الملف', file.name, err && (err.code || err.message));
+                    toastr.error('مشكلة في رفع ' + file.name + ': ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+                }
+            }
+            loadTaskFiles(taskId);
+        }
+
+        async function downloadTaskFile(fileId) {
+            const meta = (currentTaskFiles || {})[fileId] || {};
+            try {
+                toastr.info('جاري تحميل الملف…');
+                const snap = await withTimeout(db.ref('taskFileData/' + fileId).once('value'), 20000, 'taskFileData');
+                const v = snap ? snap.val() : null;
+                if (!v || !v.b64) return toastr.error('الملف مش موجود');
+                const a = document.createElement('a');
+                a.href = v.b64;
+                a.download = meta.name || 'file';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } catch (err) {
+                console.error('[mozna] فشل تحميل الملف', err && (err.code || err.message));
+                toastr.error('مشكلة في التحميل: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
+        }
+
+        function deleteTaskFile(taskId, fileId) {
+            const meta = (currentTaskFiles || {})[fileId] || {};
+            if (!(currentUserData.role === 'admin' || meta.by === currentUserData.id)) return toastr.warning('مش مسموح لك تحذف الملف ده');
+            if (!confirm('تحذف الملف «' + (meta.name || '') + '»؟')) return;
+            db.ref('taskFiles/' + taskId + '/' + fileId).remove()
+                .then(() => db.ref('taskFileData/' + fileId).remove())
+                .then(() => { toastr.success('اتحذف الملف'); loadTaskFiles(taskId); })
+                .catch(err => { console.error('[mozna] فشل حذف الملف', err && (err.code || err.message)); toastr.error('مشكلة في الحذف: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); });
         }
 
         async function openRequestDetails(id) {
