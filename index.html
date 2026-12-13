@@ -228,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 08:35</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 08:45</div>
         </div>
     </div>
 
@@ -343,7 +343,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 08:35</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 08:45</div></div></div>
             </div>
         </div>
     </div>
@@ -4950,7 +4950,11 @@
             const salesEl = document.getElementById('kpiSalesBase');
             const payload = { discipline, kpi, note: noteEl ? noteEl.value : '', by: currentUserData.name, at: new Date().toISOString() };
             if (salesEl) payload.salesBase = num(salesEl.value);
-            const fin = window.__kpiFinal;
+            let fin = window.__kpiFinal;
+            if (!fin || fin.userId !== kpiEvalUser || fin.month !== kpiEvalMonth) {
+                try { await calcKpiFinal(); } catch (e) {}
+                fin = window.__kpiFinal;
+            }
             if (fin && fin.userId === kpiEvalUser && fin.month === kpiEvalMonth) payload.final = fin;
             try {
                 await db.ref(`kpiEval/${kpiEvalUser}/${kpiEvalMonth}`).set(payload);
