@@ -377,6 +377,7 @@
     <!-- Modals -->
     <div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title" id="addModalTitle">إضافة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="addModalBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button type="button" id="confirmAddBtn" class="btn btn-primary" onclick="confirmAdd()">تأكيد</button></div></div></div></div>
     <div class="modal fade" id="deleteModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-danger text-white"><h5 class="modal-title">تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">هل أنت متأكد؟</div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">تراجع</button><button type="button" class="btn btn-danger" onclick="confirmDelete()">حذف</button></div></div></div></div>
+    <div class="modal fade" id="chatReadsModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title">مين شاف الرسالة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="chatReadsBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button></div></div></div></div>
     <div class="modal fade" id="excelImportModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title" id="excelImportTitle">استيراد من إكسل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="excelImportBody"></div><div class="modal-footer" id="excelImportFooter"></div></div></div></div>
     <div class="modal fade" id="taskChatModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title" id="taskChatTitle">تفاصيل المهمة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="taskChatInfo" class="mb-3"></div><hr><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">المرفقات</h6><label class="btn btn-sm btn-outline-primary mb-0"><i class="fas fa-paperclip"></i> إرفاق ملف<input type="file" id="taskFileInput" multiple hidden onchange="uploadTaskFiles(this)"></label></div><div class="small text-muted mt-1" id="taskFilesHint"></div><div id="taskFilesList" class="mt-2"></div><hr><h6>التعليقات</h6><div class="chat-box mb-3" id="taskChatHistory"></div><textarea id="taskChatInput" class="form-control mb-2" placeholder="اكتب «استلمت» أو تفاصيل أو سؤال..."></textarea></div><div class="modal-footer" id="taskChatFooter"></div></div></div></div>
     <div class="modal fade" id="detailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title" id="detailsModalTitle">التفاصيل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="detailsModalBody"></div><div class="modal-footer" id="detailsModalFooter"></div></div></div></div>
@@ -1147,6 +1148,16 @@
         // ================= محادثات الفريق =================
         let chatChannel = 'general';
         let chatListenerRef = null;
+        let chatReadsRef = null;
+        let chatLastMsgs = [];
+        let chatReads = {};
+        let chatMyReads = {};
+        // تنظيف نص الرسالة: توحيد الحروف العربية ومسح أشكال العرض القديمة، مع الحفاظ على الإيموجي زي ما هو
+        function chatClean(v) {
+            let t = (v === null || v === undefined) ? '' : String(v);
+            try { t = t.normalize('NFKC'); } catch (e) {}
+            return t;
+        }
         function chatChannelList(user) {
             const list = [{ key: 'general', name: 'عام — كل الفريق' }];
             ((user && user.departments) || []).map(normName).forEach(d => { if (d) list.push({ key: 'dept_' + d, name: d }); });
@@ -1170,29 +1181,87 @@
             if (chatListenerRef && typeof chatListenerRef.off === 'function') { chatListenerRef.off(); chatListenerRef = null; }
             const box = document.getElementById('chatMessages');
             if (box) box.innerHTML = '<div class="text-muted small p-2">جاري التحميل...</div>';
+            chatLastMsgs = [];
+            chatMyReads = {};
             chatListenerRef = db.ref('chat/' + key + '/messages').limitToLast(120);
             chatListenerRef.on('value', snap => {
                 const msgs = [];
                 snap.forEach(ch2 => { const m = ch2.val() || {}; m.id = ch2.key; msgs.push(m); });
-                const el = document.getElementById('chatMessages');
-                if (!el) return;
-                el.innerHTML = msgs.length ? msgs.map(m => {
-                    const mine = m.uid === currentUserData.id;
-                    const t = m.at ? new Date(m.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
-                    return `<div class="mb-2 d-flex ${mine ? 'justify-content-start' : 'justify-content-end'}">
-                        <div class="p-2 rounded" style="max-width:75%; background:${mine ? '#e8f2ec' : '#fff'}; border:1px solid var(--moz-line);">
-                            <div class="small fw-bold" style="color:var(--moz-green-dark);">${esc(m.name || '')}</div>
-                            <div>${esc(m.text || '')}</div>
-                            <div class="text-muted" style="font-size:.7rem;">${esc(t)}</div>
-                        </div></div>`;
-                }).join('') : '<div class="text-muted small p-2">مفيش رسائل لسه — ابدأ الكلام.</div>';
-                el.scrollTop = el.scrollHeight;
+                chatLastMsgs = msgs;
+                renderChatMessages();
+                markChatRead(key, msgs);
             });
+            if (chatReadsRef && typeof chatReadsRef.off === 'function') { chatReadsRef.off(); chatReadsRef = null; }
+            chatReads = {};
+            chatReadsRef = db.ref('chat/' + key + '/reads');
+            chatReadsRef.on('value', snap => {
+                const obj = snap.val() || {};
+                const map = {};
+                Object.keys(obj).forEach(mid => { map[mid] = obj[mid] || {}; });
+                chatReads = map;
+                renderChatMessages();
+            });
+        }
+        // قراءة الرسائل: كل مستخدم بيتسجل إنه شاف الرسالة (مرة واحدة لكل رسالة)
+        function markChatRead(key, msgs) {
+            if (!currentUserData || !msgs || !msgs.length) return;
+            const me = currentUserData.id;
+            msgs.forEach(m => {
+                if (!m || !m.id || m.uid === me) return;
+                if (chatMyReads[m.id]) return;
+                chatMyReads[m.id] = true;
+                try {
+                    db.ref('chat/' + key + '/reads/' + m.id + '/' + me).set(firebase.database.ServerValue.TIMESTAMP).catch(() => { delete chatMyReads[m.id]; });
+                } catch (e) { delete chatMyReads[m.id]; }
+            });
+        }
+        function canSeeChatReads() { return !!(currentUserData && (currentUserData.role === 'admin' || currentUserData.role === 'manager')); }
+        function chatReadInfo(m) {
+            const others = activeUsers().filter(u => u && u.id && u.id !== m.uid);
+            const rmap = chatReads[m.id] || {};
+            const seen = others.filter(u => rmap[u.id]);
+            return { seen: seen, notSeen: others.filter(u => !rmap[u.id]), total: others.length };
+        }
+        function showChatReads(msgId) {
+            const m = (chatLastMsgs || []).find(x => x.id === msgId);
+            const body = document.getElementById('chatReadsBody');
+            if (!m || !body) return;
+            const info = chatReadInfo(m);
+            const row = (u, ok) => `<div class="d-flex justify-content-between align-items-center border-bottom py-2"><span>${esc(u.name || 'بدون اسم')}</span><span class="badge ${ok ? 'bg-success' : 'bg-secondary'}">${ok ? 'شافها' : 'لسه'}</span></div>`;
+            body.innerHTML = `<div class="small text-muted mb-3 p-2 rounded" style="background:#faf7ef; border:1px solid var(--moz-line);" dir="auto">${esc(chatClean(m.text || '').slice(0, 160))}</div>
+                <div class="fw-bold mb-1" style="color:var(--moz-green-dark);">شافها (${info.seen.length})</div>
+                ${info.seen.length ? info.seen.map(u => row(u, true)).join('') : '<div class="text-muted small mb-2">محدش شافها لسه.</div>'}
+                <div class="fw-bold mt-3 mb-1 text-danger">لسه (${info.notSeen.length})</div>
+                ${info.notSeen.length ? info.notSeen.map(u => row(u, false)).join('') : '<div class="text-muted small">الكل شافها.</div>'}`;
+            showModalSafe(document.getElementById('chatReadsModal'));
+        }
+        function renderChatMessages() {
+            const el = document.getElementById('chatMessages');
+            if (!el) return;
+            const msgs = chatLastMsgs || [];
+            const showReads = canSeeChatReads();
+            el.innerHTML = msgs.length ? msgs.map(m => {
+                const mine = m.uid === currentUserData.id;
+                const t = m.at ? new Date(m.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+                let reads = '';
+                if (showReads) {
+                    const info = chatReadInfo(m);
+                    if (info.total) reads = `<div class="text-muted" style="font-size:.68rem; cursor:pointer; text-decoration:underline dotted;" onclick="showChatReads('${esc(m.id)}')">شافها ${info.seen.length} من ${info.total}</div>`;
+                }
+                return `<div class="mb-2 d-flex ${mine ? 'justify-content-start' : 'justify-content-end'}">
+                    <div class="p-2 rounded" style="max-width:75%; background:${mine ? '#e8f2ec' : '#fff'}; border:1px solid var(--moz-line);">
+                        <div class="small fw-bold" style="color:var(--moz-green-dark);">${esc(m.name || '')}</div>
+                        <div dir="auto" style="white-space:pre-wrap; word-break:break-word; font-family:'Tajawal','Segoe UI','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',Tahoma,sans-serif;">${esc(chatClean(m.text || ''))}</div>
+                        <div class="text-muted" style="font-size:.7rem;">${esc(t)}</div>
+                        ${reads}
+                    </div></div>`;
+            }).join('') : '<div class="text-muted small p-2">مفيش رسائل لسه — ابدأ الكلام.</div>';
+            el.scrollTop = el.scrollHeight;
         }
         function sendChat() {
             const inp = document.getElementById('chatInput');
             if (!inp || !currentUserData) return;
-            const text = String(inp.value || '').trim();
+            const text = chatClean(String(inp.value || '')).trim();
             if (!text) return;
             if (!can('add', 'chat')) return toastr.warning('مالكش صلاحية الكتابة');
             inp.value = '';
