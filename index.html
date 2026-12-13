@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 1:25 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 1:45 م</div>
         </div>
     </div>
 
@@ -394,7 +394,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 1:25 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 1:45 م</div></div></div>
             </div>
         </div>
     </div>
@@ -413,7 +413,7 @@
     <div class="modal fade" id="hrProfileModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-dark text-white"><h5 class="modal-title" id="hrProfileTitle">ملف الموظف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="hrProfileBody"></div></div></div></div>
 
     <!-- Announcement Modals -->
-    <div class="modal fade" id="announcementModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title"><i class="fas fa-bullhorn"></i> إنشاء إعلان جديد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>نص الإعلان</label><textarea id="annText" class="form-control" rows="3"></textarea></div><div class="mb-3"><label>تاريخ انتهاء الإعلان (اختياري)</label><input type="date" id="annExpire" class="form-control"></div><div class="mb-3"><label>الجمهور المستهدف</label><select id="annTarget" class="form-control"><option value="all">الجميع</option><option value="admin">المديرين فقط</option><option value="manager">مدراء الأقسام فقط</option><option value="user">الموظفين العاديين فقط</option></select></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-primary" onclick="postAnnouncement()">نشر الإعلان</button></div></div></div></div>
+    <div class="modal fade" id="announcementModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title"><i class="fas fa-bullhorn"></i> إنشاء إعلان جديد</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>نص الإعلان</label><textarea id="annText" class="form-control" rows="3"></textarea></div><div class="mb-3"><label>تاريخ انتهاء الإعلان (اختياري)</label><input type="date" id="annExpire" class="form-control"></div><div class="mb-3"><label>الجمهور المستهدف</label><select id="annTarget" class="form-control"><option value="all">الجميع</option><option value="admin">المديرين فقط</option><option value="manager">مدراء الأقسام فقط</option><option value="user">الموظفين العاديين فقط</option></select></div><div id="annStatus" class="small" style="display:none;"></div><div id="annDiag" class="text-muted" style="font-size:.7rem; display:none; direction:ltr; text-align:left;"></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-primary" id="annPublishBtn" onclick="postAnnouncement()">نشر الإعلان</button></div></div></div></div>
     <div class="modal fade" id="manageAnnouncementsModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title">إدارة الإعلانات النشطة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="manageAnnBody"></div></div></div></div>
 
     <!-- Daily Tasks Report Modal -->
@@ -1698,24 +1698,48 @@
             if (!list || !list.length) return null;
             return list.slice().sort((a, b) => num(b.timestamp) - num(a.timestamp))[0];
         }
+        // الإعلانات كانت بتتحفظ في مكانين مختلفين حسب نسخة التطبيق، فبنقرا الاتنين وندمجهم
+        const ANN_PATHS = ['settings/announcements', 'announcements'];
         let annListenersOn = false;
+        let annRaw = { 'settings/announcements': {}, 'announcements': {} };
+        function annMergedList() {
+            const seen = {};
+            const out = [];
+            ANN_PATHS.forEach(pth => {
+                const data = annRaw[pth] || {};
+                Object.keys(data).forEach(k => {
+                    const a = Object.assign({ id: k, __path: pth }, data[k] || {});
+                    if (!a || !String(a.text || '').trim()) return;
+                    const sig = String(a.text) + '|' + String(num(a.timestamp));
+                    if (seen[sig]) return;
+                    seen[sig] = true;
+                    out.push(a);
+                });
+            });
+            return out.sort((a, b) => num(b.timestamp) - num(a.timestamp));
+        }
+        function annRenderBar() {
+            const bar = document.getElementById('announcementBar');
+            if (!bar || !currentUserData) return;
+            const list = annMergedList();
+            const ann = list.length ? list[0] : null;
+            if (!ann) { bar.classList.add('d-none'); return; }
+            if (ann.expire && new Date(ann.expire + 'T23:59:59') < new Date()) { bar.classList.add('d-none'); return; }
+            if (ann.target && ann.target !== 'all' && currentUserData.role !== ann.target) { bar.classList.add('d-none'); return; }
+            if (localStorage.getItem('dismissedAnn_' + ann.id) === 'true') { bar.classList.add('d-none'); return; }
+            bar.innerHTML = `<strong><i class="fas fa-bullhorn"></i> إعلان: </strong> ${esc(ann.text)} <button type="button" class="btn-close float-start" onclick="dismissAnnouncement('${esc(ann.id)}')"></button>`;
+            bar.classList.remove('d-none');
+        }
         function loadAnnouncements() {
             if (annListenersOn) return;
             annListenersOn = true;
-            db.ref('settings/announcements').on('value', snap => {
-                const data = snap.val() || {};
-                const list = Object.keys(data).map(k => Object.assign({ id: k }, data[k] || {}));
-                const ann = annLatest(list);
-                const bar = document.getElementById('announcementBar');
-                if (!bar) return;
-                if (!ann || !String(ann.text || '').trim()) { bar.classList.add('d-none'); return; }
-                if (ann.expire && new Date(ann.expire + 'T23:59:59') < new Date()) { bar.classList.add('d-none'); return; }
-                if (ann.target && ann.target !== 'all' && currentUserData.role !== ann.target) { bar.classList.add('d-none'); return; }
-                if (localStorage.getItem('dismissedAnn_' + ann.id) === 'true') { bar.classList.add('d-none'); return; }
-                bar.innerHTML = `<strong><i class="fas fa-bullhorn"></i> إعلان: </strong> ${esc(ann.text)} <button type="button" class="btn-close float-start" onclick="dismissAnnouncement('${esc(ann.id)}')"></button>`;
-                bar.classList.remove('d-none');
-            }, err => {
-                console.error('[mozna] فشل تحميل الإعلانات', err && (err.code || err.message));
+            ANN_PATHS.forEach(pth => {
+                db.ref(pth).on('value', snap => {
+                    annRaw[pth] = snap.val() || {};
+                    annRenderBar();
+                }, err => {
+                    console.error('[mozna] فشل تحميل الإعلانات من ' + pth, err && (err.code || err.message));
+                });
             });
         }
         function dismissAnnouncement(key) {
@@ -1727,40 +1751,120 @@
             document.getElementById('annText').value = '';
             document.getElementById('annExpire').value = '';
             document.getElementById('annTarget').value = 'all';
+            annShow('', '');
+            const box = document.getElementById('annStatus');
+            if (box) box.style.display = 'none';
             showModalSafe(document.getElementById('announcementModal'));
         }
-        async function postAnnouncement() {
-            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('نشر الإعلان للأدمن بس');
-            const textEl = document.getElementById('annText');
-            const text = textEl ? textEl.value : '';
-            if (!String(text || '').trim()) return toastr.warning('أدخل نص الإعلان');
-            const target = (document.getElementById('annTarget') || {}).value || 'all';
-            const expire = (document.getElementById('annExpire') || {}).value || null;
-            const payload = { text: String(text).trim(), target: target, expire: expire, timestamp: Date.now(), by: (currentUserData || {}).name || '' };
-            const ref = db.ref('settings/announcements');
-            try {
-                let res = null;
+        // حالة ظاهرة جوه نافذة الإعلان (مش توست ممكن يكون مستخبي) + تشخيص مؤقت
+        function annShow(kind, msg, diag) {
+            const box = document.getElementById('annStatus');
+            const dg = document.getElementById('annDiag');
+            if (box) {
+                const cls = kind === 'ok' ? 'alert alert-success py-2 px-3 mb-0' : (kind === 'warn' ? 'alert alert-warning py-2 px-3 mb-0' : 'alert alert-danger py-2 px-3 mb-0');
+                box.className = 'small ' + cls;
+                box.style.display = '';
+                box.innerHTML = msg;
+            }
+            if (dg) {
+                if (diag) { dg.style.display = ''; dg.textContent = diag; }
+                else { dg.style.display = 'none'; dg.textContent = ''; }
+            }
+        }
+        function annErrText(err) {
+            if (!err) return 'خطأ غير معروف';
+            const code = err.code || (err.error && err.error.code) || '';
+            const msg = err.message || (err.error && err.error.message) || '';
+            return (code ? code + ' — ' : '') + (msg || String(err));
+        }
+        function annWithTimeout(promise, ms, label) {
+            return new Promise((resolve, reject) => {
+                let done = false;
+                const t = setTimeout(() => { if (!done) { done = true; reject(new Error('مفيش رد من Firebase خلال ' + Math.round(ms / 1000) + ' ثانية (' + label + ')')); } }, ms);
+                promise.then(v => { if (!done) { done = true; clearTimeout(t); resolve(v); } })
+                    .catch(e => { if (!done) { done = true; clearTimeout(t); reject(e); } });
+            });
+        }
+        function annConnectedState() {
+            return new Promise(resolve => {
+                let settled = false;
                 try {
-                    res = await ref.push(payload);
-                } catch (e1) {
-                    try { if (auth && auth.currentUser) await auth.currentUser.getIdToken(true); } catch (e2) {}
-                    res = await ref.push(payload);
+                    const r = db.ref('.info/connected');
+                    const h = r.on('value', s => { if (!settled) { settled = true; resolve(s.val() === true); try { r.off('value', h); } catch (e) {} } });
+                    setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, 4000);
+                } catch (e) { resolve(null); }
+            });
+        }
+        async function postAnnouncement() {
+            const btn = document.getElementById('annPublishBtn');
+            try {
+                if (!currentUserData || currentUserData.role !== 'admin') { annShow('err', 'نشر الإعلان للأدمن بس.'); return; }
+                const textEl = document.getElementById('annText');
+                const text = String((textEl ? textEl.value : '') || '').trim();
+                if (!text) { annShow('warn', 'اكتب نص الإعلان الأول، الخانة فاضية.'); if (textEl) textEl.focus(); return; }
+                const target = (document.getElementById('annTarget') || {}).value || 'all';
+                const expire = (document.getElementById('annExpire') || {}).value || null;
+                const payload = { text: text, target: target, expire: expire, timestamp: Date.now(), by: (currentUserData || {}).name || '' };
+                const authed = !!(auth && auth.currentUser);
+                const connected = await annConnectedState();
+                let buildTag = '';
+                try { const bt = document.getElementById('loginBuildTag'); buildTag = bt ? bt.textContent.trim() : ''; } catch (e) {}
+                const diag = 'user=' + ((auth && auth.currentUser && auth.currentUser.email) || 'NO-AUTH-SESSION') + ' | path=/settings/announcements (+mirror /announcements) | connected=' + connected + ' | build=' + buildTag;
+                annShow('warn', 'جاري النشر...');
+                if (btn) { btn.disabled = true; btn.textContent = 'جاري النشر...'; }
+                if (!authed) {
+                    annShow('err', 'الجلسة مش مسجلة في Firebase، فمفيش تصريح للكتابة. سجّل خروج ودخول تاني وجرب.', diag);
+                    if (btn) { btn.disabled = false; btn.textContent = 'نشر الإعلان'; }
+                    return;
                 }
-                const back = await db.ref('settings/announcements/' + res.key).once('value');
-                if (!back || !back.exists()) throw new Error('الإعلان مااتحفظش في قاعدة البيانات');
+                const ref = db.ref('settings/announcements');
+                let res = null, firstErr = null;
+                try {
+                    res = await annWithTimeout(ref.push(payload), 12000, 'push');
+                    // نسخة احتياطية في المسار القديم: لو المتصفح لسه على نسخة قديمة من التطبيق بيقرا منه
+                    try { await db.ref('announcements/' + res.key).set(payload); } catch (eMirror) { console.warn('[mozna] مرآة الإعلان فشلت', eMirror && (eMirror.code || eMirror.message)); }
+                } catch (e1) {
+                    firstErr = e1;
+                    try { await auth.currentUser.getIdToken(true); } catch (e2) {}
+                    try {
+                        const key = 'ann_' + Date.now();
+                        await annWithTimeout(db.ref('settings/announcements/' + key).set(payload), 12000, 'set');
+                        res = { key: key };
+                    } catch (e3) {
+                        const code = (firstErr && (firstErr.code || firstErr.message)) || '';
+                        annShow('err', 'النشر فشل. سبب Firebase: <b>' + esc(annErrText(firstErr)) + '</b><br>ومحاولة الكتابة التانية: <b>' + esc(annErrText(e3)) + '</b>' + (connected === false ? '<br>الاتصال بقاعدة البيانات مش متصل دلوقتي.' : ''), diag);
+                        toastr.error('نشر الإعلان فشل: ' + annErrText(firstErr));
+                        if (btn) { btn.disabled = false; btn.textContent = 'نشر الإعلان'; }
+                        return;
+                    }
+                }
+                // تأكيد القراءة: الحفظ ممكن يعدي والقراءة ترجع فاضي
+                let back = null;
+                try { back = await annWithTimeout(db.ref('settings/announcements/' + res.key).once('value'), 12000, 'readback'); } catch (e4) { back = null; }
+                if (!back || !back.exists()) {
+                    annShow('err', 'الإعلان اتحفظ بلا تأكيد: الكتابة رجعت نجاح لكن القراءة رجعت فاضي (المفتاح ' + esc(res.key) + '). ده معناه إن الكتابة اتحطت في الطابور المحلي ومش وصلت السيرفر، أو إن قواعد القراءة بتنكر.', diag);
+                    toastr.error('الإعلان مااتأكدش في قاعدة البيانات');
+                    if (btn) { btn.disabled = false; btn.textContent = 'نشر الإعلان'; }
+                    return;
+                }
+                annShow('ok', 'تم نشر الإعلان واتأكد من قاعدة البيانات (المفتاح ' + esc(res.key) + ').', diag);
                 toastr.success('تم نشر الإعلان');
-                bootstrap.Modal.getOrCreateInstance(document.getElementById('announcementModal')).hide();
+                if (textEl) textEl.value = '';
+                if (document.getElementById('annExpire')) document.getElementById('annExpire').value = '';
                 loadAnnouncements();
+                setTimeout(() => { try { bootstrap.Modal.getOrCreateInstance(document.getElementById('announcementModal')).hide(); } catch (e) {} }, 900);
             } catch (err) {
-                console.error('[mozna] فشل نشر الإعلان', err && (err.code || err.message));
-                toastr.error('مشكلة في نشر الإعلان: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+                console.error('[mozna] فشل نشر الإعلان', err);
+                annShow('err', 'خطأ غير متوقع في نشر الإعلان: <b>' + esc(annErrText(err)) + '</b>');
+                toastr.error('مشكلة في نشر الإعلان: ' + annErrText(err));
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'نشر الإعلان'; }
             }
         }
         function openManageAnnouncementsModal() {
-            db.ref('settings/announcements').once('value').then(snap => {
-                const data = snap.val() || {};
-                const list = Object.keys(data).map(k => Object.assign({ id: k }, data[k] || {}))
-                    .sort((a, b) => num(b.timestamp) - num(a.timestamp));
+            Promise.all(ANN_PATHS.map(pth => db.ref(pth).once('value').then(snap => ({ pth: pth, data: snap.val() || {} })).catch(() => ({ pth: pth, data: {} })))).then(results => {
+                results.forEach(r => { annRaw[r.pth] = r.data; });
+                const list = annMergedList();
                 let html = '';
                 if (!list.length) {
                     html = '<p class="text-muted mb-0">لا توجد إعلانات منشورة.</p>';
@@ -1780,7 +1884,7 @@
             });
         }
         function deleteAnnouncement(key) {
-            db.ref('settings/announcements/' + key).remove()
+            Promise.all(ANN_PATHS.map(pth => db.ref(pth + '/' + key).remove().catch(() => null)))
                 .then(() => { toastr.success('تم الحذف'); openManageAnnouncementsModal(); })
                 .catch(err => toastr.error('مشكلة في الحذف: ' + ((err && (err.code || err.message)) || '')));
         }
