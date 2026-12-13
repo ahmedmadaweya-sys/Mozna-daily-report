@@ -33,6 +33,8 @@
         .status-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-left: 5px; }
         .notif-item { border-bottom: 1px solid #eee; padding: 10px; font-size: 0.9rem; cursor: pointer; }
         .notif-item:hover { background-color: #f8f9fa; }
+        .stat-card { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 .6rem 1.2rem rgba(0,0,0,.18); }
         .notif-unread { background-color: #e7f1ff; font-weight: bold; }
         .top-bar { background: white; padding: 10px 20px; border-bottom: 1px solid #dee2e6; position: sticky; top: 0; z-index: 1000; }
         /* موبايل: المودال جوه الشاشة، والمحتوى هو اللي بيتحرك، والأزرار بتفضل متاحة */
@@ -223,7 +225,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:55</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:40</div>
         </div>
     </div>
 
@@ -338,7 +340,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:55</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:40</div></div></div>
             </div>
         </div>
     </div>
@@ -983,12 +985,12 @@
             if (isAdmin) {
                 adminCards.classList.remove('d-none');
                 adminCards.innerHTML = `
-                    <div class="col-md-3 mb-3"><div class="card text-white bg-success shadow-sm h-100"><div class="card-body"><h6>مبيعات اليوم</h6><h2 id="statTodaySales" class="display-6 mb-0">0</h2><small>جنيه</small></div></div></div>
-                    <div class="col-md-3 mb-3"><div class="card text-white bg-warning shadow-sm h-100"><div class="card-body"><h6>فواتير معلقة</h6><h2 id="statPendingInvoices" class="display-6 mb-0">0</h2><small>فاتورة</small></div></div></div>
-                    <div class="col-md-3 mb-3"><div class="card text-white bg-info shadow-sm h-100"><div class="card-body"><h6>إجمالي العملاء</h6><h2 id="statTotalCustomers" class="display-6 mb-0">0</h2><small>عميل</small></div></div></div>
-                    <div class="col-md-3 mb-3"><div class="card text-white bg-primary shadow-sm h-100"><div class="card-body"><h6>طلبات إنتاج</h6><h2 id="statProduction" class="display-6 mb-0">0</h2><small>طلب</small></div></div></div>
-                    <div class="col-md-3 mb-3"><div class="card text-white bg-danger shadow-sm h-100"><div class="card-body"><h6>نقص مخزون</h6><h2 id="statLowStock" class="display-6 mb-0">0</h2><small>صنف</small></div></div></div>
-                    <div class="col-md-3 mb-3"><div class="card text-white bg-secondary shadow-sm h-100"><div class="card-body"><h6>مهام مفتوحة</h6><h2 id="statOpenTasks" class="display-6 mb-0">0</h2><small>مهمة</small></div></div></div>`;
+                    <div class="col-md-3 mb-3"><div class="card text-white bg-success shadow-sm h-100 stat-card" role="button" onclick="openStatDetails('todaySales')"><div class="card-body"><h6>مبيعات اليوم <i class="fas fa-circle-info small opacity-75"></i></h6><h2 id="statTodaySales" class="display-6 mb-0">0</h2><small>جنيه</small></div></div></div>
+                    <div class="col-md-3 mb-3"><div class="card text-white bg-warning shadow-sm h-100 stat-card" role="button" onclick="openStatDetails('pendingInvoices')"><div class="card-body"><h6>فواتير معلقة <i class="fas fa-circle-info small opacity-75"></i></h6><h2 id="statPendingInvoices" class="display-6 mb-0">0</h2><small>فاتورة</small></div></div></div>
+                    <div class="col-md-3 mb-3"><div class="card text-white bg-info shadow-sm h-100 stat-card" role="button" onclick="openStatDetails('customers')"><div class="card-body"><h6>إجمالي العملاء <i class="fas fa-circle-info small opacity-75"></i></h6><h2 id="statTotalCustomers" class="display-6 mb-0">0</h2><small>عميل</small></div></div></div>
+                    <div class="col-md-3 mb-3"><div class="card text-white bg-primary shadow-sm h-100 stat-card" role="button" onclick="openStatDetails('production')"><div class="card-body"><h6>طلبات إنتاج <i class="fas fa-circle-info small opacity-75"></i></h6><h2 id="statProduction" class="display-6 mb-0">0</h2><small>طلب</small></div></div></div>
+                    <div class="col-md-3 mb-3"><div class="card text-white bg-danger shadow-sm h-100 stat-card" role="button" onclick="openStatDetails('lowStock')"><div class="card-body"><h6>نقص مخزون <i class="fas fa-circle-info small opacity-75"></i></h6><h2 id="statLowStock" class="display-6 mb-0">0</h2><small>صنف</small></div></div></div>
+                    <div class="col-md-3 mb-3"><div class="card text-white bg-secondary shadow-sm h-100 stat-card" role="button" onclick="openStatDetails('openTasks')"><div class="card-body"><h6>مهام مفتوحة <i class="fas fa-circle-info small opacity-75"></i></h6><h2 id="statOpenTasks" class="display-6 mb-0">0</h2><small>مهمة</small></div></div></div>`;
             } else {
                 adminCards.classList.add('d-none');
             }
@@ -3570,6 +3572,118 @@
             if(document.getElementById('statProduction')) document.getElementById('statProduction').innerText = pendingProduction;
             if(document.getElementById('statLowStock')) document.getElementById('statLowStock').innerText = lowStock;
             if(document.getElementById('statOpenTasks')) document.getElementById('statOpenTasks').innerText = openTasks;
+        }
+
+        // ================= تفاصيل كروت الرئيسية =================
+        function statNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+        function statDate(v) {
+            if (!v) return null;
+            const w = v.timestampISO ? new Date(v.timestampISO) : new Date(v.timestamp);
+            return isNaN(w.getTime()) ? null : w;
+        }
+        function statDay(w) { return w ? w.toLocaleDateString('en-CA') : ''; }
+        function statFmt(w) { return w ? w.toLocaleDateString('ar-EG') : '—'; }
+        function statTable(heads, rows, empty) {
+            const h = heads.map(x => '<th>' + esc(x) + '</th>').join('');
+            const b = rows || '<tr><td colspan="' + heads.length + '" class="text-muted small">' + esc(empty || 'مفيش سجلات.') + '</td></tr>';
+            return '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr>' + h + '</tr></thead><tbody>' + b + '</tbody></table></div>';
+        }
+        function statGap(txt) { return '<div class="alert alert-warning py-2 px-3 small mb-2">' + txt + '</div>'; }
+        function statHead(num, unit, cls, line) {
+            return '<div class="mb-2"><span class="fs-3 fw-bold text-' + cls + '">' + esc(num) + '</span> ' + esc(unit) + ' — ' + line + '</div>';
+        }
+        function closeDetailsAndGo(section) {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('detailsModal')).hide();
+            setTimeout(() => { showSection(section, null); }, 200);
+        }
+        function openStatDetails(key) {
+            if (!currentUserData || currentUserData.role !== 'admin') return;
+            const todayStr = new Date().toLocaleDateString('en-CA');
+            let title = '', body = '', goTo = '', goLabel = '';
+            const today = new Date(new Date().toDateString());
+
+            if (key === 'todaySales') {
+                const todays = allVisits.filter(v => statDay(statDate(v)) === todayStr);
+                const approved = todays.filter(v => v.status === 'approved');
+                const pending = todays.filter(v => v.status === 'pending_approval');
+                const sum = approved.reduce((a, v) => a + statNum(v.net), 0);
+                title = 'مبيعات اليوم — التفاصيل';
+                body = statHead(sum.toFixed(0), 'جنيه', 'success', 'مجموع صافي <b>' + esc(approved.length) + '</b> فاتورة معتمدة النهاردة. الرقم ده هو اللي على الكارت.')
+                    + statTable(['المندوب', 'العميل', 'الإجمالي', 'الصافي', 'الوقت'], approved.map(v => {
+                        const w = statDate(v);
+                        return '<tr><td>' + esc(v.repName) + '</td><td>' + esc(v.custName) + '</td><td>' + esc(statNum(v.total)) + '</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(w ? w.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—') + '</td></tr>';
+                    }).join(''), 'مفيش فواتير معتمدة النهاردة.')
+                    + (pending.length ? statGap('فيه <b>' + esc(pending.length) + '</b> فاتورة النهاردة لسه بانتظار الاعتماد، بإجمالي ' + esc(pending.reduce((a, v) => a + statNum(v.net), 0)) + ' جنيه، ومش داخلة في الرقم.') : '')
+                    + (todays.length ? '' : statGap('مفيش أي فاتورة اتسجلت النهاردة لسه.'));
+                goTo = 'visits'; goLabel = 'افتح الفواتير';
+            } else if (key === 'pendingInvoices') {
+                const pend = allVisits.filter(v => v.status === 'pending_approval');
+                const old = pend.filter(v => { const w = statDate(v); return w && (Date.now() - w.getTime()) > 3 * 86400000; });
+                title = 'فواتير معلقة — التفاصيل';
+                body = statHead(pend.length, 'فاتورة', 'warning', 'بانتظار الاعتماد، بإجمالي صافي ' + esc(pend.reduce((a, v) => a + statNum(v.net), 0)) + ' جنيه.')
+                    + statTable(['العميل', 'المندوب', 'الإجمالي', 'الخصم', 'الصافي', 'التاريخ'], pend.map(v =>
+                        '<tr><td>' + esc(v.custName) + '</td><td>' + esc(v.repName) + '</td><td>' + esc(statNum(v.total)) + '</td><td>' + esc(statNum(v.discount)) + '%</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(statFmt(statDate(v))) + '</td></tr>').join(''), 'مفيش فواتير معلقة.')
+                    + (old.length ? statGap('فيه <b>' + esc(old.length) + '</b> فاتورة معلقة من أكتر من 3 أيام — دي اللي بتحبس الشغل.')
+                        : (pend.length ? '<div class="alert alert-light border py-2 px-3 small mb-2">كل الفواتير المعلقة عمرها أقل من 3 أيام.</div>' : ''));
+                goTo = 'visits'; goLabel = 'افتح الفواتير';
+            } else if (key === 'customers') {
+                const noPhone = allCustomers.filter(c => !String(c.phone || '').trim());
+                const seen = {}, dups = [];
+                allCustomers.forEach(c => {
+                    const k = String(c.phone || '').trim() || ('n:' + String(c.name || '').trim());
+                    if (k === 'n:') return;
+                    if (seen[k]) dups.push(c); else seen[k] = c;
+                });
+                title = 'إجمالي العملاء — التفاصيل';
+                body = statHead(allCustomers.length, 'عميل', 'info', 'كل اللي مسجلين في قاعدة البيانات.')
+                    + statTable(['العميل', 'النوع', 'التليفون'], allCustomers.slice(0, 200).map(c =>
+                        '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.type || '—') + '</td><td>' + esc(String(c.phone || '').trim() || '—') + '</td></tr>').join(''), 'مفيش عملاء مسجلين.')
+                    + (allCustomers.length > 200 ? '<div class="small text-muted mt-2">بيظهر أول 200 من ' + esc(allCustomers.length) + '.</div>' : '')
+                    + (noPhone.length ? statGap('<b>' + esc(noPhone.length) + '</b> عميل من غير تليفون مسجل: ' + esc(noPhone.slice(0, 8).map(c => c.name).join('، ')) + (noPhone.length > 8 ? ' وغيرهم' : '')) : '')
+                    + (dups.length ? statGap('<b>' + esc(dups.length) + '</b> عميل ممكن يكون مكرر (نفس التليفون أو الاسم): ' + esc(dups.slice(0, 8).map(c => c.name).join('، '))) : '')
+                    + '<div class="small text-muted mt-2">مفيش شاشة مستقلة للعملاء — بيتضافوا من شاشة الفواتير والزيارات.</div>';
+                goTo = 'visits'; goLabel = 'افتح الفواتير';
+            } else if (key === 'production') {
+                const pend = allProduction.filter(p => p.status === 'جديد');
+                const noDate = pend.filter(p => !p.deliveryDate);
+                const stale = pend.filter(p => { const w = p.timestamp ? new Date(p.timestamp) : null; return w && !isNaN(w) && (Date.now() - w.getTime()) > 7 * 86400000; });
+                title = 'طلبات إنتاج — التفاصيل';
+                body = statHead(pend.length, 'طلب', 'primary', 'لسه بحالة «جديد» ومستنية تتحرك.')
+                    + statTable(['الكود', 'المنتج', 'الكمية', 'القسم', 'الموظف', 'تاريخ التسليم'], pend.map(p =>
+                        '<tr><td>' + esc(p.code || '—') + '</td><td>' + esc(p.product || '') + '</td><td>' + esc(p.qty || '') + ' ' + esc(p.unit || '') + '</td><td>' + esc(p.deptName || '—') + '</td><td>' + esc(p.userName || '—') + '</td><td>' + esc(p.deliveryDate || '—') + '</td></tr>').join(''), 'مفيش طلبات إنتاج جديدة.')
+                    + (noDate.length ? statGap('<b>' + esc(noDate.length) + '</b> طلب من غير تاريخ تسليم.') : '')
+                    + (stale.length ? statGap('<b>' + esc(stale.length) + '</b> طلب فات عليه أكتر من أسبوع ولسه «جديد».') : '');
+                goTo = 'production'; goLabel = 'افتح طلبات الإنتاج';
+            } else if (key === 'lowStock') {
+                const low = allInventory.filter(i => statNum(i.qty) < 10).sort((a, b) => statNum(a.qty) - statNum(b.qty));
+                const out = low.filter(i => statNum(i.qty) <= 0);
+                title = 'نقص المخزون — التفاصيل';
+                body = statHead(low.length, 'صنف', 'danger', 'الكمية أقل من 10، منهم <b>' + esc(out.length) + '</b> خلص خالص (صفر).')
+                    + statTable(['الصنف', 'النوع', 'الوحدة', 'الكمية'], low.map(i =>
+                        '<tr' + (statNum(i.qty) <= 0 ? ' class="table-danger"' : '') + '><td>' + esc(i.name) + '</td><td>' + esc(i.category || '—') + '</td><td>' + esc(i.size || '—') + '</td><td class="fw-bold">' + esc(statNum(i.qty)) + '</td></tr>').join(''), 'مفيش أصناف تحت الحد.')
+                    + (out.length ? statGap('بضاعة منتهية: ' + esc(out.map(i => i.name).join('، '))) : '');
+                goTo = 'inventory'; goLabel = 'افتح المخزن';
+            } else if (key === 'openTasks') {
+                const open = allTasks.filter(t => t.status !== 'مكتملة' && t.status !== 'مرفوضة');
+                const overdue = open.filter(t => { const e = t.endDate ? new Date(t.endDate) : null; return e && !isNaN(e) && e < today; });
+                const noEnd = open.filter(t => !t.endDate);
+                title = 'مهام مفتوحة — التفاصيل';
+                body = statHead(open.length, 'مهمة', 'secondary', 'مش مكتملة ومش مرفوضة، منها <b>' + esc(overdue.length) + '</b> متأخرة.')
+                    + statTable(['المهمة', 'الموظف', 'الحالة', 'تاريخ الانتهاء'], open.map(t => {
+                        const e = t.endDate ? new Date(t.endDate) : null;
+                        const late = e && !isNaN(e) && e < today;
+                        return '<tr' + (late ? ' class="table-warning"' : '') + '><td>' + esc(t.title) + '</td><td>' + esc(t.userName || '—') + '</td><td>' + esc(t.status || '') + '</td><td>' + esc(t.endDate ? String(t.endDate).slice(0, 10) : '—') + '</td></tr>';
+                    }).join(''), 'مفيش مهام مفتوحة.')
+                    + (noEnd.length ? statGap('<b>' + esc(noEnd.length) + '</b> مهمة من غير تاريخ انتهاء.') : '');
+                goTo = 'tasks'; goLabel = 'افتح المهام';
+            } else { return; }
+
+            document.getElementById('detailsModalTitle').innerText = title;
+            document.getElementById('detailsModalBody').innerHTML = body;
+            document.getElementById('detailsModalFooter').innerHTML =
+                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>'
+                + (goTo ? '<button type="button" class="btn btn-success" onclick="closeDetailsAndGo(\'' + goTo + '\')">' + goLabel + '</button>' : '');
+            showModalSafe(document.getElementById('detailsModal'));
         }
         
         function renderVisits() {
