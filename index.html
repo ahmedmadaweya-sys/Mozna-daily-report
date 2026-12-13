@@ -225,7 +225,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:45</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 06:52</div>
         </div>
     </div>
 
@@ -340,7 +340,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:45</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 06:52</div></div></div>
             </div>
         </div>
     </div>
@@ -1790,7 +1790,14 @@
                 return;
             }
 
-            actions.innerHTML = `<button onclick="calculateMassPayroll()" class="btn btn-danger btn-sm"><i class="fas fa-calculator"></i> حساب رواتب المحددين</button>`;
+            actions.innerHTML = `<div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="form-check form-check-inline mb-0 bg-white border rounded px-3 py-2">
+                    <input class="form-check-input" type="checkbox" id="hrSelectAll" onchange="toggleAllHRCards(this.checked)">
+                    <label class="form-check-label small fw-bold" for="hrSelectAll">تحديد الكل</label>
+                </div>
+                <span id="hrSelectedCount" class="badge bg-secondary">0 محدد</span>
+                <button onclick="calculateMassPayroll()" class="btn btn-danger btn-sm"><i class="fas fa-calculator"></i> حساب رواتب المحددين</button>
+            </div>`;
             
             const attSnap = await db.ref('attendance').once('value');
             const allAtt = attSnap.val() || {};
@@ -1825,9 +1832,27 @@
                     if (taskHours < 5.6) prodFlag = '<span class="badge bg-danger mt-2">إنتاجية منخفضة</span>';
                 }
 
-                html += `<div class="col-md-3 mb-3"><div class="card hr-card h-100" onclick="openHRProfile('${u.id}')"><input type="checkbox" class="form-check-input hr-checkbox" value="${u.id}" onclick="event.stopPropagation()"><div class="card-body text-center"><img src="${imgSrc}" class="profile-pic mb-2"><h5>${esc(u.name)} <span class="status-dot bg-${statusColor}"></span></h5><p class="small text-muted">${esc(u.jobTitle || 'موظف')}</p><p class="small text-muted">الراتب: ${getSalary(u) || '-'} جنيه</p>${prodFlag}</div></div></div>`;
+                html += `<div class="col-md-3 mb-3"><div class="card hr-card h-100" onclick="openHRProfile('${u.id}')"><input type="checkbox" class="form-check-input hr-checkbox" value="${u.id}" onclick="event.stopPropagation()" onchange="updateHRSelectedCount()"><div class="card-body text-center"><img src="${imgSrc}" class="profile-pic mb-2"><h5>${esc(u.name)} <span class="status-dot bg-${statusColor}"></span></h5><p class="small text-muted">${esc(u.jobTitle || 'موظف')}</p><p class="small text-muted">الراتب: ${getSalary(u) || '-'} جنيه</p>${prodFlag}</div></div></div>`;
             });
             container.innerHTML = html || '<p class="text-muted">لا يوجد موظفين</p>';
+            updateHRSelectedCount();
+        }
+
+        // «تحديد الكل» فوق كروت الموارد البشرية: بيعلّم أو يفك كل الكروت مرة واحدة
+        function toggleAllHRCards(on) {
+            document.querySelectorAll('.hr-checkbox').forEach(function (cb) { cb.checked = !!on; });
+            updateHRSelectedCount();
+        }
+        function updateHRSelectedCount() {
+            const boxes = document.querySelectorAll('.hr-checkbox');
+            const picked = document.querySelectorAll('.hr-checkbox:checked').length;
+            const badge = document.getElementById('hrSelectedCount');
+            if (badge) badge.innerText = picked + ' من ' + boxes.length + ' محدد';
+            const all = document.getElementById('hrSelectAll');
+            if (all) {
+                all.checked = boxes.length > 0 && picked === boxes.length;
+                all.indeterminate = picked > 0 && picked < boxes.length;
+            }
         }
 
         async function openHRProfile(userId) {
