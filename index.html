@@ -251,7 +251,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 2:05 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 2:20 م</div>
         </div>
     </div>
 
@@ -401,7 +401,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 2:05 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 2:20 م</div></div></div>
             </div>
         </div>
     </div>
@@ -4585,7 +4585,15 @@
                 + '<div>هذه الفاتورة صادرة من نظام مزنة الإلكتروني</div></div>'
                 + '</div></body></html>';
         }
-        function printInvoiceHtml(html) {
+        // اسم ملف الفاتورة عند الحفظ: Mozna invoice + رقم الفاتورة
+        function invoiceFileName(v) {
+            const raw = String((v && (v.invoiceNo || (v.num ? ('Moz ' + String(v.num).padStart(3, '0')) : ''))) || '');
+            const m = raw.match(/(\d+)/);
+            const no = m ? m[1].padStart(3, '0') : '';
+            return no ? ('Mozna invoice ' + no) : 'Mozna invoice';
+        }
+        function printInvoiceHtml(html, fileName) {
+            const prevTitle = document.title;
             const frame = document.createElement('iframe');
             frame.setAttribute('aria-hidden', 'true');
             frame.style.cssText = 'position:fixed;right:-10000px;bottom:0;width:800px;height:1000px;border:0;';
@@ -4593,17 +4601,22 @@
             try {
                 const doc = frame.contentWindow.document;
                 doc.open(); doc.write(html); doc.close();
+                if (fileName) { try { doc.title = fileName; } catch (e) {} }
             } catch (e) { console.error('[mozna] فشل تجهيز الفاتورة للطباعة', e); }
+            if (fileName) { try { document.title = fileName; } catch (e) {} }
             setTimeout(function () {
                 try { frame.contentWindow.focus(); frame.contentWindow.print(); }
                 catch (e) { console.error('[mozna] فشل تشغيل الطباعة', e); }
-                setTimeout(function () { try { frame.remove(); } catch (e) {} }, 60000);
+                setTimeout(function () {
+                    try { document.title = prevTitle; } catch (e) {}
+                    try { frame.remove(); } catch (e) {}
+                }, 1500);
             }, 700);
         }
         function exportInvoicePDF(id) {
             const v = allVisits.find(vis => vis.id === id);
             if (!v) return;
-            printInvoiceHtml(buildInvoiceHtml(v));
+            printInvoiceHtml(buildInvoiceHtml(v), invoiceFileName(v));
         }
 
         function renderUsers() {
