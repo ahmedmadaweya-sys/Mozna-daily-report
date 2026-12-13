@@ -303,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:35 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:50 م</div>
         </div>
     </div>
 
@@ -453,7 +453,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:35 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:50 م</div></div></div>
             </div>
         </div>
     </div>
@@ -1810,7 +1810,8 @@
                 let html = '';
                 notifs.reverse().forEach(n => {
                     const dateStr = n.timestamp ? new Date(n.timestamp).toLocaleString('ar-EG') : '';
-                    const k = n.type === 'attendance' ? (ATT_KINDS[n.kind] || { icon: 'fa-bell', color: '#007848' }) : { icon: 'fa-bell', color: '#007848' };
+                    const k = n.type === 'attendance' ? (ATT_KINDS[n.kind] || { icon: 'fa-bell', color: '#007848' })
+                        : (n.type === 'payroll' ? (PAYROLL_KINDS[n.kind] || { icon: 'fa-money-bill-wave', color: '#007848' }) : { icon: 'fa-bell', color: '#007848' });
                     const link = String(n.link || '').replace(/'/g, '');
                     html += `<div class="notif-item ${!n.read ? 'notif-unread' : ''}" data-id="${esc(n.id)}" onclick="openNotification('${esc(n.id)}', '${esc(link)}')">
                         <i class="fas ${k.icon}" style="color:${k.color}; margin-inline-end:6px;"></i><span>${esc(n.text)}</span><br><small class="text-muted">${dateStr}</small></div>`;
@@ -2676,6 +2677,35 @@
             if (!currentUserData || currentUserData.role !== 'admin') return;
             try { await db.ref('settings/companyLogo').remove(); companyLogo = null; toastr.info('اتشال الشعار'); loadSettingsUI(); } catch (e) { toastr.error(e.message); }
         }
+        // ===== إشعارات الرواتب: خصم/مكافأة/بدل توصل للموظف وللمحاسبين =====
+        const PAYROLL_KINDS = {
+            penalty: { icon: 'fa-circle-minus', color: '#b3402f' },
+            reward: { icon: 'fa-award', color: '#007848' },
+            allowance: { icon: 'fa-hand-holding-dollar', color: '#23707c' }
+        };
+        // مين بيتابع الرواتب: الأدمن، أو وظيفته محاسب/حسابات، أو قسمه حسابات/مالية، أو معلّم عليه صراحةً
+        function isPayrollWatcher(u) {
+            if (!u || u.suspended) return false;
+            if (u.payrollNotify === true) return true;
+            if (u.role === 'admin') return true;
+            const job = normName(u.jobTitle || '');
+            if (job.indexOf(normName('محاسب')) >= 0 || job.indexOf(normName('حسابات')) >= 0 || job.indexOf(normName('رواتب')) >= 0) return true;
+            const depts = (u.departments || []).map(normName);
+            return depts.some(d => d.indexOf(normName('حساب')) >= 0 || d.indexOf(normName('مالي')) >= 0);
+        }
+        function notifyPayroll(employeeId, kind, textEmp, textWatchers) {
+            const emp = (allUsers || []).find(u => u && u.id === employeeId) || {};
+            const empName = emp.name || '';
+            const meta = { type: 'payroll', kind: kind, link: 'hr', employeeId: employeeId, employeeName: empName };
+            try { sendNotification(employeeId, textEmp, meta); } catch (e) { console.warn('[mozna] إشعار الموظف فشل', e && e.message); }
+            let sent = 0;
+            (allUsers || []).forEach(u => {
+                if (!u || !u.id || u.id === employeeId) return;
+                if (!isPayrollWatcher(u)) return;
+                try { sendNotification(u.id, textWatchers, meta); sent++; } catch (e) {}
+            });
+            return sent;
+        }
         async function saveAdjustments(userId) {
             if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('التعديل للمدير العام بس');
             const mEl = document.getElementById('hrPayrollMonth');
@@ -2690,6 +2720,17 @@
                     toastr.info('اتشالت المكافأة والبدل لشهر ' + monthKey);
                 } else {
                     await db.ref('adjustments/' + userId + '/' + monthKey).set({ reward: reward, rewardReason: rewardReason, allowance: allowance, allowanceReason: allowanceReason, by: (currentUserData || {}).name || '', at: new Date().toISOString() });
+                    const empObjA = (allUsers || []).find(u => u && u.id === userId) || {};
+                    const empNameA = empObjA.name || 'الموظف';
+                    const parts = [];
+                    if (reward) parts.push('مكافأة ' + reward + ' جنيه' + (rewardReason ? ' (السبب: ' + rewardReason + ')' : ''));
+                    if (allowance) parts.push('بدل ' + allowance + ' جنيه' + (allowanceReason ? ' (السبب: ' + allowanceReason + ')' : ''));
+                    const adjDetail = parts.join(' + ');
+                    if (adjDetail) {
+                        notifyPayroll(userId, reward ? 'reward' : 'allowance',
+                            'تم تسجيل ' + adjDetail + ' لشهر ' + monthKey,
+                            'تم تسجيل ' + adjDetail + ' لـ ' + empNameA + ' لشهر ' + monthKey);
+                    }
                     toastr.success('اتحفظت المكافأة والبدل لشهر ' + monthKey);
                 }
                 calculateHRPayroll(userId);
@@ -2703,9 +2744,20 @@
             try {
                 if (days <= 0 && !reason) {
                     await db.ref('penalties/' + userId + '/' + monthKey).remove();
+                    const empObjR = (allUsers || []).find(u => u && u.id === userId) || {};
+                    notifyPayroll(userId, 'penalty',
+                        'اتشال الخصم المسجل عليك لشهر ' + monthKey,
+                        'اتشال الخصم المسجل على ' + (empObjR.name || 'موظف') + ' لشهر ' + monthKey);
                     toastr.info('اتشال الخصم لشهر ' + monthKey);
                 } else {
                     await db.ref('penalties/' + userId + '/' + monthKey).set({ days: days, reason: reason, by: (currentUserData || {}).name || '', at: new Date().toISOString() });
+                    const empObj = (allUsers || []).find(u => u && u.id === userId) || {};
+                    const empName = empObj.name || 'الموظف';
+                    const byName = (currentUserData || {}).name || '';
+                    const detail = (days > 0 ? days + ' يوم' : 'بدون أيام محددة') + (reason ? ' — السبب: ' + reason : '');
+                    notifyPayroll(userId, 'penalty',
+                        'تم تسجيل خصم عليك لشهر ' + monthKey + ': ' + detail + (byName ? ' (بواسطة ' + byName + ')' : ''),
+                        'خصم على ' + empName + ' لشهر ' + monthKey + ': ' + detail);
                     toastr.success('اتحفظ الخصم لشهر ' + monthKey);
                 }
                 calculateHRPayroll(userId);
