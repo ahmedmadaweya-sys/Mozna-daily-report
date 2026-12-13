@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <link rel="manifest" href="manifest.json">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -236,6 +239,10 @@
     </style>
 </head>
 <body>
+<div id="newVersionBar" style="display:none; position:fixed; top:0; right:0; left:0; z-index:2147483000; background:#0c5424; color:#fff; padding:10px 14px; text-align:center; font-family:'Tajawal','Segoe UI',Tahoma,sans-serif; box-shadow:0 4px 14px rgba(0,0,0,.25);">
+    <i class="fas fa-arrows-rotate"></i> فيه نسخة أحدث من التطبيق. اقفل النافذة وافتحها تاني، أو اضغط:
+    <button type="button" onclick="hardReloadApp()" style="margin-inline-start:10px; background:#ffc107; border:0; color:#212529; font-weight:700; border-radius:8px; padding:6px 14px;">تحديث الآن</button>
+</div>
 
     <div id="loginSection" class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
         <div class="card p-4 shadow" style="width: 400px;">
@@ -244,7 +251,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 1:45 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 2:05 م</div>
         </div>
     </div>
 
@@ -394,7 +401,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 1:45 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 2:05 م</div></div></div>
             </div>
         </div>
     </div>
@@ -529,6 +536,30 @@
             toastr.error('تعذر تحميل البيانات — جرّب تاني');
         }
 
+        // لو الخلفية الرمادية فضلت على الشاشة من غير نافذة، بنشيلها عشان الصفحة متتقفلش على الضغط
+        function clearStaleBackdrops() {
+            try {
+                var visible = Array.prototype.slice.call(document.querySelectorAll('.modal.show')).filter(function (m) {
+                    var cs = getComputedStyle(m);
+                    return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+                });
+                if (!visible.length) {
+                    document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                    document.body.classList.remove('modal-open');
+                    document.body.style.overflow = '';
+                    document.body.style.paddingRight = '';
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+        document.addEventListener('click', function (e) {
+            var t = e.target;
+            if (t && t.classList && t.classList.contains('modal-backdrop')) clearStaleBackdrops();
+        }, true);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') setTimeout(clearStaleBackdrops, 400);
+        });
         // فتح المودال بأمان: بنشيل أي خلفية قديمة الأول عشان الصفحة متتقفلش
         function showModalSafe(el) {
             if (!el) return;
@@ -548,6 +579,12 @@
                 el.style.zIndex = String(1055 + openNow * 20);
             }
             bootstrap.Modal.getOrCreateInstance(el).show();
+            setTimeout(function () {
+                try {
+                    var backs = document.querySelectorAll('.modal-backdrop');
+                    if (backs.length > 1) { for (var i = 0; i < backs.length - 1; i++) backs[i].remove(); }
+                } catch (e) {}
+            }, 30);
             if (openNow) {
                 setTimeout(function () {
                     var backs = document.querySelectorAll('.modal-backdrop');
@@ -559,7 +596,8 @@
         document.addEventListener('hidden.bs.modal', function () {
             setTimeout(function () {
                 try {
-                    if (document.querySelector('.modal.show')) {
+                    var reallyVisible = Array.prototype.slice.call(document.querySelectorAll('.modal.show')).some(function (m) { var cs = getComputedStyle(m); return cs.display !== 'none' && cs.visibility !== 'hidden'; });
+                    if (reallyVisible) {
                         document.body.classList.add('modal-open');
                         document.body.style.overflow = 'hidden';
                         if (!document.querySelector('.modal-backdrop')) {
@@ -967,6 +1005,44 @@
             }
         }
 
+        // ===== التحديث الذاتي: نقارن نسختنا بالنسخة الحية كل دقيقتين =====
+        const APP_BUILD = '2026-12-13 02:05';
+        function currentBuildText() {
+            try { const el = document.getElementById('loginBuildTag'); return el ? String(el.textContent || '').trim() : ''; } catch (e) { return ''; }
+        }
+        function hardReloadApp() {
+            try {
+                const u = new URL(window.location.href);
+                u.searchParams.set('v', String(Date.now()));
+                window.location.replace(u.toString());
+            } catch (e) { window.location.reload(); }
+        }
+        function showNewVersionBar() {
+            const bar = document.getElementById('newVersionBar');
+            if (bar) bar.style.display = '';
+        }
+        async function checkAppVersion() {
+            try {
+                const res = await fetch('./index.html?ts=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const txt = await res.text();
+                const m = txt.match(/id="loginBuildTag"[^>]*>([^<]+)</);
+                const live = m ? m[1].trim() : '';
+                const mine = currentBuildText();
+                if (live && mine && live !== mine) showNewVersionBar();
+            } catch (e) { /* الشبكة مش متاحة، نحاول بعدين */ }
+        }
+        function startVersionWatch() {
+            // لو فيه service worker قديم بيخزن نسخة، بنخليه يحدّث نفسه (بنحافظ على إشعارات البوش)
+            try {
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => { try { r.update(); } catch (e) {} })).catch(() => {});
+                }
+            } catch (e) {}
+            setTimeout(checkAppVersion, 4000);
+            setInterval(checkAppVersion, 120000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppVersion(); });
+        }
         function loginError(err) {
             const c = (err && err.code) || '';
             if (c === 'auth/invalid-email') return 'البريد الإلكتروني مش صحيح';
@@ -1034,7 +1110,7 @@
             permissionsTree = normalizePermissions(permSnap ? permSnap.val() : {});
             userPermissions = (permissionsTree.levels && permissionsTree.levels.employee) || {};
             applyBrandLogo(brandLogo);
-            applyPermissions(); loadAttendanceStatus(); loadDailyTasks(); loadNotifications(); loadAnnouncements(); loadLeaveBalanceUI();
+            applyPermissions(); loadAttendanceStatus(); loadDailyTasks(); loadNotifications(); loadAnnouncements(); loadLeaveBalanceUI(); startVersionWatch();
             loadPermissions(); loadRules();
             loadData(); loadLabSettings(); loadProductsSettings(); loadRawMaterials(); loadCalendar(); loadLabReports(); loadLabLogo();
         });
@@ -4217,7 +4293,7 @@
             db.ref('customers').on('value', snap => { allCustomers = []; snap.forEach(child => { const c = child.val(); c.id = child.key; allCustomers.push(c); }); renderCustomers(); loadAdminStats(); });
             db.ref('inventory').on('value', snap => { allInventory = []; snap.forEach(child => { const i = child.val(); i.id = child.key; allInventory.push(i); }); renderInventory(); loadAdminStats(); });
             db.ref('production').on('value', snap => { allProduction = []; snap.forEach(child => { const p = child.val(); p.id = child.key; allProduction.push(p); }); renderProduction(); loadAdminStats(); });
-            db.ref('visits').on('value', snap => { allVisits = []; snap.forEach(child => { const v = child.val(); v.id = child.key; allVisits.push(v); }); renderVisits(); loadAdminStats(); });
+            db.ref('visits').on('value', snap => { allVisits = []; snap.forEach(child => { const v = child.val(); v.id = child.key; allVisits.push(v); }); renderVisits(); loadAdminStats(); backfillInvoiceNumbers(); });
         }
 
         function loadAdminStats() {
@@ -4359,6 +4435,25 @@
             showModalSafe(document.getElementById('detailsModal'));
         }
         
+        // الفواتير القديمة اللي اتسجلت قبل الترقيم التلقائي: بنديها أرقام مرة واحدة (أدمن بس)
+        let invoiceNoBackfillRunning = false;
+        async function backfillInvoiceNumbers() {
+            if (invoiceNoBackfillRunning) return;
+            if (!currentUserData || currentUserData.role !== 'admin') return;
+            const missing = (allVisits || []).filter(v => v && !v.invoiceNo).sort((a, b) => String(a.timestampISO || '').localeCompare(String(b.timestampISO || '')));
+            if (!missing.length || missing.length > 500) return;
+            invoiceNoBackfillRunning = true;
+            let done = 0;
+            for (const v of missing) {
+                try {
+                    const no = await nextInvoiceNo();
+                    await db.ref('visits/' + v.id + '/invoiceNo').set(no);
+                    done++;
+                } catch (e) { console.warn('[mozna] ترقيم فاتورة قديمة فشل', e && (e.code || e.message)); break; }
+            }
+            invoiceNoBackfillRunning = false;
+            if (done) toastr.info('تم ترقيم ' + done + ' فاتورة قديمة كانت من غير رقم');
+        }
         function renderVisits() {
             let html = '';
             const seesAllVisits = currentUserData.role === 'admin' || currentUserData.role === 'manager' || can('approve', 'visits');
