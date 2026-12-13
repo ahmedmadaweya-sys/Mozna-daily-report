@@ -303,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 5:25 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 8:26 ص</div>
         </div>
     </div>
 
@@ -467,7 +467,7 @@
                             <span id="emailCfgStatus" class="small text-muted"></span>
                         </div>
                     </div>
-                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 5:25 م</div></div></div>
+                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 8:26 ص</div></div></div>
             </div>
         </div>
     </div>
@@ -5838,6 +5838,33 @@
                 renderKpiForm();
             } catch (err) { toastr.error('مشكلة في الحفظ'); }
         }
+        function addDeptFromEmployeeFile() {
+            const nmRaw = prompt('اسم القسم الجديد (مثال: المشتريات):');
+            if (!nmRaw || !nmRaw.trim()) return;
+            const nm = nmRaw.trim();
+            if (departmentNames().some(x => normName(x) === normName(nm))) { toastr.info('القسم ده موجود بالفعل في القايمة'); }
+            db.ref('departments').push({ name: nm, managerId: '', managerName: '', desc: '' }).then(() => {
+                const sel = document.getElementById('newDepartments');
+                if (sel) {
+                    if (!Array.from(sel.options).some(o => normName(o.value) === normName(nm))) { const op = document.createElement('option'); op.value = nm; op.textContent = nm; sel.appendChild(op); }
+                    Array.from(sel.options).forEach(o => { if (normName(o.value) === normName(nm)) o.selected = true; });
+                }
+                toastr.success('اتضاف قسم ' + nm);
+            }).catch(err => toastr.error('مشكلة في الإضافة: ' + ((err && err.message) || '')));
+        }
+        function addKpiRoleFromEmployeeFile() {
+            const lbRaw = prompt('اسم منصب KPI الجديد (مثال: مشرف مخزن):');
+            if (!lbRaw || !lbRaw.trim()) return;
+            const name = lbRaw.trim();
+            const key = 'role' + Date.now();
+            db.ref('settings/companyRules/kpiRoles/' + key).set({ label: name, metrics: [] }).then(() => {
+                if (!appRules.kpiRoles) appRules.kpiRoles = {};
+                appRules.kpiRoles[key] = { label: name, metrics: [] };
+                const sel = document.getElementById('newKpiRole');
+                if (sel) { const op = document.createElement('option'); op.value = key; op.textContent = name; sel.appendChild(op); sel.value = key; }
+                toastr.success('اتضاف منصب ' + name + ' — حدد مؤشراته من شاشة KPI');
+            }).catch(err => toastr.error('مشكلة في الإضافة: ' + ((err && err.message) || '')));
+        }
         function addKpiRolePrompt() {
             if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('للأدمن بس');
             const label = prompt('اسم منصب KPI الجديد (مثال: مشرف مخزن):');
@@ -6595,6 +6622,10 @@
                 const missingAlert = missList.length
                     ? `<div class="alert alert-warning small mb-2"><b>${isAdminEditor ? 'بيانات ناقصة:' : 'بياناتك ناقصة:'}</b> ${esc(missList.join(' — '))}. كمّلها هنا واضغط حفظ.</div>`
                     : '<div class="alert alert-success small mb-2">كل بياناتك مكتملة.</div>';
+                const myDeptNames = (data.departments || []).map(d => normName(d));
+                const deptOptionsHtml = departmentNames().map(nm => `<option value="${esc(nm)}" ${myDeptNames.indexOf(normName(nm)) > -1 ? 'selected' : ''}>${esc(nm)}</option>`).join('');
+                const kpiRoleList = appRules.kpiRoles || DEFAULT_RULES.kpiRoles || {};
+                const kpiRoleOptionsHtml = '<option value="">— بدون —</option>' + Object.keys(kpiRoleList).map(k => `<option value="${esc(k)}" ${data.kpiRole === k ? 'selected' : ''}>${esc(kpiRoleList[k].label)}</option>`).join('');
                 const payModelOpts = [['kpi', '60% متغير (KPI) + 40% ثابت (انضباط)'], ['fixed', 'راتب ثابت فقط'], ['fixed_commission', 'راتب ثابت + عمولة'], ['fixed_pending', 'راتب ثابت — طريقة حساب المبيعات لسه مش محددة']]
                     .map(o => '<option value="' + o[0] + '" ' + ((data.payModel || 'kpi') === o[0] ? 'selected' : '') + '>' + esc(o[1]) + '</option>').join('');
                 body.innerHTML = `
@@ -6615,8 +6646,8 @@
                     <div class="row g-2 mb-3">
                         <div class="col-md-6"><label class="form-label small fw-bold">المسمى الوظيفي</label><input type="text" id="newJobTitle" class="form-control" value="${esc(data.jobTitle || '')}" placeholder="مثال: مندوب مبيعات"></div>
                         <div class="col-md-6"><label class="form-label small fw-bold">تاريخ التعيين</label><input type="date" id="newHireDate" class="form-control" value="${esc(data.hireDate || '')}"></div>
-                        <div class="col-md-6"><label class="form-label small fw-bold">الأقسام</label><input type="text" class="form-control" value="${esc((data.departments || []).join('، '))}" readonly style="background:#e9ecef"><div class="small text-muted">بتتعدل من الإدارة.</div></div>
-                        <div class="col-md-6"><label class="form-label small fw-bold">منصب KPI</label><input type="text" class="form-control" value="${esc((appRules.kpiRoles[data.kpiRole] || {}).label || 'غير محدد')}" readonly style="background:#e9ecef"><div class="small text-muted">بيتحدد من الإدارة.</div></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">الأقسام</label><select id="newDepartments" class="form-control" multiple size="5">${deptOptionsHtml}</select><div class="d-flex justify-content-between align-items-center mt-1 gap-2"><div class="small text-muted">اختار قسم أو أكثر.</div><button type="button" class="btn btn-sm btn-outline-primary" onclick="addDeptFromEmployeeFile()"><i class="fas fa-plus"></i> قسم جديد</button></div></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">منصب KPI</label><select id="newKpiRole" class="form-control">${kpiRoleOptionsHtml}</select><div class="d-flex justify-content-between align-items-center mt-1 gap-2"><div class="small text-muted">من قايمة مناصب KPI المسجلة.</div><button type="button" class="btn btn-sm btn-outline-primary" onclick="addKpiRoleFromEmployeeFile()"><i class="fas fa-plus"></i> منصب جديد</button></div></div>
                     </div>
                     <h6 class="text-primary bg-light p-2 rounded">بيانات الأجر</h6>
                     <div class="row g-2 mb-3">
@@ -6665,6 +6696,10 @@
                 const bEl = document.getElementById('newBirthDate');
                 upd = { name: document.getElementById('newName').value, phone: document.getElementById('newPhone').value, hireDate: document.getElementById('newHireDate').value, jobTitle: document.getElementById('newJobTitle').value };
                 if (bEl) upd.birthDate = String(bEl.value || '');
+                const depSelEl = document.getElementById('newDepartments');
+                if (depSelEl) upd.departments = Array.from(depSelEl.selectedOptions || []).map(o => o.value).filter(Boolean);
+                const kpiSelEl = document.getElementById('newKpiRole');
+                if (kpiSelEl) upd.kpiRole = kpiSelEl.value || '';
                 // الراتب يُحدَّث فقط من الأدمن
                 if (currentUserData.role === 'admin') {
                     const salEl = document.getElementById('newSalary');
