@@ -303,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 8:29 ص</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 8:36 ص</div>
         </div>
     </div>
 
@@ -467,7 +467,7 @@
                             <span id="emailCfgStatus" class="small text-muted"></span>
                         </div>
                     </div>
-                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 8:29 ص</div></div></div>
+                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 8:36 ص</div></div></div>
             </div>
         </div>
     </div>
@@ -2766,9 +2766,9 @@
             return out;
         }
         async function emailPayrollEvent(employeeId, kindLabel, monthKey, detailLines, actorName) {
-            if (!emailConfigured()) return;
             const targets = payrollEmailTargets(employeeId);
-            if (!targets.length) return;
+            const out = { targets: targets.map(t => ({ name: t.name, email: t.email, role: t.role })), sent: 0, failed: 0, configured: emailConfigured() };
+            if (!emailConfigured() || !targets.length) return out;
             const subject = kindLabel + ' — ' + monthKey;
             for (const t of targets) {
                 const lines = [];
@@ -2779,8 +2779,20 @@
                 if (actorName) lines.push('• بواسطة: ' + actorName);
                 lines.push('');
                 lines.push('ده إيميل تلقائي من نظام مزنة — لو فيه اعتراض كلّم الإدارة.');
-                sendSystemEmail(t.email, subject, lines.join('\n'));
+                try {
+                    const r = await sendSystemEmail(t.email, subject, lines.join('\n'));
+                    if (r && r.ok) out.sent++; else out.failed++;
+                } catch (e) { out.failed++; }
             }
+            return out;
+        }
+        // مسار واحد لأي حركة على المرتب: إشعار داخلي (للموظف + المحاسبين) + إيميل بنفس التفاصيل
+        async function payrollMovement(employeeId, kind, kindLabel, monthKey, detailLines, empText, watchersText, actorName) {
+            let watchersNotified = 0;
+            try { watchersNotified = notifyPayroll(employeeId, kind, empText, watchersText); } catch (e) { console.warn('[mozna] إشعار الراتب فشل', e && e.message); }
+            let email = { targets: [], sent: 0, failed: 0, configured: false };
+            try { email = await emailPayrollEvent(employeeId, kindLabel, monthKey, detailLines, actorName); } catch (e) { console.warn('[mozna] إيميل الراتب فشل', e && e.message); }
+            return { watchersNotified: watchersNotified, email: email };
         }
         // ===== إشعارات الرواتب: خصم/مكافأة/بدل توصل للموظف وللمحاسبين =====
         const PAYROLL_KINDS = {
@@ -2821,7 +2833,16 @@
             const allowanceReason = String(((document.getElementById('allowanceReason') || {}).value) || '').trim();
             try {
                 if (!reward && !allowance && !rewardReason && !allowanceReason) {
+                    const hadAdj = (await db.ref('adjustments/' + userId + '/' + monthKey).once('value')).val();
                     await db.ref('adjustments/' + userId + '/' + monthKey).remove();
+                    if (hadAdj) {
+                        const empObjDel = (allUsers || []).find(u => u && u.id === userId) || {};
+                        await payrollMovement(userId, 'reward', 'إلغاء مكافأة/بدل لـ ' + (empObjDel.name || 'الموظف'), monthKey,
+                            ['اتشالت المكافأة والبدل المسجلين على الشهر'],
+                            'اتشالت المكافأة والبدل المسجلين عليك لشهر ' + monthKey,
+                            'اتشالت المكافأة والبدل المسجلين على ' + (empObjDel.name || 'موظف') + ' لشهر ' + monthKey,
+                            (currentUserData || {}).name || '');
+                    }
                     toastr.info('اتشالت المكافأة والبدل لشهر ' + monthKey);
                 } else {
                     await db.ref('adjustments/' + userId + '/' + monthKey).set({ reward: reward, rewardReason: rewardReason, allowance: allowance, allowanceReason: allowanceReason, by: (currentUserData || {}).name || '', at: new Date().toISOString() });
@@ -2832,13 +2853,13 @@
                     if (allowance) parts.push('بدل ' + allowance + ' جنيه' + (allowanceReason ? ' (السبب: ' + allowanceReason + ')' : ''));
                     const adjDetail = parts.join(' + ');
                     if (adjDetail) {
-                        notifyPayroll(userId, reward ? 'reward' : 'allowance',
-                            'تم تسجيل ' + adjDetail + ' لشهر ' + monthKey,
-                            'تم تسجيل ' + adjDetail + ' لـ ' + empNameA + ' لشهر ' + monthKey);
                         const adjLines = [];
                         if (reward) adjLines.push('مكافأة: ' + reward + ' جنيه' + (rewardReason ? ' (السبب: ' + rewardReason + ')' : ''));
                         if (allowance) adjLines.push('بدل: ' + allowance + ' جنيه' + (allowanceReason ? ' (السبب: ' + allowanceReason + ')' : ''));
-                        emailPayrollEvent(userId, 'مكافأة/بدل لـ ' + empNameA, monthKey, adjLines, (currentUserData || {}).name || '');
+                        await payrollMovement(userId, reward ? 'reward' : 'allowance', 'مكافأة/بدل لـ ' + empNameA, monthKey, adjLines,
+                            'تم تسجيل ' + adjDetail + ' لشهر ' + monthKey,
+                            'تم تسجيل ' + adjDetail + ' لـ ' + empNameA + ' لشهر ' + monthKey,
+                            (currentUserData || {}).name || '');
                     }
                     toastr.success('اتحفظت المكافأة والبدل لشهر ' + monthKey);
                 }
@@ -2854,9 +2875,11 @@
                 if (days <= 0 && !reason) {
                     await db.ref('penalties/' + userId + '/' + monthKey).remove();
                     const empObjR = (allUsers || []).find(u => u && u.id === userId) || {};
-                    notifyPayroll(userId, 'penalty',
+                    await payrollMovement(userId, 'penalty', 'إلغاء خصم على ' + (empObjR.name || 'موظف'), monthKey,
+                        ['اتشال الخصم المسجل على الشهر'],
                         'اتشال الخصم المسجل عليك لشهر ' + monthKey,
-                        'اتشال الخصم المسجل على ' + (empObjR.name || 'موظف') + ' لشهر ' + monthKey);
+                        'اتشال الخصم المسجل على ' + (empObjR.name || 'موظف') + ' لشهر ' + monthKey,
+                        (currentUserData || {}).name || '');
                     toastr.info('اتشال الخصم لشهر ' + monthKey);
                 } else {
                     await db.ref('penalties/' + userId + '/' + monthKey).set({ days: days, reason: reason, by: (currentUserData || {}).name || '', at: new Date().toISOString() });
@@ -2864,13 +2887,13 @@
                     const empName = empObj.name || 'الموظف';
                     const byName = (currentUserData || {}).name || '';
                     const detail = (days > 0 ? days + ' يوم' : 'بدون أيام محددة') + (reason ? ' — السبب: ' + reason : '');
-                    notifyPayroll(userId, 'penalty',
-                        'تم تسجيل خصم عليك لشهر ' + monthKey + ': ' + detail + (byName ? ' (بواسطة ' + byName + ')' : ''),
-                        'خصم على ' + empName + ' لشهر ' + monthKey + ': ' + detail);
-                    emailPayrollEvent(userId, 'خصم على ' + empName, monthKey, [
+                    await payrollMovement(userId, 'penalty', 'خصم على ' + empName, monthKey, [
                         'عدد الأيام: ' + (days > 0 ? days + ' يوم' : 'غير محدد'),
                         'السبب: ' + (reason || 'غير مذكور')
-                    ], byName);
+                    ],
+                        'تم تسجيل خصم عليك لشهر ' + monthKey + ': ' + detail + (byName ? ' (بواسطة ' + byName + ')' : ''),
+                        'خصم على ' + empName + ' لشهر ' + monthKey + ': ' + detail,
+                        byName);
                     toastr.success('اتحفظ الخصم لشهر ' + monthKey);
                 }
                 calculateHRPayroll(userId);
@@ -6697,8 +6720,12 @@
             showModalSafe(document.getElementById('addModal'));
         }
 
+        function payModelLabel(v) {
+            return ({ kpi: '60% متغير (KPI) + 40% ثابت', fixed: 'راتب ثابت فقط', fixed_commission: 'راتب ثابت + عمولة', fixed_pending: 'راتب ثابت — طريقة المبيعات مش محددة' })[v] || v || 'غير محدد';
+        }
         async function confirmEdit() {
             const t = currentEdit.type; const id = currentEdit.id; let upd = {};
+            let __payrollChange = null;
             if (t === 'users') { 
                 if (currentUserData.role !== 'admin' && id !== currentUserData.id) { toastr.warning('تقدر تعدّل بياناتك انت بس'); return; }
                 const bEl = document.getElementById('newBirthDate');
@@ -6718,6 +6745,18 @@
                     if (pmEl) upd.payModel = pmEl.value;
                     const fsEl = document.getElementById('newFixedSalary');
                     if (fsEl) upd.fixedSalary = num(fsEl.value);
+                    const oldU = (allUsers || []).find(u => u && u.id === id) || {};
+                    const oldSal = num(getSalary(oldU));
+                    const newSal = (upd.__salary === undefined ? oldSal : num(upd.__salary));
+                    const oldPm = oldU.payModel || 'kpi';
+                    const newPm = upd.payModel || oldPm;
+                    const oldFs = num(oldU.fixedSalary || 0);
+                    const newFs = (upd.fixedSalary === undefined ? oldFs : num(upd.fixedSalary));
+                    const chg = [];
+                    if (oldSal !== newSal) chg.push('الراتب الأساسي: من ' + oldSal + ' إلى ' + newSal + ' جنيه');
+                    if (oldPm !== newPm) chg.push('نموذج الأجر: من ' + payModelLabel(oldPm) + ' إلى ' + payModelLabel(newPm));
+                    if (oldFs !== newFs) chg.push('الراتب الثابت: من ' + oldFs + ' إلى ' + newFs + ' جنيه');
+                    if (chg.length) __payrollChange = chg;
                 }
                 const fileInput = document.getElementById('profilePhoto');
                 if (fileInput && fileInput.files[0]) { toastr.info('جاري رفع الصورة...'); upd.photoURL = await uploadFile(fileInput.files[0]); }
@@ -6743,7 +6782,18 @@
             const __salary = upd.__salary; delete upd.__salary;
             const __ops = [db.ref(t + '/' + id).update(upd)];
             if (__salary !== undefined && t === 'users') __ops.push(db.ref('salaries/' + id).set(num(__salary)));
-            Promise.all(__ops).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم حفظ التعديلات'); })
+            Promise.all(__ops).then(async () => {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide();
+                toastr.success('تم حفظ التعديلات');
+                if (__payrollChange && t === 'users') {
+                    const uNow = (allUsers || []).find(u => u && u.id === id) || {};
+                    const mk = new Date().toLocaleDateString('en-CA').slice(0, 7);
+                    await payrollMovement(id, 'salary', 'تعديل راتب ' + (uNow.name || 'موظف'), mk, __payrollChange,
+                        'اتعدل راتبك: ' + __payrollChange.join(' — '),
+                        'اتعدل راتب ' + (uNow.name || 'موظف') + ': ' + __payrollChange.join(' — '),
+                        (currentUserData || {}).name || '');
+                }
+            })
                 .catch(err => { console.error('[mozna] فشل حفظ التعديل', t, id, err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); });
         }
 
