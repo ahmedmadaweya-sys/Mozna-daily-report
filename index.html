@@ -22,6 +22,23 @@
         :root { color-scheme: light; }
         html, body { color-scheme: light; }
         body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        /* هيدر أي نافذة: أبيض بنص أخضر غامق وخط ذهبي رفيع وظل خفيف — بدل الأشرطة الغامقة */
+        .modal-header, .modal-header.bg-dark, .modal-header.bg-primary, .modal-header.bg-success, .modal-header.bg-warning, .modal-header.bg-info, .modal-header.bg-secondary {
+            background: #fff !important;
+            color: var(--moz-green-dark) !important;
+            border-bottom: 2px solid var(--moz-gold) !important;
+            box-shadow: 0 3px 10px rgba(12,84,36,.07);
+            padding: 12px 16px;
+        }
+        .modal-header .modal-title { color: var(--moz-green-dark) !important; font-weight: 800; font-size: 1.02rem; }
+        .modal-header .modal-title i { color: var(--moz-green); }
+        .modal-header .btn-close { opacity: .55; }
+        .modal-header .btn-close:hover { opacity: .9; }
+        /* نافذة الحذف تفضل حمرا في النص بس، والخلفية بيضاء زي الباقي */
+        .modal-header.bg-danger { background: #fff !important; border-bottom-color: #b3402f !important; }
+        .modal-header.bg-danger .modal-title { color: #b3402f !important; }
+        /* شريط عنوان النافذة اللي بيطلع في ملف الموظف */
+        .modal-header.bg-dark.text-white .modal-title { color: var(--moz-green-dark) !important; }
         /* التولتيب والبوب-أوفر والقوايم: أبيض بحدود وظل خفيف ونص غامق */
         .tooltip-inner { background: #fff !important; color: var(--moz-ink) !important; border: 1px solid var(--moz-line); box-shadow: 0 8px 22px rgba(12,84,36,.14); font-size: .78rem; padding: 6px 10px; border-radius: 8px; }
         .bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before, .bs-tooltip-top .tooltip-arrow::before { border-top-color: #fff !important; }
@@ -286,7 +303,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:20 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:35 م</div>
         </div>
     </div>
 
@@ -436,7 +453,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:20 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:35 م</div></div></div>
             </div>
         </div>
     </div>
