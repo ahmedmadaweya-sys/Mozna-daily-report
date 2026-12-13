@@ -228,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 08:45</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 09:10</div>
         </div>
     </div>
 
@@ -343,7 +343,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 08:45</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 09:10</div></div></div>
             </div>
         </div>
     </div>
@@ -2546,6 +2546,23 @@
             try { const s = await db.ref(`kpiEval/${userId}/${monthYearStr}`).once('value'); return s.val() || null; }
             catch (e) { return null; }
         }
+        // أوزان ومؤشرات الموظف: لو عنده تخصيص في ملفه نستخدمه، وإلا افتراضي منصبه
+        function effKpiConfig(user) {
+            const baseDisc = (appRules.discipline && appRules.discipline.items && appRules.discipline.items.length) ? appRules.discipline.items : DEFAULT_RULES.discipline.items;
+            const cfg = (user && user.kpiConfig) || null;
+            let disc = baseDisc.map(it => Object.assign({}, it));
+            if (cfg && cfg.disc && typeof cfg.disc === 'object') {
+                disc = disc.map(it => (cfg.disc[it.key] !== undefined && cfg.disc[it.key] !== null) ? Object.assign({}, it, { weight: num(cfg.disc[it.key]) }) : it);
+            }
+            const roleDef = (user && user.kpiRole && appRules.kpiRoles && appRules.kpiRoles[user.kpiRole]) ? appRules.kpiRoles[user.kpiRole] : null;
+            let metrics = (roleDef && Array.isArray(roleDef.metrics)) ? roleDef.metrics.map(m => ({ name: m.name, weight: num(m.weight) })) : [];
+            let metricsCustom = false;
+            if (cfg && Array.isArray(cfg.metrics) && cfg.metrics.length) {
+                metrics = cfg.metrics.map(m => ({ name: m.name, weight: num(m.weight) }));
+                metricsCustom = true;
+            }
+            return { disc: disc, metrics: metrics, metricsCustom: metricsCustom, roleLabel: roleDef ? roleDef.label : '', roleKey: user ? (user.kpiRole || '') : '' };
+        }
         async function getPayrollData(userId, m, y) {
             const user = allUsers.find(u => u.id === userId);
             const baseSalary = getSalary(user);
@@ -2653,7 +2670,8 @@
                 invoiceBase = round2(invoiceBase + num(v.net !== undefined ? v.net : v.total));
                 invoiceCount++;
             });
-            const discItems = (appRules.discipline && appRules.discipline.items && appRules.discipline.items.length) ? appRules.discipline.items : DEFAULT_RULES.discipline.items;
+            const effCfg = effKpiConfig(user);
+            const discItems = effCfg.disc;
             let discWeighted = 0, discWeightSum = 0, discAssumed = false;
             const discScores = {};
             discItems.forEach(it => {
@@ -2676,9 +2694,9 @@
             const roleDef = (appRules.kpiRoles && appRules.kpiRoles[roleKey]) ? appRules.kpiRoles[roleKey] : null;
             const tasksRatio = Math.round(Math.min(1, ratio) * 100);
             let kpiScore = tasksRatio, kpiSource = 'tasks', kpiMissing = 0;
-            if (roleDef && Array.isArray(roleDef.metrics) && roleDef.metrics.length) {
+            if (effCfg.metrics.length) {
                 let sum = 0, wsum = 0;
-                roleDef.metrics.forEach((mt, i) => {
+                effCfg.metrics.forEach((mt, i) => {
                     const st = evalRec && evalRec.kpi ? evalRec.kpi[i] : undefined;
                     if (st === undefined || st === null || st === '') { kpiMissing++; return; }
                     sum += num(mt.weight) * Math.max(0, Math.min(100, num(st)));
@@ -4556,6 +4574,7 @@
               <div class="row g-2 mb-2">
                 <div class="col-md-4"><select id="setKpiRole" class="form-select" onchange="switchKpiRole(this.value)">${Object.keys(appRules.kpiRoles || {}).map(k => `<option value="${esc(k)}" ${k === currentKpiRoleEdit ? 'selected' : ''}>${esc(appRules.kpiRoles[k].label)}</option>`).join('')}</select></div>
                 <div class="col-md-8"><input type="text" id="setKpiRoleLabel" class="form-control" value="${esc((appRules.kpiRoles[currentKpiRoleEdit] || {}).label || '')}" placeholder="اسم المنصب"></div>
+                <div class="col-12"><button type="button" class="btn btn-sm btn-outline-primary" onclick="addKpiRolePrompt()"><i class="fas fa-plus"></i> منصب KPI جديد</button> <button type="button" class="btn btn-sm btn-outline-success" onclick="openAddModal('department')"><i class="fas fa-plus"></i> قسم جديد</button></div>
               </div>
               <textarea id="setKpiMetrics" class="form-control mb-1" rows="7" style="direction:rtl" placeholder="اسم المؤشر | الوزن">${esc(kpiRoleText(currentKpiRoleEdit))}</textarea>
               <div class="small text-muted mb-3">كل سطر: اسم المؤشر | الوزن. مجموع الأوزان المفروض 100%.</div>
@@ -4698,6 +4717,95 @@
                 toastr.success('تم حفظ الإعدادات');
             } catch (err) { console.error('[mozna] فشل حفظ الإعدادات', err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); }
         }
+        function renderKpiWeightsPanel(userId) {
+            const box = document.getElementById('kpiWeightsArea');
+            if (!box) return;
+            if (!currentUserData || currentUserData.role !== 'admin') { box.innerHTML = ''; return; }
+            const user = (allUsers || []).find(u => u.id === userId);
+            if (!user) { box.innerHTML = ''; return; }
+            const eff = effKpiConfig(user);
+            const hasCustom = !!(user.kpiConfig && (user.kpiConfig.disc || (user.kpiConfig.metrics && user.kpiConfig.metrics.length)));
+            const discRows = eff.disc.map(it => `<tr><td>${esc(it.label)}${it.auto ? ' <span class="badge bg-secondary">تلقائي</span>' : ''}</td><td style="width:120px"><input type="number" min="0" max="100" class="form-control form-control-sm kpiw-disc" data-key="${esc(it.key)}" value="${esc(it.weight)}" oninput="updateKpiWeightSums()"></td></tr>`).join('');
+            const metricsText = eff.metrics.map(m => m.name + ' | ' + m.weight).join('\n');
+            box.innerHTML = `<div class="card border-secondary"><div class="card-header bg-light py-2 d-flex justify-content-between align-items-center"><span class="fw-bold">أوزان ومؤشرات ${esc(user.name)}</span><span>${hasCustom ? '<span class="badge bg-success">مخصصة للموظف</span>' : '<span class="badge bg-secondary">افتراضي المنصب</span>'}</span></div><div class="card-body p-2">
+                <div class="small mb-2">المنصب: <b>${esc(eff.roleLabel || 'مش متحدد')}</b> — الأرقام دي للموظف ده لوحده.</div>
+                <div class="row">
+                    <div class="col-lg-6 mb-2"><h6 class="small fw-bold">عناصر الانضباط (الجزء الثابت ${esc(appRules.salary.fixedPct)}%)</h6>
+                        <table class="table table-sm mb-1"><thead><tr><th>العنصر</th><th>الوزن %</th></tr></thead><tbody>${discRows}</tbody></table>
+                        <div class="small" id="kpiwDiscSum"></div>
+                    </div>
+                    <div class="col-lg-6 mb-2"><h6 class="small fw-bold">مؤشرات الأداء (الجزء المتغير ${esc(appRules.salary.variablePct)}%)</h6>
+                        <textarea id="kpiwMetrics" class="form-control form-control-sm" rows="7" style="direction:rtl" placeholder="اسم المؤشر | الوزن" oninput="updateKpiWeightSums()">${esc(metricsText)}</textarea>
+                        <div class="small" id="kpiwMetricSum"></div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-2 flex-wrap">
+                    <button class="btn btn-sm btn-success" onclick="saveKpiWeights()"><i class="fas fa-save"></i> حفظ أوزان الموظف</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="resetKpiWeights()"><i class="fas fa-rotate-left"></i> رجوع لافتراضي المنصب</button>
+                </div>
+                <div class="small text-muted mt-1">مجموع أوزان الانضباط لازم 100%، ومجموع أوزان المؤشرات لازم 100% قبل الحفظ.</div>
+            </div></div>`;
+            updateKpiWeightSums();
+        }
+        function kpiWeightMetricsDraft() {
+            const ta = document.getElementById('kpiwMetrics');
+            return ta ? parseKpiRoleText(ta.value) : [];
+        }
+        function updateKpiWeightSums() {
+            let dsum = 0;
+            document.querySelectorAll('.kpiw-disc').forEach(i => { dsum += num(i.value); });
+            const dEl = document.getElementById('kpiwDiscSum');
+            if (dEl) dEl.innerHTML = 'مجموع أوزان الانضباط: <b class="' + (Math.round(dsum) === 100 ? 'text-success' : 'text-danger') + '">' + Math.round(dsum) + '%</b>';
+            let msum = 0;
+            kpiWeightMetricsDraft().forEach(m => { msum += num(m.weight); });
+            const mEl = document.getElementById('kpiwMetricSum');
+            if (mEl) mEl.innerHTML = 'مجموع أوزان المؤشرات: <b class="' + (Math.round(msum) === 100 ? 'text-success' : 'text-danger') + '">' + Math.round(msum) + '%</b>';
+        }
+        async function saveKpiWeights() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('التعديل للأدمن بس');
+            const user = (allUsers || []).find(u => u.id === kpiEvalUser);
+            if (!user) return toastr.warning('اختار الموظف الأول');
+            const disc = {};
+            let dsum = 0;
+            document.querySelectorAll('.kpiw-disc').forEach(inp => { const v = num(inp.value); disc[inp.dataset.key] = v; dsum += v; });
+            const metrics = kpiWeightMetricsDraft();
+            let msum = 0;
+            metrics.forEach(m => { msum += num(m.weight); });
+            if (Math.round(dsum) !== 100) return toastr.warning('مجموع أوزان الانضباط لازم 100% — دلوقتي ' + Math.round(dsum) + '%');
+            if (metrics.length && Math.round(msum) !== 100) return toastr.warning('مجموع أوزان المؤشرات لازم 100% — دلوقتي ' + Math.round(msum) + '%');
+            try {
+                await db.ref('users/' + user.id + '/kpiConfig').set({ disc: disc, metrics: metrics, at: new Date().toISOString(), by: (currentUserData || {}).name || '' });
+                toastr.success('اتحفظت أوزان ' + user.name);
+                renderKpiForm();
+            } catch (err) {
+                console.error('[mozna] فشل حفظ أوزان الموظف', err && (err.code || err.message));
+                toastr.error('مشكلة في الحفظ');
+            }
+        }
+        async function resetKpiWeights() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('التعديل للأدمن بس');
+            const user = (allUsers || []).find(u => u.id === kpiEvalUser);
+            if (!user) return;
+            if (!confirm('ترجّع أوزان ' + user.name + ' لافتراضي منصبه؟')) return;
+            try {
+                await db.ref('users/' + user.id + '/kpiConfig').remove();
+                toastr.success('رجع لافتراضي المنصب');
+                renderKpiForm();
+            } catch (err) { toastr.error('مشكلة في الحفظ'); }
+        }
+        function addKpiRolePrompt() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('للأدمن بس');
+            const label = prompt('اسم منصب KPI الجديد (مثال: مشرف مخزن):');
+            if (!label || !label.trim()) return;
+            const key = 'role' + Date.now();
+            const name = label.trim();
+            db.ref('settings/companyRules/kpiRoles/' + key).set({ label: name, metrics: [] }).then(() => {
+                if (!appRules.kpiRoles) appRules.kpiRoles = {};
+                appRules.kpiRoles[key] = { label: name, metrics: [] };
+                toastr.success('اتضاف منصب ' + name + ' — حدد مؤشراته وأوزانها من نفس الشاشة');
+                loadSettingsUI();
+            }).catch(err => toastr.error('مشكلة في الإضافة: ' + ((err && err.message) || '')));
+        }
         async function renderKpiFinalReadOnly(containerId, userId, month) {
             const box = document.getElementById(containerId);
             if (!box) return;
@@ -4758,7 +4866,7 @@
                     <div class="col-md-5"><label class="form-label small">الموظف</label><select id="kpiUser" class="form-select">${opts || '<option value="">لا يوجد موظفين</option>'}</select></div>
                     <div class="col-md-3"><label class="form-label small">الشهر</label><input type="month" id="kpiMonth" class="form-control" value="${esc(kpiEvalMonth)}"></div>
                     <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary w-100" onclick="renderKpiForm()">تحميل / تحديث</button></div>
-                </div><div id="kpiFormArea"><p class="text-muted small">اختار الموظف والشهر واضغط تحميل.</p></div>`;
+                </div><div id="kpiWeightsArea" class="mb-3"></div><div id="kpiFormArea"><p class="text-muted small">اختار الموظف والشهر واضغط تحميل.</p></div>`;
             if (kpiEvalUser) renderKpiForm();
         }
         async function renderKpiForm() {
@@ -4774,8 +4882,9 @@
             area.innerHTML = '<p class="text-muted small">جاري التحميل...</p>';
             const auto = await getPayrollData(kpiEvalUser, m, y).catch(() => null);
             const rec = await getKpiEval(kpiEvalUser, kpiEvalMonth) || {};
-            const discItems = appRules.discipline.items || DEFAULT_RULES.discipline.items;
-            const roleDef = appRules.kpiRoles[user.kpiRole] || null;
+            const effCfg = effKpiConfig(user);
+            const discItems = effCfg.disc;
+            const roleDef = effCfg.metrics.length ? { label: effCfg.roleLabel, metrics: effCfg.metrics } : null;
 
             let discHtml = '';
             discItems.forEach(it => {
@@ -4826,6 +4935,7 @@
                 </div>
                 <div id="kpiFinalPreview" class="mb-2"></div>
                 <div class="alert alert-info small mb-0">الحضور والالتزام بالمواعيد بيتحسبوا تلقائي من سجلات الحضور. باقي العناصر تقييم إداري. لو الانضباط أقل من ${esc(appRules.discipline.threshold)}% يظهر تنبيه في مسير الراتب لمراجعة الجزء المتغير.</div>`;
+            renderKpiWeightsPanel(kpiEvalUser);
         }
         async function calcKpiFinal() {
             if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('الحساب للأدمن بس');
@@ -4839,7 +4949,8 @@
             if (!auto) { if (box) box.innerHTML = '<div class="alert alert-warning small mb-0">مش قادر أجيب بيانات الشهر — جرّب تاني.</div>'; return; }
 
             // 1) درجة الانضباط من العناصر الحالية على الشاشة (والعناصر التلقائية من سجلات الحضور)
-            const discItems = (appRules.discipline && appRules.discipline.items && appRules.discipline.items.length) ? appRules.discipline.items : DEFAULT_RULES.discipline.items;
+            const effCfg = effKpiConfig(user);
+            const discItems = effCfg.disc;
             let dW = 0, dSum = 0;
             const dMissing = [];
             discItems.forEach(it => {
@@ -4857,7 +4968,7 @@
             const disciplineScore = dW > 0 ? Math.round(dSum / dW) : 100;
 
             // 2) نسبة KPI من مؤشرات منصبه
-            const roleDef = (appRules.kpiRoles && appRules.kpiRoles[user.kpiRole]) ? appRules.kpiRoles[user.kpiRole] : null;
+            const roleDef = effCfg.metrics.length ? { label: effCfg.roleLabel, metrics: effCfg.metrics } : null;
             let kW = 0, kSum = 0;
             const kMissing = [];
             if (roleDef && Array.isArray(roleDef.metrics)) {
