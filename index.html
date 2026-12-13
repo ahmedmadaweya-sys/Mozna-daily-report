@@ -228,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 09:10</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 09:25</div>
         </div>
     </div>
 
@@ -343,7 +343,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 09:10</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 09:25</div></div></div>
             </div>
         </div>
     </div>
@@ -5479,6 +5479,10 @@
             sel.innerHTML = '<option value="">-- اختر الموظف --</option>' + list.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
         }
         async function openEditModal(type, id) {
+            if (type === 'user' && currentUserData && currentUserData.role !== 'admin' && id !== currentUserData.id) {
+                toastr.warning('تقدر تفتح ملفك انت بس');
+                return;
+            }
             const __path = (type === 'product') ? 'productsSettings' : (type + 's');
             currentEdit = { id, type: __path };
             const body = document.getElementById('addModalBody'); const title = document.getElementById('addModalTitle');
@@ -5508,8 +5512,21 @@
                 const salaryField = isAdminEditor
                     ? `<label class="form-label small text-muted">الراتب الأساسي</label><input type="number" id="newSalary" class="form-control mb-2" value="${getSalary(data)}">`
                     : `<label class="form-label small text-muted">الراتب الأساسي (يُعدّل من الإدارة فقط)</label><input type="number" id="newSalary" class="form-control mb-2" value="${getSalary(data)}" readonly disabled style="background:#e9ecef; cursor:not-allowed;">`;
-                body.innerHTML = `<div class="text-center mb-3"><img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview"><br><input type="file" id="profilePhoto" accept="image/*"></div><input type="text" id="newName" class="form-control mb-2" value="${esc(data.name)}"><input type="email" id="newEmail" class="form-control mb-2" value="${esc(data.email)}" readonly><input type="text" id="newPhone" class="form-control mb-2" value="${esc(data.phone || '')}"><input type="date" id="newHireDate" class="form-control mb-2" value="${esc(data.hireDate || '')}"><input type="text" id="newJobTitle" class="form-control mb-2" value="${esc(data.jobTitle || '')}">${salaryField}<label class="form-label small text-muted mb-0">نموذج الأجر</label><select id="newPayModel" class="form-control mb-2">${[['kpi','راتب أساسي مقسوم 60% متغير (KPI) + 40% ثابت (انضباط)'],['fixed','راتب ثابت فقط'],['fixed_commission','راتب ثابت + عمولة'],['fixed_pending','راتب ثابت — طريقة حساب المبيعات لسه مش محددة']].map(o => `<option value="${o[0]}" ${(data.payModel || 'kpi') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select><label class="form-label small text-muted mb-0">الراتب الثابت (جنيه)</label><input type="number" id="newFixedSalary" class="form-control mb-2" value="${esc(data.fixedSalary || 0)}">`;
+                const birthField = `<label class="form-label small text-muted mb-0">تاريخ الميلاد</label><input type="date" id="newBirthDate" class="form-control mb-2" value="${esc(data.birthDate || '')}"><div class="small text-muted mb-2">بيستخدم في المناسبات (عيد الميلاد).</div>`;
+                const missList = [];
+                if (!data.phone) missList.push('التليفون');
+                if (!data.birthDate) missList.push('تاريخ الميلاد');
+                if (!data.hireDate) missList.push('تاريخ التعيين');
+                if (!data.jobTitle) missList.push('المسمى الوظيفي');
+                if (!data.photoURL) missList.push('الصورة الشخصية');
+                const missingAlert = missList.length
+                    ? `<div class="alert alert-warning small mb-2"><b>${isAdminEditor ? 'بيانات ناقصة:' : 'بياناتك ناقصة:'}</b> ${esc(missList.join(' — '))}. كمّلها هنا واضغط حفظ.</div>`
+                    : '<div class="alert alert-success small mb-2">كل بياناتك مكتملة.</div>';
+                body.innerHTML = `<div class="text-center mb-3"><img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview"><br><input type="file" id="profilePhoto" accept="image/*"></div><input type="text" id="newName" class="form-control mb-2" value="${esc(data.name)}"><input type="email" id="newEmail" class="form-control mb-2" value="${esc(data.email)}" readonly><input type="text" id="newPhone" class="form-control mb-2" value="${esc(data.phone || '')}"><input type="date" id="newHireDate" class="form-control mb-2" value="${esc(data.hireDate || '')}"><input type="text" id="newJobTitle" class="form-control mb-2" value="${esc(data.jobTitle || '')}">${missingAlert}${birthField}${salaryField}<label class="form-label small text-muted mb-0">نموذج الأجر</label><select id="newPayModel" class="form-control mb-2">${[['kpi','راتب أساسي مقسوم 60% متغير (KPI) + 40% ثابت (انضباط)'],['fixed','راتب ثابت فقط'],['fixed_commission','راتب ثابت + عمولة'],['fixed_pending','راتب ثابت — طريقة حساب المبيعات لسه مش محددة']].map(o => `<option value="${o[0]}" ${(data.payModel || 'kpi') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select><label class="form-label small text-muted mb-0">الراتب الثابت (جنيه)</label><input type="number" id="newFixedSalary" class="form-control mb-2" value="${esc(data.fixedSalary || 0)}">`;
                 document.getElementById('profilePhoto').addEventListener('change', e => { if(e.target.files[0]) document.getElementById('profileImgPreview').src = URL.createObjectURL(e.target.files[0]); });
+                if (!isAdminEditor) {
+                    ['newPayModel', 'newFixedSalary'].forEach(fid => { const fEl = document.getElementById(fid); if (fEl) { fEl.disabled = true; fEl.style.background = '#e9ecef'; } });
+                }
                 if (!isAdminEditor) {
                     body.innerHTML += '<div class="mt-3"><h6 class="text-primary bg-light p-2 rounded">تقييم الأداء والراتب (للقراءة)</h6><div id="myKpiFinalBox"></div></div>';
                     renderKpiFinalReadOnly('myKpiFinalBox', (currentUserData || {}).id, new Date().toLocaleDateString('en-CA').slice(0, 7));
@@ -5530,7 +5547,10 @@
         async function confirmEdit() {
             const t = currentEdit.type; const id = currentEdit.id; let upd = {};
             if (t === 'users') { 
+                if (currentUserData.role !== 'admin' && id !== currentUserData.id) { toastr.warning('تقدر تعدّل بياناتك انت بس'); return; }
+                const bEl = document.getElementById('newBirthDate');
                 upd = { name: document.getElementById('newName').value, phone: document.getElementById('newPhone').value, hireDate: document.getElementById('newHireDate').value, jobTitle: document.getElementById('newJobTitle').value };
+                if (bEl) upd.birthDate = String(bEl.value || '');
                 // الراتب يُحدَّث فقط من الأدمن
                 if (currentUserData.role === 'admin') {
                     const salEl = document.getElementById('newSalary');
