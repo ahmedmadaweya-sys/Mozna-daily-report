@@ -225,7 +225,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:15</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:30</div>
         </div>
     </div>
 
@@ -340,7 +340,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:15</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:30</div></div></div>
             </div>
         </div>
     </div>
@@ -348,6 +348,7 @@
     <!-- Modals -->
     <div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title" id="addModalTitle">إضافة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="addModalBody"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button type="button" id="confirmAddBtn" class="btn btn-primary" onclick="confirmAdd()">تأكيد</button></div></div></div></div>
     <div class="modal fade" id="deleteModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-danger text-white"><h5 class="modal-title">تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">هل أنت متأكد؟</div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">تراجع</button><button type="button" class="btn btn-danger" onclick="confirmDelete()">حذف</button></div></div></div></div>
+    <div class="modal fade" id="excelImportModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title" id="excelImportTitle">استيراد من إكسل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="excelImportBody"></div><div class="modal-footer" id="excelImportFooter"></div></div></div></div>
     <div class="modal fade" id="taskChatModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title" id="taskChatTitle">تفاصيل المهمة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="taskChatInfo" class="mb-3"></div><hr><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">المرفقات</h6><label class="btn btn-sm btn-outline-primary mb-0"><i class="fas fa-paperclip"></i> إرفاق ملف<input type="file" id="taskFileInput" multiple hidden onchange="uploadTaskFiles(this)"></label></div><div class="small text-muted mt-1" id="taskFilesHint"></div><div id="taskFilesList" class="mt-2"></div><hr><h6>التعليقات</h6><div class="chat-box mb-3" id="taskChatHistory"></div><textarea id="taskChatInput" class="form-control mb-2" placeholder="اكتب «استلمت» أو تفاصيل أو سؤال..."></textarea></div><div class="modal-footer" id="taskChatFooter"></div></div></div></div>
     <div class="modal fade" id="detailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title" id="detailsModalTitle">التفاصيل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="detailsModalBody"></div><div class="modal-footer" id="detailsModalFooter"></div></div></div></div>
     <div class="modal fade" id="dailyTasksModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title"><i class="fas fa-list-check"></i> مهام يومية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>تاريخ اليوم</label><input type="text" id="dtDate" class="form-control" readonly></div><div class="row mb-2"><div class="col-6"><label>من الساعة</label><input type="time" id="dtStart" class="form-control"></div><div class="col-6"><label>إلى الساعة</label><input type="time" id="dtEnd" class="form-control"></div></div><div class="mb-3"><label>تفاصيل المهمة</label><textarea id="dtDetails" class="form-control" rows="2"></textarea></div><button onclick="saveDailyTask()" class="btn btn-success w-100 mb-3"><i class="fas fa-plus"></i> إضافة المهمة</button><hr><h6>المهام المسجلة اليوم:</h6><div id="todayTasksList" class="text-start"></div></div></div></div></div>
@@ -2980,7 +2981,7 @@
                 document.getElementById('totalProductsPrice').innerText = totalPrice.toFixed(2);
             });
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('productsActions').innerHTML = `${bulkToolbar('products', isAdmin, isAdmin)} ${isAdmin ? `<button onclick="bulkExport('products')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'products')" hidden></label>` : ''}`;
+            document.getElementById('productsActions').innerHTML = `${bulkToolbar('products', isAdmin, isAdmin)} ${isAdmin ? `<button onclick="bulkExport('products')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <button class="btn btn-warning btn-sm" onclick="openExcelImport('products')"><i class="fas fa-file-import"></i> استيراد</button>` : ''}`;
         }
         function addProduct() {
             const p = { name: document.getElementById('prod_name').value, unit: document.getElementById('prod_unit').value, price: document.getElementById('prod_price').value };
@@ -3000,7 +3001,7 @@
                 bulkSync('raw');
             });
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('rawMaterialsActions').innerHTML = `${bulkToolbar('raw', isAdmin, isAdmin)} ${isAdmin ? `<button onclick="bulkExport('raw')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'rawMaterials')" hidden></label>` : ''}`;
+            document.getElementById('rawMaterialsActions').innerHTML = `${bulkToolbar('raw', isAdmin, isAdmin)} ${isAdmin ? `<button onclick="bulkExport('raw')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <button class="btn btn-warning btn-sm" onclick="openExcelImport('raw')"><i class="fas fa-file-import"></i> استيراد</button>` : ''}`;
         }
         function addRawMaterial() {
             const m = { name: document.getElementById('raw_name').value, size: document.getElementById('raw_size').value, qty: document.getElementById('raw_qty').value };
@@ -3050,6 +3051,9 @@
                 </div></div>`;
                 document.getElementById('labTabsNav').innerHTML = navHtml;
                 document.getElementById('labTabsContent').innerHTML = contentHtml;
+                document.getElementById('labSettingsActions').innerHTML = (currentUserData && currentUserData.role === 'admin')
+                    ? '<button class="btn btn-warning btn-sm" onclick="openExcelImport(\'lab\')"><i class="fas fa-file-import"></i> استيراد من إكسل</button>'
+                    : '';
                 renderLabReports();
             });
         }
@@ -3949,6 +3953,178 @@
             const isAdmin = currentUserData.role === 'admin';
             document.getElementById('customersActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('customersTable', 'العملاء')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'customers')" hidden></label>` : ''} <button onclick="openAddModal('customer')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> عميل</button>`;
         }
+        // ================= استيراد من إكسل (معاينة قبل الإضافة) =================
+        const IMPORT_TARGETS = {
+            lab: {
+                label: 'التحاليل والباقات', kind: 'array', dynamic: true,
+                fields: { name: 'الاسم', price: 'السعر', method: 'الطريقة', collection: 'طريقة الجمع', contents: 'المحتويات', notes: 'ملاحظات' },
+                required: ['name', 'price'],
+                existing: k => (labSettings[k] || [])
+            },
+            products: {
+                label: 'المنتجات', kind: 'array', node: 'productsSettings',
+                fields: { name: 'الاسم', unit: 'الوحدة', price: 'السعر' },
+                required: ['name', 'price'],
+                existing: () => productsSettings
+            },
+            raw: {
+                label: 'المواد الخام', kind: 'array', node: 'rawMaterials',
+                fields: { name: 'اسم الخامة', size: 'الحجم', qty: 'الكمية' },
+                required: ['name'],
+                existing: () => rawMaterials
+            },
+            inventory: {
+                label: 'المخزن', kind: 'push', node: 'inventory',
+                fields: { name: 'الصنف', category: 'التصنيف', size: 'الحجم', qty: 'الكمية' },
+                required: ['name'],
+                existing: () => allInventory
+            },
+            customers: {
+                label: 'العملاء', kind: 'push', node: 'customers',
+                fields: { name: 'اسم العميل', type: 'النوع', phone: 'التليفون', landArea: 'مساحة الأرض', crop: 'المحصول' },
+                required: ['name'],
+                existing: () => allCustomers
+            }
+        };
+        let currentImport = null;
+
+        function impNorm(t) { return String(t == null ? '' : t).trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا'); }
+        function impKeyOfHeader(headers, def) {
+            const map = {};
+            headers.forEach((h, idx) => {
+                const hn = impNorm(h);
+                if (!hn) return;
+                Object.keys(def.fields).forEach(f => {
+                    if (map[f] !== undefined) return;
+                    if (impNorm(def.fields[f]) === hn) map[f] = idx;
+                });
+            });
+            return map;
+        }
+        function buildImportRows(aoa, def, existingItems) {
+            if (!Array.isArray(aoa) || !aoa.length) return { map: {}, rows: [], headers: [] };
+            const headers = aoa[0] || [];
+            const map = impKeyOfHeader(headers, def);
+            const seen = {};
+            (existingItems || []).forEach(it => { const n = impNorm(it && it.name); if (n) seen[n] = true; });
+            const rows = [];
+            for (let r = 1; r < aoa.length; r++) {
+                const raw = aoa[r] || [];
+                const empty = raw.every(c => String(c == null ? '' : c).trim() === '');
+                if (empty) continue;
+                const data = {};
+                Object.keys(map).forEach(f => { data[f] = raw[map[f]] === undefined || raw[map[f]] === null ? '' : String(raw[map[f]]).trim(); });
+                const missing = (def.required || []).filter(f => !String(data[f] || '').trim());
+                let status = 'new', reason = '';
+                const nm = impNorm(data.name);
+                if (missing.length) {
+                    status = 'bad';
+                    reason = 'ناقص: ' + missing.map(f => def.fields[f]).join('، ');
+                } else if (seen[nm]) {
+                    status = 'dup';
+                    reason = 'الاسم موجود بالفعل';
+                } else {
+                    seen[nm] = true;
+                }
+                rows.push({ data: data, status: status, reason: reason, line: r + 1 });
+            }
+            return { map: map, rows: rows, headers: headers };
+        }
+
+        function openExcelImport(targetKey) {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('الاستيراد للأدمن بس');
+            const def = IMPORT_TARGETS[targetKey];
+            if (!def) return;
+            currentImport = { target: targetKey, catKey: '', rows: [] };
+            document.getElementById('excelImportTitle').innerText = 'استيراد ' + def.label + ' من إكسل';
+            let catSel = '';
+            if (def.dynamic) {
+                catSel = '<div class="mb-3"><label class="form-label fw-bold">القسم</label><select id="excelImportCat" class="form-control">'
+                    + LAB_CATEGORIES.map(c => '<option value="' + esc(c.replace(/\s/g, '')) + '">' + esc(c) + '</option>').join('')
+                    + '</select></div>';
+            }
+            const cols = Object.keys(def.fields).map(f => '<code>' + esc(def.fields[f]) + '</code>').join('، ');
+            document.getElementById('excelImportBody').innerHTML = catSel
+                + '<div class="alert alert-light border small">الملف يقبل <b>xlsx</b> أو <b>csv</b>. لازم يكون أول صف عناوين الأعمدة، والأعمدة المتاحة: ' + cols + '. '
+                + 'الأعمدة الإلزامية: <b>' + (def.required || []).map(f => esc(def.fields[f])).join('، ') + '</b>.</div>'
+                + '<input type="file" id="excelImportFile" class="form-control" accept=".xlsx,.xls,.csv" onchange="excelImportPick(this)">'
+                + '<div id="excelImportPreview" class="mt-3"></div>';
+            document.getElementById('excelImportFooter').innerHTML = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>'
+                + '<button type="button" class="btn btn-success" id="excelImportGo" onclick="excelImportConfirm()" disabled>إضافة الصفوف الصحيحة</button>';
+            showModalSafe(document.getElementById('excelImportModal'));
+        }
+
+        async function excelImportPick(input) {
+            if (!currentImport) return;
+            const def = IMPORT_TARGETS[currentImport.target];
+            const catSel = document.getElementById('excelImportCat');
+            currentImport.catKey = catSel ? catSel.value : '';
+            const file = (input.files || [])[0];
+            const box = document.getElementById('excelImportPreview');
+            const go = document.getElementById('excelImportGo');
+            if (go) go.disabled = true;
+            if (!file) return;
+            try {
+                box.innerHTML = '<div class="small text-muted">جاري قراءة الملف…</div>';
+                const buf = await file.arrayBuffer();
+                const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+                const existing = def.existing(currentImport.catKey);
+                const res = buildImportRows(aoa, def, existing);
+                currentImport.rows = res.rows;
+                const known = Object.keys(res.map).length;
+                if (!known) {
+                    box.innerHTML = '<div class="alert alert-danger small mb-0">مفيش أي عمود معروف في الملف. العناوين اللي في الملف: ' + esc((res.headers || []).join(' | ')) + '</div>';
+                    return;
+                }
+                const fresh = res.rows.filter(r => r.status === 'new');
+                const bad = res.rows.filter(r => r.status === 'bad');
+                const dup = res.rows.filter(r => r.status === 'dup');
+                const badge = st => st === 'new' ? '<span class="badge bg-success">جديد</span>' : st === 'dup' ? '<span class="badge bg-warning text-dark">مكرر</span>' : '<span class="badge bg-danger">ناقص</span>';
+                box.innerHTML = '<div class="mb-2 small">عدد الصفوف: <b>' + esc(res.rows.length) + '</b> — جديد: <b class="text-success">' + esc(fresh.length) + '</b>، مكرر: <b class="text-warning">' + esc(dup.length) + '</b>، ناقص: <b class="text-danger">' + esc(bad.length) + '</b></div>'
+                    + (bad.length || dup.length ? '<div class="alert alert-warning py-2 px-3 small">الصفوف دي مش هتتضاف: ' + esc([].concat(bad.map(r => 'سطر ' + r.line + ' (' + r.reason + ')'), dup.map(r => 'سطر ' + r.line + ' (مكرر)')).slice(0, 8).join('، ')) + (bad.length + dup.length > 8 ? ' وغيرها' : '') + '</div>' : '')
+                    + '<div class="table-responsive" style="max-height:45vh;overflow:auto"><table class="table table-sm table-bordered align-middle"><thead><tr><th>سطر</th><th>الحالة</th>'
+                    + Object.keys(def.fields).map(f => '<th>' + esc(def.fields[f]) + '</th>').join('') + '</tr></thead><tbody>'
+                    + res.rows.map(r => '<tr class="' + (r.status === 'new' ? '' : 'table-warning') + '"><td>' + esc(r.line) + '</td><td>' + badge(r.status) + '</td>'
+                        + Object.keys(def.fields).map(f => '<td>' + esc(r.data[f] || '') + '</td>').join('') + '</tr>').join('')
+                    + '</tbody></table></div>';
+                if (go) go.disabled = fresh.length === 0;
+            } catch (err) {
+                console.error('[mozna] فشل قراءة ملف الاستيراد', err && (err.message || err));
+                box.innerHTML = '<div class="alert alert-danger small mb-0">مشكلة في قراءة الملف: ' + esc(err && err.message ? err.message : 'خطأ غير معروف') + '</div>';
+            }
+        }
+
+        async function excelImportConfirm() {
+            if (!currentImport) return;
+            const def = IMPORT_TARGETS[currentImport.target];
+            const fresh = (currentImport.rows || []).filter(r => r.status === 'new');
+            if (!fresh.length) return toastr.warning('مفيش صفوف جديدة تضيفها');
+            const go = document.getElementById('excelImportGo');
+            if (go) { go.disabled = true; go.innerText = 'جاري الإضافة…'; }
+            try {
+                if (def.kind === 'array') {
+                    const node = def.dynamic ? ('labSettings/' + currentImport.catKey) : def.node;
+                    await db.ref(node).transaction(arr => {
+                        arr = Array.isArray(arr) ? arr : [];
+                        fresh.forEach(r => arr.push(r.data));
+                        return arr;
+                    });
+                } else {
+                    for (let i = 0; i < fresh.length; i++) {
+                        await db.ref(def.node).push(fresh[i].data);
+                    }
+                }
+                toastr.success('اتضاف ' + fresh.length + ' صف');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('excelImportModal')).hide();
+            } catch (err) {
+                console.error('[mozna] فشل إضافة صفوف الاستيراد', err && (err.code || err.message));
+                toastr.error('مشكلة في الإضافة: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+                if (go) { go.disabled = false; go.innerText = 'إضافة الصفوف الصحيحة'; }
+            }
+        }
+
         // ================= التحديد المتعدد والحذف/التصدير الجماعي =================
         const BULK = {
             inventory: {
@@ -4048,7 +4224,7 @@
             document.getElementById('inventoryList').innerHTML = html || '<p class="text-muted">المخزن فارغ</p>';
             const canManageInventory = can('add', 'inventory');
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('inventoryActions').innerHTML = `${bulkToolbar('inventory', can('delete', 'inventory'), can('export', 'inventory'))} ${can('export', 'inventory') ? `<button onclick="bulkExport('inventory')" class="btn btn-success btn-sm" title="تصدير"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'inventory')" hidden></label>` : ''} ${canManageInventory ? `<button onclick="openAddModal('inventory')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة</button>` : ''}`;
+            document.getElementById('inventoryActions').innerHTML = `${bulkToolbar('inventory', can('delete', 'inventory'), can('export', 'inventory'))} ${can('export', 'inventory') ? `<button onclick="bulkExport('inventory')" class="btn btn-success btn-sm" title="تصدير"><i class="fas fa-file-excel"></i></button> <button class="btn btn-warning btn-sm" onclick="openExcelImport('inventory')"><i class="fas fa-file-import"></i> استيراد</button>` : ''} ${canManageInventory ? `<button onclick="openAddModal('inventory')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة</button>` : ''}`;
             bulkSync('inventory');
         }
         function renderProduction() {
