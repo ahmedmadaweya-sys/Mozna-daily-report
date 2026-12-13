@@ -72,9 +72,10 @@
         .hr-dot { width: 8px; height: 8px; border-radius: 50%; background: #c9c3b4; flex: 0 0 auto; }
         .hr-dot.on { background: var(--moz-green-bright); box-shadow: 0 0 0 3px rgba(108,180,72,.18); }
         .hr-dot.adm { background: var(--moz-gold); box-shadow: 0 0 0 3px rgba(204,168,48,.2); }
-        .hr-salary { display: flex; align-items: baseline; gap: 5px; padding: 8px 10px; border-radius: 10px; background: var(--moz-cream); border: 1px solid var(--moz-line); }
-        .hr-salary .hr-amount { font-weight: 800; font-size: 1.15rem; color: var(--moz-green-dark); line-height: 1; }
-        .hr-salary .hr-cur { font-size: .72rem; color: var(--moz-muted); font-weight: 700; }
+        .hr-job { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-radius: 10px; background: var(--moz-cream); border: 1px solid var(--moz-line); font-weight: 800; font-size: .85rem; color: var(--moz-green-dark); line-height: 1.35; }
+        .hr-job i { font-size: .8rem; opacity: .75; flex: 0 0 auto; }
+        .hr-job span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .hr-job.muted { color: var(--moz-muted); font-weight: 600; font-style: italic; }
         .hr-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--moz-line); }
         .hr-actions .btn { padding: 2px 8px; font-size: .75rem; line-height: 1.6; }
         @media (max-width: 575.98px) { .hr-card .card-body { padding: 12px; } .hr-avatar, .hr-avatar-img { width: 40px; height: 40px; font-size: 13px; } .hr-salary .hr-amount { font-size: 1.05rem; } }
@@ -267,7 +268,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:50 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:05 م</div>
         </div>
     </div>
 
@@ -417,7 +418,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:50 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:05 م</div></div></div>
             </div>
         </div>
     </div>
@@ -2323,11 +2324,10 @@
                 }
 
                 const initials = hrInitials(u.name);
-                const salNum = num(getSalary(u));
-                const salTxt = salNum ? salNum.toLocaleString('en-US') : '—';
+                const jobTitle = String(u.jobTitle || '').trim() || 'وظيفة غير محددة';
                 const photo = safeImg(u.photoURL);
                 const avatarHtml = photo ? `<img src="${photo}" class="hr-avatar-img" alt="">` : `<div class="hr-avatar">${esc(initials)}</div>`;
-                const deptLabel = ((u.departments || []).filter(Boolean)[0]) || u.jobTitle || 'موظف';
+                const deptLabel = ((u.departments || []).filter(Boolean)[0]) || (u.role === 'admin' ? 'الإدارة' : 'بدون قسم');
                 const isAdm = u.role === 'admin';
                 const dotCls = isAdm ? 'adm' : (isCheckedIn ? 'on' : '');
                 const statusTxt = isAdm ? 'إدارة' : (isCheckedIn ? 'حاضر اليوم' : 'لم يسجل حضور');
@@ -2349,7 +2349,7 @@
                                 </div>
                             </div>
                             <div class="hr-status"><span class="hr-dot ${dotCls}"></span>${esc(statusTxt)}</div>
-                            <div class="hr-salary"><span class="hr-amount">${salTxt}</span><span class="hr-cur">جنيه</span></div>
+                            <div class="hr-job${u.jobTitle ? '' : ' muted'}"><i class="fas fa-briefcase"></i><span title="${esc(jobTitle)}">${esc(jobTitle)}</span></div>
                             ${prodFlag ? `<div class="mt-2">${prodFlag}</div>` : ''}
                             ${acts}
                         </div>
