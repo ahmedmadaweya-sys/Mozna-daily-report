@@ -75,7 +75,7 @@
         .hr-salary { display: flex; align-items: baseline; gap: 5px; padding: 8px 10px; border-radius: 10px; background: var(--moz-cream); border: 1px solid var(--moz-line); }
         .hr-salary .hr-amount { font-weight: 800; font-size: 1.15rem; color: var(--moz-green-dark); line-height: 1; }
         .hr-salary .hr-cur { font-size: .72rem; color: var(--moz-muted); font-weight: 700; }
-        .hr-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--moz-line); }
+        .hr-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--moz-line); }
         .hr-actions .btn { padding: 2px 8px; font-size: .75rem; line-height: 1.6; }
         @media (max-width: 575.98px) { .hr-card .card-body { padding: 12px; } .hr-avatar, .hr-avatar-img { width: 40px; height: 40px; font-size: 13px; } .hr-salary .hr-amount { font-size: 1.05rem; } }
         .hr-checkbox { position: absolute; top: 10px; left: 10px; width: 20px; height: 20px; }
@@ -267,7 +267,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:25 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:40 م</div>
         </div>
     </div>
 
@@ -417,7 +417,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:25 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:40 م</div></div></div>
             </div>
         </div>
     </div>
@@ -2323,6 +2323,8 @@
                 }
 
                 const initials = hrInitials(u.name);
+                const salNum = num(getSalary(u));
+                const salTxt = salNum ? salNum.toLocaleString('en-US') : '—';
                 const photo = safeImg(u.photoURL);
                 const avatarHtml = photo ? `<img src="${photo}" class="hr-avatar-img" alt="">` : `<div class="hr-avatar">${esc(initials)}</div>`;
                 const deptLabel = ((u.departments || []).filter(Boolean)[0]) || u.jobTitle || 'موظف';
@@ -2347,7 +2349,7 @@
                                 </div>
                             </div>
                             <div class="hr-status"><span class="hr-dot ${dotCls}"></span>${esc(statusTxt)}</div>
-                            <div class="hr-salary"><span class="hr-amount">${esc(getSalary(u) || '—')}</span><span class="hr-cur">جنيه</span></div>
+                            <div class="hr-salary"><span class="hr-amount">${salTxt}</span><span class="hr-cur">جنيه</span></div>
                             ${prodFlag ? `<div class="mt-2">${prodFlag}</div>` : ''}
                             ${acts}
                         </div>
