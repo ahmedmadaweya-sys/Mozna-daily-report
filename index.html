@@ -54,6 +54,9 @@
         .calendar-table td.weekend { background-color: #d1e7dd; color: #0f5132; }
         .calendar-table td.official-holiday { background-color: #f8d7da; color: #842029; font-weight: bold; }
         .calendar-table td.empty { background-color: #f8f9fa; cursor: default; }
+        .calendar-table td { position: relative; }
+        .calendar-table td.has-entries { cursor: pointer; box-shadow: inset 0 0 0 1px #d86c24; }
+        .cal-dot { display: inline-block; min-width: 13px; height: 13px; line-height: 13px; border-radius: 7px; background: #d86c24; color: #fff; font-size: .55rem; margin-inline-start: 2px; padding: 0 2px; }
         .hr-card { transition: 0.2s; cursor: pointer; position: relative; }
         .hr-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15); }
         .hr-checkbox { position: absolute; top: 10px; left: 10px; width: 20px; height: 20px; }
@@ -225,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:30</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 07:55</div>
         </div>
     </div>
 
@@ -340,7 +343,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:30</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 07:55</div></div></div>
             </div>
         </div>
     </div>
@@ -425,6 +428,7 @@
         let currentUserData = null, currentDayRef = null, currentTaskChatId = null, userPermissions = {}, currentDailyTasksRef = null, breakInterval = null, isInitialNotifLoad = true;
         let currentVisitCart = [], currentGpsLoc = null;
         let currentCalendarYear = new Date().getFullYear();
+        let calendarHolidaysCache = {};
         let currentHRUserId = null;
         const LAB_CATEGORIES = ['المياه', 'النبات', 'الأعلاف', 'الأسمدة', 'الميكروبيولوجي', 'الباقات والعروض'];
 
@@ -3456,53 +3460,223 @@
             html2pdf().from(element).save(`Lab_Report_${r.reportNo || r.id}.pdf`);
         }
 
+        let calendarDaysCache = {};
+        function calKindMeta(kind) {
+            if (kind === 'leave') return { label: 'إجازة', icon: 'fa-umbrella-beach', color: '#23707c' };
+            if (kind === 'note') return { label: 'تفاصيل', icon: 'fa-note-sticky', color: '#6f7268' };
+            if (kind === 'alert') return { label: 'تنبيه', icon: 'fa-bullhorn', color: '#c0601a' };
+            return { label: 'إيفنت', icon: 'fa-calendar-day', color: '#0c5424' };
+        }
+        function canEditCalendar() {
+            return !!(currentUserData && currentUserData.role === 'admin');
+        }
+        let currentCalEntryId = '';
         function loadCalendar() {
             const container = document.getElementById('calendarContainer');
             if (!container) return;
-            let html = `
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <button class="btn btn-secondary" onclick="changeCalendarYear(-1)"><i class="fas fa-chevron-right"></i> السنة السابقة</button>
-                    <h3 class="fw-bold text-primary">${currentCalendarYear}</h3>
-                    <button class="btn btn-secondary" onclick="changeCalendarYear(1)">السنة التالية <i class="fas fa-chevron-left"></i></button>
-                </div>
-                <div class="row">
-            `;
             const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
             const dayNames = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
-
-            db.ref(`settings/calendar/${currentCalendarYear}`).once('value').then(snap => {
-                const holidays = snap.val() || {};
+            const year = currentCalendarYear;
+            Promise.all([
+                db.ref(`settings/calendar/${year}`).once('value').catch(() => null),
+                db.ref(`settings/calendarDays/${year}`).once('value').catch(() => null)
+            ]).then(res => {
+                const holidays = (res[0] && res[0].val()) || {};
+                calendarHolidaysCache = holidays;
+                calendarDaysCache = (res[1] && res[1].val()) || {};
+                let html = `
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <button class="btn btn-secondary" onclick="changeCalendarYear(-1)"><i class="fas fa-chevron-right"></i> السنة السابقة</button>
+                        <h3 class="fw-bold text-primary">${year}</h3>
+                        <button class="btn btn-secondary" onclick="changeCalendarYear(1)">السنة التالية <i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div class="row">
+                `;
                 for (let m = 0; m < 12; m++) {
-                    const firstDay = new Date(currentCalendarYear, m, 1).getDay();
-                    const daysInMonth = new Date(currentCalendarYear, m + 1, 0).getDate();
+                    const firstDay = new Date(year, m, 1).getDay();
+                    const daysInMonth = new Date(year, m + 1, 0).getDate();
                     html += `<div class="col-md-4 mb-4"><div class="card shadow-sm h-100"><div class="card-header bg-light text-center fw-bold">${monthNames[m]}</div><div class="card-body p-2"><table class="calendar-table"><thead><tr>`;
                     dayNames.forEach(d => html += `<th>${d}</th>`);
                     html += `</tr></thead><tbody><tr>`;
                     for (let i = 0; i < firstDay; i++) html += `<td class="empty"></td>`;
                     for (let d = 1; d <= daysInMonth; d++) {
-                        const dateObj = new Date(currentCalendarYear, m, d);
+                        const dateObj = new Date(year, m, d);
                         const dayOfWeek = dateObj.getDay();
-                        const dateStr = `${currentCalendarYear}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                        const dateStr = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                         let classes = "";
                         if (dayOfWeek === 5 || dayOfWeek === 6) classes += " weekend";
                         if (holidays[dateStr]) classes += " official-holiday";
-                        html += `<td class="${classes}" onclick="toggleHoliday('${dateStr}', ${currentCalendarYear})" title="${holidays[dateStr] ? 'إجازة رسمية' : 'يوم عمل'}">${d}</td>`;
+                        const dayEntries = calendarDaysCache[dateStr] || {};
+                        const count = Object.keys(dayEntries).length;
+                        if (count) classes += " has-entries";
+                        const dot = count ? `<span class="cal-dot" title="${count} إدخال">${count}</span>` : '';
+                        html += `<td class="${classes}" onclick="openCalendarDay('${dateStr}')" title="${count ? count + ' إدخال — اضغط للتفاصيل' : 'اضغط لإضافة إيفنت أو إجازة'}">${d}${dot}</td>`;
                         if (dayOfWeek === 6 && d < daysInMonth) html += `</tr><tr>`;
                     }
-                    const lastDay = new Date(currentCalendarYear, m, daysInMonth).getDay();
+                    const lastDay = new Date(year, m, daysInMonth).getDay();
                     for (let i = lastDay; i < 6; i++) html += `<td class="empty"></td>`;
                     html += `</tr></tbody></table></div></div></div>`;
                 }
-                html += `</div><p class="text-muted mt-3"><small>الأخضر: إجازة أسبوعية (جمعة وسبت) | الأحمر: إجازة رسمية (اضغط على اليوم لتغيير حالته)</small></p>`;
+                html += `</div><p class="text-muted mt-3"><small>الأخضر: إجازة أسبوعية (جمعة وسبت) | الأحمر: إجازة رسمية | الدايرة البرتقالية: عدد الإدخالات في اليوم. اضغط على أي يوم يفتح كارت اليوم.</small></p>`;
                 container.innerHTML = html;
             });
         }
         function changeCalendarYear(delta) { currentCalendarYear += delta; loadCalendar(); }
+
+        // ================= كارت اليوم =================
+        let currentCalDay = '';
+        function openCalendarDay(dateStr) {
+            currentCalDay = dateStr;
+            currentCalEntryId = '';
+            renderCalendarDay();
+            showModalSafe(document.getElementById('detailsModal'));
+        }
+        function renderCalendarDay() {
+            const dateStr = currentCalDay;
+            if (!dateStr) return;
+            const d = new Date(dateStr + 'T00:00:00');
+            const dayNames = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+            const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+            const year = parseInt(dateStr.slice(0, 4), 10);
+            const entries = (calendarDaysCache[dateStr] || {});
+            const ids = Object.keys(entries);
+            const canEdit = canEditCalendar();
+
+            document.getElementById('detailsModalTitle').innerText = dayNames[d.getDay()] + ' ' + d.getDate() + ' ' + monthNames[d.getMonth()] + ' ' + year;
+
+            let listHtml = ids.length ? ids.map(id => {
+                const e = entries[id] || {};
+                const meta = calKindMeta(e.kind);
+                return '<div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between align-items-start gap-2">'
+                    + '<div><span class="badge" style="background:' + meta.color + '"><i class="fas ' + meta.icon + '"></i> ' + esc(meta.label) + '</span> <b>' + esc(e.title || '') + '</b>'
+                    + (e.userName ? ' <span class="small text-muted">— ' + esc(e.userName) + '</span>' : '')
+                    + (e.details ? '<div class="small text-muted mt-1">' + esc(e.details) + '</div>' : '')
+                    + '<div class="text-muted" style="font-size:.7rem">' + esc(e.byName || '') + '</div></div>'
+                    + (canEdit ? '<div class="text-nowrap"><button class="btn btn-sm btn-outline-secondary ms-1" onclick="openCalEntryForm(\'' + esc(id) + '\')">تعديل</button>'
+                        + '<button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteCalEntry(\'' + esc(id) + '\')">حذف</button></div>' : '')
+                    + '</div></div>';
+            }).join('') : '<div class="small text-muted mb-2">مفيش حاجة على اليوم ده لسه.</div>';
+
+            const holidayOn = !!((calendarHolidaysCache || {})[dateStr]);
+            let holidayHtml = '';
+            if (currentUserData && currentUserData.role === 'admin') {
+                holidayHtml = '<div class="alert alert-light border d-flex justify-content-between align-items-center py-2 px-3 small mb-3">'
+                    + '<span>إجازة رسمية (بتتحسب في مسير الرواتب)</span>'
+                    + '<button class="btn btn-sm ' + (holidayOn ? 'btn-danger' : 'btn-outline-danger') + '" onclick="toggleHoliday(\'' + dateStr + '\',' + year + ')">' + (holidayOn ? 'إلغاء الإجازة الرسمية' : 'خليها إجازة رسمية') + '</button></div>';
+            } else if (holidayOn) {
+                holidayHtml = '<div class="alert alert-danger py-2 px-3 small mb-3">اليوم ده إجازة رسمية.</div>';
+            }
+
+            let formHtml = '';
+            if (canEdit) {
+                formHtml = '<hr><h6 class="mb-2">' + (currentCalEntryId ? 'تعديل الإدخال' : 'إضافة على اليوم') + '</h6>'
+                    + '<div class="row g-2"><div class="col-md-3"><select id="calKind" class="form-control">'
+                    + '<option value="event">إيفنت</option><option value="leave">إجازة</option><option value="note">تفاصيل</option><option value="alert">تنبيه</option>'
+                    + '</select></div><div class="col-md-5"><input type="text" id="calTitle" class="form-control" placeholder="العنوان"></div>'
+                    + '<div class="col-md-4"><select id="calUser" class="form-control"><option value="">— لكل الفريق —</option>'
+                    + (allUsers || []).map(u => '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>').join('') + '</select></div>'
+                    + '<div class="col-12"><textarea id="calDetails" class="form-control" rows="2" placeholder="تفاصيل (اختياري)"></textarea></div>'
+                    + '<div class="col-12 d-flex gap-2"><button class="btn btn-success btn-sm" onclick="saveCalEntry()"><i class="fas fa-save"></i> حفظ</button>'
+                    + (currentCalEntryId ? '<button class="btn btn-secondary btn-sm" onclick="openCalEntryForm(\'\')">إلغاء التعديل</button>' : '') + '</div></div>';
+            } else {
+                formHtml = '<div class="small text-muted">الإضافة والتعديل والحذف للأدمن بس.</div>';
+            }
+
+            document.getElementById('detailsModalBody').innerHTML = holidayHtml + listHtml + formHtml;
+            document.getElementById('detailsModalFooter').innerHTML = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>';
+        }
+        function openCalEntryForm(id) {
+            currentCalEntryId = id || '';
+            const e = (calendarDaysCache[currentCalDay] || {})[id] || null;
+            renderCalendarDay();
+            if (e) {
+                const k = document.getElementById('calKind'); if (k) k.value = e.kind || 'event';
+                const t = document.getElementById('calTitle'); if (t) t.value = e.title || '';
+                const dt = document.getElementById('calDetails'); if (dt) dt.value = e.details || '';
+                const u = document.getElementById('calUser'); if (u) u.value = e.userId || '';
+            }
+        }
+        async function saveCalEntry() {
+            if (!canEditCalendar()) return toastr.warning('الإضافة للأدمن بس');
+            const dateStr = currentCalDay;
+            if (!dateStr) return;
+            const kind = String((document.getElementById('calKind') || {}).value || 'event');
+            const title = String((document.getElementById('calTitle') || {}).value || '').trim();
+            const details = String((document.getElementById('calDetails') || {}).value || '').trim();
+            const userId = String((document.getElementById('calUser') || {}).value || '');
+            if (!title) return toastr.warning('اكتب عنوان الإدخال');
+            const user = userId ? (allUsers || []).find(u => u.id === userId) : null;
+            const year = dateStr.slice(0, 4);
+            const payload = {
+                kind: kind, title: title, details: details,
+                userId: userId, userName: user ? user.name : '',
+                at: firebase.database.ServerValue.TIMESTAMP,
+                by: (currentUserData || {}).id || '', byName: (currentUserData || {}).name || ''
+            };
+            try {
+                if (currentCalEntryId) {
+                    await db.ref('settings/calendarDays/' + year + '/' + dateStr + '/' + currentCalEntryId).update(payload);
+                    toastr.success('تم حفظ التعديلات');
+                } else {
+                    await db.ref('settings/calendarDays/' + year + '/' + dateStr).push(payload);
+                    toastr.success('اتضاف على اليوم');
+                    notifyAllAboutDay(dateStr, kind, title, details, user);
+                }
+                currentCalEntryId = '';
+                await reloadCalendarDay(dateStr, year);
+            } catch (err) {
+                console.error('[mozna] فشل حفظ إدخال التقويم', err && (err.code || err.message));
+                toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
+        }
+        async function deleteCalEntry(id) {
+            if (!canEditCalendar()) return toastr.warning('الحذف للأدمن بس');
+            const dateStr = currentCalDay;
+            const e = (calendarDaysCache[dateStr] || {})[id] || {};
+            if (!confirm('تحذف «' + (e.title || 'الإدخال') + '»؟')) return;
+            const year = dateStr.slice(0, 4);
+            try {
+                await db.ref('settings/calendarDays/' + year + '/' + dateStr + '/' + id).remove();
+                toastr.success('اتحذف');
+                await reloadCalendarDay(dateStr, year);
+            } catch (err) {
+                console.error('[mozna] فشل حذف إدخال التقويم', err && (err.code || err.message));
+                toastr.error('مشكلة في الحذف');
+            }
+        }
+        async function reloadCalendarDay(dateStr, year) {
+            try {
+                const snap = await db.ref('settings/calendarDays/' + year + '/' + dateStr).once('value');
+                const val = snap ? snap.val() : null;
+                if (val && typeof val === 'object') calendarDaysCache[dateStr] = val;
+                else delete calendarDaysCache[dateStr];
+            } catch (err) { console.error('[mozna] فشل تحديث كارت اليوم', err && (err.code || err.message)); }
+            renderCalendarDay();
+            loadCalendar();
+        }
+        function notifyAllAboutDay(dateStr, kind, title, details, user) {
+            const meta = calKindMeta(kind);
+            const who = user ? (' لـ ' + user.name) : '';
+            const text = ((currentUserData || {}).name || 'الإدارة') + ' ضاف ' + meta.label + who + ' يوم ' + dateStr + ': ' + title + (details ? ' — ' + details : '');
+            (allUsers || []).forEach(u => {
+                try { sendNotification(u.id, text, { type: 'calendar', kind: kind, link: 'calendar' }); } catch (e) {}
+            });
+        }
         function toggleHoliday(dateStr, year) {
             const ref = db.ref(`settings/calendar/${year}/${dateStr}`);
-            ref.transaction(val => { return val ? null : true; }).then(() => { loadCalendar(); toastr.success('تم تحديث حالة اليوم'); });
+            ref.transaction(val => { return val ? null : true; }).then(() => {
+                loadCalendar();
+                if (currentCalDay === dateStr) reloadHolidayCache(dateStr, year);
+                toastr.success('تم تحديث حالة اليوم');
+            });
         }
-
+        async function reloadHolidayCache(dateStr, year) {
+            try {
+                const snap = await db.ref('settings/calendar/' + year).once('value');
+                calendarHolidaysCache = snap ? (snap.val() || {}) : {};
+            } catch (e) {}
+            renderCalendarDay();
+        }
         function openVisitModal() {
             currentVisitCart = []; currentGpsLoc = null;
             const body = document.getElementById('addModalBody'); const title = document.getElementById('addModalTitle');
