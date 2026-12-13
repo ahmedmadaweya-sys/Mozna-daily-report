@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 10:50</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 11:05</div>
         </div>
     </div>
 
@@ -369,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 10:50</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 11:05</div></div></div>
             </div>
         </div>
     </div>
@@ -1643,35 +1643,40 @@
                         reasons.push("دقة GPS عالية جداً (" + Math.round(accuracy) + "م)");
                     }
 
-                    // إشارة قوية: استجابة فورية جداً مع maximumAge=0
+                    // الدقة الكويسة (GPS حقيقي) شرط إن إشارات السرعة والمسافة تتحسب قوية.
+                    // على لاب/ديسكتوب الموقع تقديري من الشبكة، ففرق IP والاستجابة السريعة طبيعيين ومش دليل تلاعب.
+                    const realGps = accuracy <= 50;
                     if (responseTime < 300) {
-                        strongFlags++;
-                        reasons.push("استجابة فورية جداً (" + responseTime + "ms)");
-                    }
-                    // إشارة ضعيفة: استجابة سريعة
-                    else if (responseTime < 600) {
+                        if (realGps) { strongFlags++; reasons.push("استجابة فورية جداً (" + responseTime + "ms)"); }
+                    } else if (responseTime < 600 && realGps) {
                         weakFlags++;
                         reasons.push("استجابة سريعة (" + responseTime + "ms)");
                     }
 
-                    // إشارة قوية/ضعيفة حسب فرق المسافة بين GPS و IP
+                    // فرق المسافة بين GPS و IP: بيبقى دليل بس لما الإشارة جاية من GPS حقيقي
                     if (ipLoc) {
                         const dist = calculateDistance(lat, lon, ipLoc.lat, ipLoc.lon);
                         if (dist > 100) {
-                            strongFlags++;
-                            reasons.push("تباين كبير بين GPS و IP (" + Math.round(dist) + " كم)");
-                        } else if (dist > 60) {
+                            if (realGps) { strongFlags++; reasons.push("تباين كبير بين GPS و IP (" + Math.round(dist) + " كم)"); }
+                        } else if (dist > 60 && realGps) {
                             weakFlags++;
                             reasons.push("تباين متوسط بين GPS و IP (" + Math.round(dist) + " كم)");
                         }
                     }
 
-                    // يُعتبر مشبوهاً فقط إذا وُجدت إشارة قوية واحدة على الأقل، أو إشارتان ضعيفتان معاً
-                    const suspicious = strongFlags >= 1 || weakFlags >= 2;
+                    // تقديري = الجهاز مش بياخد GPS حقيقي (لاب/ديسكتوب/دقة ضعيفة) أو الفرق جايب من الشبكة
+                    const poorAccuracy = accuracy > 100;
+                    const midAccuracy = accuracy > 50 && accuracy <= 100;
+                    // تلاعب حقيقي = إشارتين قويتين على الأقل، أو إشارة قوية واحدة وبنفس الوقت الدقة كويسة
+                    const goodAccuracy = accuracy > 0 && accuracy <= 50;
+                    const tamper = strongFlags >= 2 || (strongFlags >= 1 && goodAccuracy);
+                    const estimated = !tamper && (poorAccuracy || midAccuracy || weakFlags >= 1);
                     resolve({
                         loc: `https://maps.google.com/?q=${lat},${lon}`,
-                        suspicious,
-                        reason: suspicious ? reasons.join(' | ') : '',
+                        suspicious: tamper,
+                        estimated: estimated,
+                        reason: tamper ? reasons.join(' | ') : '',
+                        note: estimated ? ('الموقع تقديري من الشبكة (دقة ~' + Math.round(accuracy) + ' متر)') : '',
                         accuracy: Math.round(accuracy),
                         responseTime
                     });
@@ -3839,8 +3844,10 @@
         async function fetchGpsForVisit() {
             document.getElementById('gpsStatus').innerHTML = '<span class="text-info">جاري تحديد الموقع بدقة...</span>';
             currentGpsLoc = await getSecureLocation();
-            if (currentGpsLoc.suspicious) document.getElementById('gpsStatus').innerHTML = `<span class="text-danger fw-bold">تحذير: تم رصد تلاعب بالموقع! (${currentGpsLoc.reason})</span>`;
-            else document.getElementById('gpsStatus').innerHTML = `<span class="text-success">تم تسجيل الموقع بنجاح.</span>`;
+            const gpsEl = document.getElementById('gpsStatus');
+            if (currentGpsLoc.suspicious) gpsEl.innerHTML = `<span class="text-danger fw-bold">تحذير: تم رصد تلاعب بالموقع! (${esc(currentGpsLoc.reason)})</span>`;
+            else if (currentGpsLoc.estimated) gpsEl.innerHTML = `<span class="text-warning-emphasis">${esc(currentGpsLoc.note || 'الموقع تقديري من الشبكة')} — مقبول للتسجيل.</span>`;
+            else gpsEl.innerHTML = `<span class="text-success">تم تسجيل الموقع بنجاح${currentGpsLoc.accuracy ? ' (دقة ~' + esc(currentGpsLoc.accuracy) + ' متر)' : ''}.</span>`;
         }
         function addProdToCart() {
             const sel = document.getElementById('prodSelect');
