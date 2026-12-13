@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 10:35</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 10:50</div>
         </div>
     </div>
 
@@ -329,7 +329,7 @@
                         <div class="col-md-3"><label class="form-label small">نوع العميل</label><select id="custTypeFilter" class="form-control" onchange="renderCustomers()"><option value="">كل الأنواع</option><option>دعم فني</option><option>مبيعات</option><option>أون لاين</option><option>معارض</option><option>تاجر</option><option>موزع</option><option>منفذ بيع</option><option>جمعية</option><option>مزارع</option><option>أخرى</option></select></div>
                         <div class="col-md-5"><div class="small text-muted" id="custCount"></div></div>
                     </div></div>
-                    <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle" id="customersTable"><thead><tr><th>العميل</th><th>النوع</th><th>التليفون</th><th>المنطقة</th><th>المندوب</th><th>فواتير</th><th>إجراءات</th></tr></thead><tbody id="customersTbody"></tbody></table></div></div>
+                    <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle" id="customersTable"><thead><tr><th>العميل</th><th>النوع</th><th>التليفون</th><th>المنطقة</th><th>مساحة الأرض</th><th>المندوب</th><th>فواتير</th><th>إجراءات</th></tr></thead><tbody id="customersTbody"></tbody></table></div></div>
                 </div>
                 <div id="tasksSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المهام</h2><div id="tasksActions"></div></div><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tasksActive">نشطة</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tasksLate">متأخرة</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tasksDone">منتهية</a></li></ul><div class="tab-content"><div class="tab-pane fade show active" id="tasksActive"><div class="row mt-3" id="tasksListActive"></div></div><div class="tab-pane fade" id="tasksLate"><div class="row mt-3" id="tasksListLate"></div></div><div class="tab-pane fade" id="tasksDone"><div class="row mt-3" id="tasksListDone"></div></div></div></div>
                 <div id="requestsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المشتريات</h2><div id="requestsActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="requestsTable"><thead><tr><th>رقم</th><th>الصنف</th><th>الكمية</th><th>طالب الطلب</th><th>موجه لـ</th><th>الحالة</th></tr></thead><tbody id="requestsTbody"></tbody></table></div></div></div>
@@ -369,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 10:35</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 10:50</div></div></div>
             </div>
         </div>
     </div>
@@ -2311,8 +2311,11 @@
                 return rows;
             }
             if (key === 'customers') {
-                const rows = [['العميل', 'النوع', 'التليفون', 'العنوان', 'المنطقة', 'المندوب', 'عدد الفواتير']];
-                (allCustomers || []).forEach(c => rows.push([c.name || '', c.type || '', c.phone || '', c.address || '', c.area || c.region || '', c.repName || c.rep || '', customerInvoices(c.id).length]));
+                const rows = [['العميل', 'النوع', 'التليفون', 'العنوان', 'المنطقة', 'المندوب', 'عدد الفواتير', 'مساحة الأرض', 'الوحدة', 'المكافئ بالمتر المربع']];
+                (allCustomers || []).forEach(c => {
+                    const lv = (c.land !== undefined && c.land !== '') ? c.land : c.landArea;
+                    rows.push([c.name || '', c.type || '', c.phone || '', c.address || '', c.area || c.region || '', c.repName || c.rep || '', customerInvoices(c.id).length, lv === undefined || lv === null ? '' : lv, lv === undefined || lv === null || lv === '' ? '' : (c.landUnit || 'متر'), lv === undefined || lv === null || lv === '' ? '' : landM2(lv, c.landUnit)]);
+                });
                 return rows;
             }
             if (key === 'hr') {
@@ -3798,7 +3801,7 @@
                     <h6>بيانات العميل الجديد</h6>
                     <input type="text" id="custName" class="form-control mb-2" placeholder="اسم العميل">
                     <select id="custType" class="form-control mb-2"><option value="تاجر">تاجر</option><option value="موزع">موزع</option><option value="منفذ بيع">منفذ بيع</option><option value="جمعية">جمعية</option><option value="مزارع">مزارع</option><option value="أخرى">أخرى</option></select>
-                    <div id="farmerFields"><input type="text" id="custCrop" class="form-control mb-2" placeholder="نوع المحصول"><input type="text" id="custLand" class="form-control mb-2" placeholder="مساحة الأرض"></div>
+                    <div id="farmerFields"><input type="text" id="custCrop" class="form-control mb-2" placeholder="نوع المحصول"><label class="form-label small mb-0">مساحة الأرض</label>${landFieldsHtml('cust', '', 'متر')}</div>
                     <input type="text" id="custPhone" class="form-control mb-2" placeholder="التليفون">
                 </div>
                 <div class="mb-3 border p-3 rounded bg-light">
@@ -3866,7 +3869,13 @@
                 custPhone = document.getElementById('custPhone').value; custType = document.getElementById('custType').value;
                 const newCustRef = db.ref('customers').push();
                 let custData = { name: custName, type: custType, phone: custPhone };
-                if(custType === 'مزارع') { custData.crop = document.getElementById('custCrop').value; custData.land = document.getElementById('custLand').value; }
+                if(custType === 'مزارع') {
+                    custData.crop = document.getElementById('custCrop').value;
+                    const lf = landFieldsValue('cust');
+                    custData.land = lf.land;
+                    custData.landUnit = lf.landUnit;
+                    custData.landM2 = landM2(lf.land, lf.landUnit);
+                }
                 await newCustRef.set(custData); custId = newCustRef.key;
             } else { const c = allCustomers.find(c => c.id === custId); custName = c ? c.name : ''; custPhone = c ? c.phone : ''; custType = c ? c.type : ''; }
             
@@ -4223,6 +4232,27 @@
             document.getElementById('leavesActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('leavesTable', 'الإجازات')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button>` : ''} ${isAdmin ? `<button onclick="openAddModal('leave_admin')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إجازة لموظف</button>` : `<button onclick="openAddModal('leave')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> طلب إجازة</button>`}`;
         }
         const CUSTOMER_TYPES = ['دعم فني', 'مبيعات', 'أون لاين', 'معارض', 'تاجر', 'موزع', 'منفذ بيع', 'جمعية', 'مزارع', 'أخرى'];
+        // وحدات مساحة الأرض: فدان = 24 قيراط = 4200 متر مربع
+        const LAND_UNITS = { 'متر': 1, 'قيراط': 175, 'فدان': 4200 };
+        function landM2(v, unit) { return round2(num(v) * (LAND_UNITS[unit] || 1)); }
+        function landText(v, unit) {
+            if (v === undefined || v === null || String(v).trim() === '') return '—';
+            const u = unit || 'متر';
+            return esc(v) + ' ' + esc(u) + ' (≈ ' + esc(landM2(v, u)) + ' م²)';
+        }
+        function landUnitOptions(sel) {
+            return ['متر', 'قيراط', 'فدان'].map(u => '<option ' + ((sel || 'متر') === u ? 'selected' : '') + '>' + u + '</option>').join('');
+        }
+        function landFieldsHtml(prefix, v, unit) {
+            return '<div class="row g-2 mb-2"><div class="col-7"><input type="number" step="0.01" min="0" id="' + prefix + 'Land" class="form-control" placeholder="مساحة الأرض" value="' + esc(v === undefined || v === null ? '' : v) + '"></div>'
+                + '<div class="col-5"><select id="' + prefix + 'LandUnit" class="form-control">' + landUnitOptions(unit) + '</select></div></div>'
+                + '<div class="small text-muted mb-2">فدان = 24 قيراط = 4200 متر مربع.</div>';
+        }
+        function landFieldsValue(prefix) {
+            const a = document.getElementById(prefix + 'Land');
+            const u = document.getElementById(prefix + 'LandUnit');
+            return { land: a ? String(a.value || '') : '', landUnit: u ? u.value : 'متر' };
+        }
         function customerInvoices(id) {
             return (allVisits || []).filter(v => v && v.custId === id);
         }
@@ -4241,9 +4271,10 @@
                 const inv = customerInvoices(c.id);
                 let act = `<button onclick="event.stopPropagation(); openEditModal('customer','${c.id}')" class="btn btn-sm btn-success"><i class="fas fa-edit"></i></button>`;
                 if (currentUserData.role === 'admin') act += ` <button onclick="event.stopPropagation(); openDeleteModal('${c.id}','customers')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>`;
-                html += `<tr style="cursor:pointer" onclick="openCustomerFile('${c.id}')"><td class="fw-bold">${esc(c.name)}</td><td>${c.type ? '<span class="badge bg-info text-dark">' + esc(c.type) + '</span>' : '<span class="text-muted">—</span>'}</td><td>${esc(c.phone || '—')}</td><td>${esc(c.area || c.region || '—')}</td><td>${esc(c.repName || c.rep || '—')}</td><td>${inv.length ? inv.length : '—'}</td><td class="text-nowrap">${act}</td></tr>`;
+                const lv = (c.land !== undefined && c.land !== '') ? c.land : c.landArea;
+                html += `<tr style="cursor:pointer" onclick="openCustomerFile('${c.id}')"><td class="fw-bold">${esc(c.name)}</td><td>${c.type ? '<span class="badge bg-info text-dark">' + esc(c.type) + '</span>' : '<span class="text-muted">—</span>'}</td><td>${esc(c.phone || '—')}</td><td>${esc(c.area || c.region || '—')}</td><td>${landText(lv, c.landUnit)}</td><td>${esc(c.repName || c.rep || '—')}</td><td>${inv.length ? inv.length : '—'}</td><td class="text-nowrap">${act}</td></tr>`;
             });
-            tb.innerHTML = html || '<tr><td colspan="7" class="text-center text-muted">مفيش عملاء مطابقين.</td></tr>';
+            tb.innerHTML = html || '<tr><td colspan="8" class="text-center text-muted">مفيش عملاء مطابقين.</td></tr>';
             const cnt = document.getElementById('custCount');
             if (cnt) {
                 const byType = {};
@@ -4270,6 +4301,7 @@
                 + '<tr><th>التليفون</th><td>' + esc(c.phone || '—') + '</td></tr>'
                 + '<tr><th>العنوان / المنطقة</th><td>' + esc((c.address || '') + (c.area || c.region ? ' — ' + (c.area || c.region) : '')) + '</td></tr>'
                 + '<tr><th>المندوب</th><td>' + esc(c.repName || c.rep || '—') + '</td></tr>'
+                + '<tr><th>مساحة الأرض</th><td>' + landText(c.land !== undefined && c.land !== '' ? c.land : c.landArea, c.landUnit) + '</td></tr>'
                 + '<tr><th>معتمد / معلق</th><td>' + esc(paid) + ' جنيه معتمد — <b>' + esc(pend) + '</b> فاتورة معلقة</td></tr>'
                 + (c.notes ? '<tr><th>ملاحظات</th><td>' + esc(c.notes) + '</td></tr>' : '')
                 + '</tbody></table></div>'
@@ -5491,7 +5523,7 @@
                 body.innerHTML = `<input type="text" id="newName" class="form-control mb-2" placeholder="الاسم"><input type="email" id="newEmail" class="form-control mb-2" placeholder="البريد"><input type="password" id="newPassword" class="form-control mb-2" placeholder="كلمة المرور"><input type="text" id="newPhone" class="form-control mb-2" placeholder="التليفون"><input type="date" id="newHireDate" class="form-control mb-2"><input type="text" id="newJobTitle" class="form-control mb-2" placeholder="المسمى الوظيفي"><input type="number" id="newSalary" class="form-control mb-2" placeholder="الراتب الأساسي"><label>الأقسام</label><div class="mb-2 border p-2 rounded">${depCheckboxes}</div><select id="newRole" class="form-control"><option value="user">مستخدم</option><option value="manager">مدير قسم</option><option value="admin">مدير عام</option></select>`;
             } else if (type === 'customer') {
                 title.innerText = 'عميل جديد';
-                body.innerHTML = `<input type="text" id="custName" class="form-control mb-2" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custType" class="form-control mb-2">${CUSTOMER_TYPES.map(t => '<option>' + esc(t) + '</option>').join('')}</select><input type="text" id="custPhone" class="form-control mb-2" placeholder="التليفون"><input type="text" id="custArea" class="form-control mb-2" placeholder="المنطقة"><input type="text" id="custAddress" class="form-control mb-2" placeholder="العنوان"><textarea id="custNotes" class="form-control mb-2" placeholder="ملاحظات"></textarea>`;
+                body.innerHTML = `<input type="text" id="custName" class="form-control mb-2" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custType" class="form-control mb-2">${CUSTOMER_TYPES.map(t => '<option>' + esc(t) + '</option>').join('')}</select><input type="text" id="custPhone" class="form-control mb-2" placeholder="التليفون"><input type="text" id="custArea" class="form-control mb-2" placeholder="المنطقة"><input type="text" id="custAddress" class="form-control mb-2" placeholder="العنوان"><label class="form-label small mb-0">مساحة الأرض (اختياري)</label>${landFieldsHtml('custNew', '', 'متر')}<textarea id="custNotes" class="form-control mb-2" placeholder="ملاحظات"></textarea>`;
             } else if (type === 'department') {
                 title.innerText = 'إضافة قسم';
                 let opts = '<option value="">--</option>'; allUsers.forEach(u => opts += `<option value="${esc(u.name)}">${esc(u.name)}</option>`);
@@ -5570,6 +5602,9 @@
                     area: (document.getElementById('custArea') || {}).value || '',
                     address: (document.getElementById('custAddress') || {}).value || '',
                     notes: (document.getElementById('custNotes') || {}).value || '',
+                    land: landFieldsValue('custNew').land,
+                    landUnit: landFieldsValue('custNew').landUnit,
+                    landM2: landM2(landFieldsValue('custNew').land, landFieldsValue('custNew').landUnit),
                     createdBy: (currentUserData || {}).name || '',
                     createdAt: new Date().toISOString()
                 }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('اتضاف العميل'); })
@@ -5686,7 +5721,7 @@
             else if (type === 'customer') {
                 title.innerText = 'تعديل عميل';
                 const opts = CUSTOMER_TYPES.map(t => '<option ' + ((data.type || '') === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('');
-                body.innerHTML = `<input type="text" id="custNameEdit" class="form-control mb-2" value="${esc(data.name)}" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custTypeEdit" class="form-control mb-2">${opts}</select><input type="text" id="custPhoneEdit" class="form-control mb-2" value="${esc(data.phone || '')}" placeholder="التليفون"><input type="text" id="custAreaEdit" class="form-control mb-2" value="${esc(data.area || data.region || '')}" placeholder="المنطقة"><input type="text" id="custAddressEdit" class="form-control mb-2" value="${esc(data.address || '')}" placeholder="العنوان"><textarea id="custNotesEdit" class="form-control mb-2" placeholder="ملاحظات">${esc(data.notes || '')}</textarea>`;
+                body.innerHTML = `<input type="text" id="custNameEdit" class="form-control mb-2" value="${esc(data.name)}" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custTypeEdit" class="form-control mb-2">${opts}</select><input type="text" id="custPhoneEdit" class="form-control mb-2" value="${esc(data.phone || '')}" placeholder="التليفون"><input type="text" id="custAreaEdit" class="form-control mb-2" value="${esc(data.area || data.region || '')}" placeholder="المنطقة"><input type="text" id="custAddressEdit" class="form-control mb-2" value="${esc(data.address || '')}" placeholder="العنوان"><label class="form-label small mb-0">مساحة الأرض</label>${landFieldsHtml('custEdit', data.land, data.landUnit)}<textarea id="custNotesEdit" class="form-control mb-2" placeholder="ملاحظات">${esc(data.notes || '')}</textarea>`;
             }
             else if (type === 'inventory') { title.innerText='تعديل صنف'; body.innerHTML = `<input type="text" id="invName" class="form-control mb-2" value="${esc(data.name)}"><select id="invCategory" class="form-control mb-2"><option ${data.category==='مواد خام'?'selected':''}>مواد خام</option><option ${data.category==='منتج نهائي'?'selected':''}>منتج نهائي</option></select><select id="invSize" class="form-control mb-2"><option ${data.size==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.size==='طن'?'selected':''}>طن</option><option ${data.size==='لتر'?'selected':''}>لتر</option></select><input type="number" id="invQty" class="form-control mb-2" value="${esc(data.qty)}">`; }
             else if (type === 'department') { title.innerText='تعديل قسم'; body.innerHTML = `<input type="text" id="depName" class="form-control mb-2" value="${esc(data.name)}"><input type="text" id="depManager" class="form-control mb-2" value="${esc(data.managerName || '')}"><textarea id="depDesc" class="form-control">${esc(data.desc || '')}</textarea>`; }
@@ -5720,7 +5755,10 @@
                 if (fileInput && fileInput.files[0]) { toastr.info('جاري رفع الصورة...'); upd.photoURL = await uploadFile(fileInput.files[0]); }
             }
             else if (t === 'inventory') { upd = { name: document.getElementById('invName').value, category: document.getElementById('invCategory').value, size: document.getElementById('invSize').value, qty: document.getElementById('invQty').value }; }
-            else if (t === 'customers') { upd = { name: document.getElementById('custNameEdit').value, type: (document.getElementById('custTypeEdit') || {}).value || '', phone: (document.getElementById('custPhoneEdit') || {}).value || '', area: (document.getElementById('custAreaEdit') || {}).value || '', address: (document.getElementById('custAddressEdit') || {}).value || '', notes: (document.getElementById('custNotesEdit') || {}).value || '' }; }
+            else if (t === 'customers') {
+                const lfE = landFieldsValue('custEdit');
+                upd = { name: document.getElementById('custNameEdit').value, type: (document.getElementById('custTypeEdit') || {}).value || '', phone: (document.getElementById('custPhoneEdit') || {}).value || '', area: (document.getElementById('custAreaEdit') || {}).value || '', address: (document.getElementById('custAddressEdit') || {}).value || '', notes: (document.getElementById('custNotesEdit') || {}).value || '', land: lfE.land, landUnit: lfE.landUnit, landM2: landM2(lfE.land, lfE.landUnit) };
+            }
             else if (t === 'departments') { upd = { name: document.getElementById('depName').value, managerName: document.getElementById('depManager').value, desc: document.getElementById('depDesc').value }; }
             else if (t === 'productsSettings') { upd = { name: document.getElementById('prod_name_edit').value, unit: document.getElementById('prod_unit_edit').value, price: document.getElementById('prod_price_edit').value }; }
             else if (t === 'rawMaterials') { upd = { name: document.getElementById('raw_name_edit').value, size: document.getElementById('raw_size_edit').value, qty: document.getElementById('raw_qty_edit').value }; }
