@@ -60,8 +60,24 @@
         .calendar-table td { position: relative; }
         .calendar-table td.has-entries { cursor: pointer; box-shadow: inset 0 0 0 1px #d86c24; }
         .cal-dot { display: inline-block; min-width: 13px; height: 13px; line-height: 13px; border-radius: 7px; background: #d86c24; color: #fff; font-size: .55rem; margin-inline-start: 2px; padding: 0 2px; }
-        .hr-card { transition: 0.2s; cursor: pointer; position: relative; }
-        .hr-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15); }
+        .hr-card { transition: box-shadow .18s ease, transform .18s ease; cursor: pointer; position: relative; border: 1px solid var(--moz-line); border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(12,84,36,.06); overflow: hidden; }
+        .hr-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,84,36,.13); border-color: #cfe0d3; }
+        .hr-card .card-body { padding: 14px; }
+        .hr-checkbox { position: absolute; top: 10px; left: 10px; z-index: 3; margin: 0; }
+        .hr-avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; font-weight: 800; font-size: 15px; color: #fff; background: linear-gradient(135deg, var(--moz-green) 0%, var(--moz-green-dark) 100%); letter-spacing: .5px; box-shadow: 0 2px 6px rgba(12,84,36,.25); }
+        .hr-avatar-img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; border: 2px solid var(--moz-green-soft); }
+        .hr-name { font-weight: 800; font-size: .95rem; color: var(--moz-ink); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hr-chip { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-weight: 700; background: var(--moz-green-soft); color: var(--moz-green-dark); border: 1px solid #d3e6da; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hr-status { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--moz-muted); margin: 10px 0 6px; }
+        .hr-dot { width: 8px; height: 8px; border-radius: 50%; background: #c9c3b4; flex: 0 0 auto; }
+        .hr-dot.on { background: var(--moz-green-bright); box-shadow: 0 0 0 3px rgba(108,180,72,.18); }
+        .hr-dot.adm { background: var(--moz-gold); box-shadow: 0 0 0 3px rgba(204,168,48,.2); }
+        .hr-salary { display: flex; align-items: baseline; gap: 5px; padding: 8px 10px; border-radius: 10px; background: var(--moz-cream); border: 1px solid var(--moz-line); }
+        .hr-salary .hr-amount { font-weight: 800; font-size: 1.15rem; color: var(--moz-green-dark); line-height: 1; }
+        .hr-salary .hr-cur { font-size: .72rem; color: var(--moz-muted); font-weight: 700; }
+        .hr-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--moz-line); }
+        .hr-actions .btn { padding: 2px 8px; font-size: .75rem; line-height: 1.6; }
+        @media (max-width: 575.98px) { .hr-card .card-body { padding: 12px; } .hr-avatar, .hr-avatar-img { width: 40px; height: 40px; font-size: 13px; } .hr-salary .hr-amount { font-size: 1.05rem; } }
         .hr-checkbox { position: absolute; top: 10px; left: 10px; width: 20px; height: 20px; }
         select option { color: #000 !important; background-color: #fff !important; }
     </style>
@@ -251,7 +267,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:05 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:25 م</div>
         </div>
     </div>
 
@@ -401,7 +417,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:05 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:25 م</div></div></div>
             </div>
         </div>
     </div>
@@ -2246,6 +2262,13 @@
         function openEditMyProfileModal() { openEditModal('user', currentUserData.id); }
 
         // HR MODULE
+        // أول حرفين من الاسم للأفاتار
+        function hrInitials(name) {
+            const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+            if (!parts.length) return '؟';
+            if (parts.length === 1) return parts[0].slice(0, 2);
+            return (parts[0][0] || '') + (parts[1][0] || '');
+        }
         async function renderHRCards() {
             const isAdmin = currentUserData.role === 'admin' || currentUserData.role === 'manager';
             const container = document.getElementById('hrCardsContainer');
@@ -2299,7 +2322,36 @@
                     if (taskHours < 5.6) prodFlag = '<span class="badge bg-danger mt-2">إنتاجية منخفضة</span>';
                 }
 
-                html += `<div class="col-md-3 mb-3"><div class="card hr-card h-100" onclick="openHRProfile('${u.id}')"><input type="checkbox" class="form-check-input hr-checkbox" value="${u.id}" onclick="event.stopPropagation()" onchange="updateHRSelectedCount()"><div class="card-body text-center"><img src="${imgSrc}" class="profile-pic mb-2"><h5>${esc(u.name)} <span class="status-dot bg-${statusColor}"></span></h5><p class="small text-muted">${esc(u.jobTitle || 'موظف')}</p><p class="small text-muted">الراتب: ${getSalary(u) || '-'} جنيه</p>${prodFlag}</div></div></div>`;
+                const initials = hrInitials(u.name);
+                const photo = safeImg(u.photoURL);
+                const avatarHtml = photo ? `<img src="${photo}" class="hr-avatar-img" alt="">` : `<div class="hr-avatar">${esc(initials)}</div>`;
+                const deptLabel = ((u.departments || []).filter(Boolean)[0]) || u.jobTitle || 'موظف';
+                const isAdm = u.role === 'admin';
+                const dotCls = isAdm ? 'adm' : (isCheckedIn ? 'on' : '');
+                const statusTxt = isAdm ? 'إدارة' : (isCheckedIn ? 'حاضر اليوم' : 'لم يسجل حضور');
+                const canEdit = isAdmin || u.id === currentUserData.id;
+                const acts = `<div class="hr-actions">
+                        ${canEdit ? `<button class="btn btn-light border" title="تعديل" onclick="event.stopPropagation(); openEditModal('user','${u.id}')"><i class="fas fa-pen"></i></button>` : ''}
+                        ${isAdmin ? `<button class="btn btn-light border" title="${u.suspended ? 'تفعيل' : 'إيقاف'}" onclick="event.stopPropagation(); toggleUserSuspend('${u.id}')"><i class="fas ${u.suspended ? 'fa-user-check' : 'fa-user-slash'}"></i></button>` : ''}
+                        ${isAdmin ? `<button class="btn btn-light border text-danger" title="حذف" onclick="event.stopPropagation(); openDeleteModal('${u.id}','users')"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>`;
+                html += `<div class="col-12 col-sm-6 col-lg-4 col-xl-3 mb-3 d-flex">
+                    <div class="card hr-card w-100" onclick="openHRProfile('${u.id}')">
+                        <input type="checkbox" class="form-check-input hr-checkbox" value="${u.id}" onclick="event.stopPropagation()" onchange="updateHRSelectedCount()">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex align-items-center gap-2">
+                                ${avatarHtml}
+                                <div style="min-width:0; flex:1;">
+                                    <div class="hr-name" title="${esc(u.name)}">${esc(u.name)}</div>
+                                    <span class="hr-chip" title="${esc(deptLabel)}">${esc(deptLabel)}</span>
+                                </div>
+                            </div>
+                            <div class="hr-status"><span class="hr-dot ${dotCls}"></span>${esc(statusTxt)}</div>
+                            <div class="hr-salary"><span class="hr-amount">${esc(getSalary(u) || '—')}</span><span class="hr-cur">جنيه</span></div>
+                            ${prodFlag ? `<div class="mt-2">${prodFlag}</div>` : ''}
+                            ${acts}
+                        </div>
+                    </div></div>`;
             });
             container.innerHTML = html || '<p class="text-muted">لا يوجد موظفين</p>';
             updateHRSelectedCount();
