@@ -12,13 +12,17 @@ jobs:
   send:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+      FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: تخطي لحد ما مفتاح الإشعارات يتضاف
+        if: ${{ env.FCM_SERVICE_ACCOUNT == '' }}
+        run: echo 'FCM_SERVICE_ACCOUNT مش موجود — التذكيرات لسه مش مفعّلة، والتشغيل بيتخطى.'
       - name: Send due reminders
-        env:
-          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
-          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+        if: ${{ env.FCM_SERVICE_ACCOUNT != '' }}
         run: node send-reminders.mjs
