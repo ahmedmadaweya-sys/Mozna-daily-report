@@ -244,7 +244,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 11:25</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 11:50</div>
         </div>
     </div>
 
@@ -369,7 +369,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 11:25</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 11:50</div></div></div>
             </div>
         </div>
     </div>
@@ -3912,7 +3912,15 @@
         }
 
         function loadData() {
-            db.ref('users').on('value', snap => { allUsers = []; snap.forEach(child => { const u = child.val(); u.id = child.key; allUsers.push(u); }); renderUsers(); loadAdminStats(); migrateSalaries(); applyCommissionOfficersOnce(); purgePlainPasswordsOnce().catch(() => {}); });
+            db.ref('users').on('value', snap => {
+                allUsers = [];
+                snap.forEach(child => { const u = child.val() || {}; u.id = child.key; allUsers.push(u); });
+                try { renderUsers(); } catch (e) { console.error('[mozna] فشل رسم المستخدمين', e); }
+                try { loadAdminStats(); } catch (e) { console.error('[mozna] فشل إحصاءات الإدارة', e); }
+                try { migrateSalaries(); } catch (e) { console.error('[mozna] فشل ميجريشن الرواتب', e); }
+                try { applyCommissionOfficersOnce(); } catch (e) { console.error('[mozna] فشل ميجريشن العمولة', e); }
+                purgePlainPasswordsOnce().catch(() => {});
+            });
             // الرواتب في عقدة منفصلة: المدير بس بيقدر يقراها كلها، والموظف بيقرا راتبه هو
             if (currentUserData && (currentUserData.role === 'admin' || currentUserData.role === 'manager')) {
                 db.ref('salaries').on('value', snap => { allSalaries = snap.val() || {}; renderUsers(); migrateSalaries(); });
@@ -3965,6 +3973,8 @@
         function statDay(w) { return w ? w.toLocaleDateString('en-CA') : ''; }
         function statFmt(w) { return w ? w.toLocaleDateString('ar-EG') : '—'; }
         function statTable(heads, rows, empty) {
+            // أي صف جوه نافذة تفاصيل وله onclick يبان قابل للضغط
+            try { setTimeout(function () { document.querySelectorAll('#detailsModalBody tbody tr[onclick]').forEach(function (tr) { tr.style.cursor = 'pointer'; }); }, 0); } catch (e) {}
             const h = heads.map(x => '<th>' + esc(x) + '</th>').join('');
             const b = rows || '<tr><td colspan="' + heads.length + '" class="text-muted small">' + esc(empty || 'مفيش سجلات.') + '</td></tr>';
             return '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr>' + h + '</tr></thead><tbody>' + b + '</tbody></table></div>';
@@ -3992,7 +4002,7 @@
                 body = statHead(sum.toFixed(0), 'جنيه', 'success', 'مجموع صافي <b>' + esc(approved.length) + '</b> فاتورة معتمدة النهاردة. الرقم ده هو اللي على الكارت.')
                     + statTable(['المندوب', 'العميل', 'الإجمالي', 'الصافي', 'الوقت'], approved.map(v => {
                         const w = statDate(v);
-                        return '<tr><td>' + esc(v.repName) + '</td><td>' + esc(v.custName) + '</td><td>' + esc(statNum(v.total)) + '</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(w ? w.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—') + '</td></tr>';
+                        return '<tr style="cursor:pointer" onclick="openFromStatDetails(\'invoice\',\'' + esc(v.id) + '\')"><td>' + esc(v.repName) + '</td><td>' + esc(v.custName) + '</td><td>' + esc(statNum(v.total)) + '</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(w ? w.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—') + '</td></tr>';
                     }).join(''), 'مفيش فواتير معتمدة النهاردة.')
                     + (pending.length ? statGap('فيه <b>' + esc(pending.length) + '</b> فاتورة النهاردة لسه بانتظار الاعتماد، بإجمالي ' + esc(pending.reduce((a, v) => a + statNum(v.net), 0)) + ' جنيه، ومش داخلة في الرقم.') : '')
                     + (todays.length ? '' : statGap('مفيش أي فاتورة اتسجلت النهاردة لسه.'));
@@ -5840,7 +5850,35 @@
         }
 
         function openDeleteModal(id, type) { currentDelete = { id, type }; showModalSafe(document.getElementById('deleteModal')); }
-        function confirmDelete() { db.ref(currentDelete.type + '/' + currentDelete.id).remove().then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteModal')).hide(); toastr.success('تم الحذف'); }); }
+        async function confirmDelete() {
+            if (!currentDelete || !currentDelete.type || !currentDelete.id) return;
+            const modalEl = document.getElementById('deleteModal');
+            const btn = modalEl ? modalEl.querySelector('.modal-footer .btn-danger') : null;
+            const oldTxt = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = 'جاري الحذف...'; }
+            const done = function () {
+                if (btn) { btn.disabled = false; btn.innerHTML = oldTxt; }
+                try { bootstrap.Modal.getOrCreateInstance(modalEl).hide(); } catch (e) {}
+                setTimeout(function () {
+                    document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                    document.body.classList.remove('modal-open');
+                    document.body.style.overflow = '';
+                    document.body.style.paddingRight = '';
+                }, 350);
+            };
+            try {
+                await withTimeout(db.ref(currentDelete.type + '/' + currentDelete.id).remove(), 12000, 'delete');
+                if (currentDelete.type === 'users') {
+                    try { await withTimeout(db.ref('salaries/' + currentDelete.id).remove(), 8000, 'salary'); } catch (e) {}
+                }
+                toastr.success('تم الحذف');
+            } catch (err) {
+                console.error('[mozna] فشل الحذف', currentDelete && currentDelete.type, err && (err.code || err.message));
+                toastr.error('مشكلة في الحذف: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            } finally {
+                done();
+            }
+        }
 
         function loadReports() {
             if (!can('view', 'reports')) {
