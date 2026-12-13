@@ -251,7 +251,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 2:35 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:05 م</div>
         </div>
     </div>
 
@@ -401,7 +401,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 2:35 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:05 م</div></div></div>
             </div>
         </div>
     </div>
@@ -4508,7 +4508,11 @@
             if (can('approve', 'visits') && v.status === 'pending_approval') {
                 bodyHtml += `<hr><h6>تطبيق خصم واعتماد</h6><div class="input-group"><input type="number" id="discountInput" class="form-control" value="${esc(v.discount || 0)}" min="0" max="${num(appRules.invoice.maxDiscount)}"><span class="input-group-text">%</span><button class="btn btn-success" onclick="approveInvoice('${id}')">اعتماد</button><button class="btn btn-danger" onclick="rejectInvoice('${id}')">رفض</button></div>`;
             }
-            document.getElementById('detailsModalBody').innerHTML = bodyHtml;
+            let preview = '';
+            try {
+                preview = `<div class="mt-3"><div class="small text-muted mb-1">معاينة الفاتورة (زي اللي هتطلع في الطباعة)</div><iframe title="معاينة الفاتورة" style="width:100%;height:70vh;border:1px solid var(--moz-line);border-radius:10px;background:#fff;" srcdoc="${esc(buildInvoiceHtml(v))}"></iframe></div>`;
+            } catch (e) { preview = ''; }
+            document.getElementById('detailsModalBody').innerHTML = bodyHtml + preview;
             let footer = `<button class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>`;
             if (isAdmin) footer += `<button class="btn btn-danger" onclick="openDeleteModal('${id}','visits')"><i class="fas fa-trash"></i> حذف</button>`;
             if (v.status === 'approved') footer += `<button class="btn btn-danger" onclick="exportInvoicePDF('${id}')"><i class="fas fa-file-pdf"></i> تصدير PDF</button>`;
@@ -4546,6 +4550,12 @@
         }
 
         // ===== قالب الفاتورة (طباعة/PDF من المتصفح: العربي بيطلع سليم) =====
+        // شعار الفاتورة: الشعار المرفوع، وإلا شعار التطبيق
+        function invoiceLogoSrc() {
+            try { if (companyLogo && safeImg(companyLogo)) return safeImg(companyLogo); } catch (e) {}
+            try { if (typeof labLogo === 'string' && /^data:image\//.test(labLogo)) return labLogo; } catch (e) {}
+            return 'https://ahmedmadaweya-sys.github.io/Mozna-daily-report/icon.svg';
+        }
         function buildInvoiceHtml(v) {
             const statusTxt = v.status === 'pending_approval' ? 'بانتظار الاعتماد' : (v.status === 'rejected' ? 'مرفوضة' : 'معتمدة');
             const invNo = v.invoiceNo || (v.num ? ('Moz ' + String(v.num).padStart(3, '0')) : '—');
@@ -4556,42 +4566,51 @@
                 const lineTotal = c.lineTotal !== undefined ? num(c.lineTotal) : (num(c.total) || round2(qty * price));
                 return '<tr class="' + (i % 2 ? 'alt' : '') + '"><td class="item">' + esc(c.name || '') + '</td><td class="c">' + esc(qty) + ' ' + esc(c.unit || '') + '</td><td class="c">' + esc(price) + '</td><td class="c b">' + esc(round2(lineTotal)) + '</td></tr>';
             }).join('');
-            const logo = companyLogo ? '<img class="logo" src="' + safeImg(companyLogo) + '" alt="logo">' : '';
+            const logoSrc = invoiceLogoSrc();
             return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ' + esc(invNo) + '</title>'
                 + '<style>'
                 + '@page{size:A4;margin:12mm}'
                 + '*{box-sizing:border-box}'
-                + 'body{font-family:"Segoe UI",Tahoma,"Cairo",Arial,sans-serif;color:#1f2a24;margin:0;padding:0;direction:rtl}'
-                + '.sheet{max-width:820px;margin:0 auto;padding:10px}'
-                + '.head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:3px solid #0c5424;padding-bottom:12px;margin-bottom:14px}'
-                + '.brand{display:flex;gap:10px;align-items:center}'
-                + '.logo{max-height:64px;max-width:170px}'
-                + '.brand h1{font-size:19px;margin:0;color:#0c5424}'
-                + '.brand p{margin:2px 0 0;font-size:11px;color:#5d6057}'
-                + '.meta{text-align:left;font-size:12px;line-height:1.7}'
-                + '.meta .no{font-size:15px;font-weight:700;color:#0c5424}'
-                + '.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;background:#e8f1ea;color:#0c5424;font-weight:700}'
-                + '.pill.wait{background:#fff3cd;color:#7a5b00}.pill.rej{background:#fde2e1;color:#a02020}'
+                + 'html,body{margin:0;padding:0}'
+                + 'body{font-family:"Segoe UI",Tahoma,"Cairo",Arial,sans-serif;color:#2a2b26;direction:rtl;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+                // ووتر مارك: شعار شفاف خفيف بيتكرر في كل الصفحات
+                + '.wm{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("' + logoSrc + '");background-repeat:repeat;background-position:center top;background-size:150px 150px;opacity:.05}'
+                + '.sheet{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:14px 16px 18px}'
+                + '.topline{height:6px;border-radius:3px;background:linear-gradient(90deg,#0c5424 0%,#0c5424 62%,#cca830 62%,#cca830 100%);margin-bottom:14px}'
+                + '.head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 14px;background:#fff;border:1px solid #e6e0d0;border-top:3px solid #0c5424;border-radius:12px}'
+                + '.brand{display:flex;gap:12px;align-items:center;min-width:0}'
+                + '.logo{max-height:64px;max-width:170px;display:block}'
+                + '.brand h1{font-size:19px;margin:0;color:#0c5424;letter-spacing:0}'
+                + '.brand p{margin:3px 0 0;font-size:11px;color:#6f7268}'
+                + '.meta{text-align:left;font-size:12px;line-height:1.8;color:#2a2b26;flex:0 0 auto}'
+                + '.meta .no{font-size:15px;font-weight:800;color:#0c5424}'
+                + '.goldline{height:2px;background:#cca830;margin:12px 0 14px;border-radius:2px}'
+                + '.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #0c5424;background:#e8f2ec;color:#0c5424}'
+                + '.pill.wait{background:#fff6d8;border-color:#cca830;color:#6b5200}'
+                + '.pill.rej{background:#fdeceb;border-color:#a02020;color:#a02020}'
                 + '.blocks{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}'
-                + '.block{flex:1 1 240px;border:1px solid #e2e8e2;border-radius:10px;padding:10px 12px;background:#fafcf9}'
+                + '.block{flex:1 1 240px;border:1px solid #e6e0d0;border-right:3px solid #cca830;border-radius:10px;padding:10px 12px;background:#faf7ef}'
                 + '.block h3{margin:0 0 6px;font-size:12px;color:#0c5424}'
-                + '.block div{font-size:12px;line-height:1.7;color:#33403a}'
+                + '.block div{font-size:12px;line-height:1.8;color:#2a2b26}'
                 + 'table{width:100%;border-collapse:collapse;margin-top:6px}'
-                + 'thead th{background:#0c5424;color:#fff;font-size:12px;padding:9px 8px;text-align:right}'
+                + 'thead th{background:#0c5424;color:#fff;font-size:12px;padding:9px 8px;text-align:right;border-bottom:2px solid #cca830}'
                 + 'thead th.c{text-align:center}'
-                + 'tbody td{padding:8px;border-bottom:1px solid #eef1ee;font-size:12px}'
-                + 'tbody tr.alt{background:#f7faf7}'
+                + 'tbody td{padding:8px;border-bottom:1px solid #e6e0d0;font-size:12px;color:#2a2b26}'
+                + 'tbody tr.alt td{background:#faf7ef}'
                 + 'td.c{text-align:center}td.b{font-weight:700}'
                 + '.sum{margin-top:14px;display:flex;justify-content:flex-end}'
-                + '.sum table{width:auto;min-width:280px}'
-                + '.sum td{padding:6px 10px;font-size:12px}'
-                + '.sum .lbl{color:#5d6057}'
-                + '.sum .net{background:#0c5424;color:#fff;font-size:15px;font-weight:700;border-radius:8px}'
-                + '.foot{margin-top:18px;border-top:1px dashed #cfd6cf;padding-top:10px;font-size:11px;color:#6a736c;text-align:center;line-height:1.8}'
+                + '.sum table{width:auto;min-width:290px;border:1px solid #e6e0d0;border-radius:10px;overflow:hidden}'
+                + '.sum td{padding:7px 12px;font-size:12px;border-bottom:1px solid #efeade}'
+                + '.sum .lbl{color:#6f7268}'
+                + '.sum .net{background:#0c5424;color:#fff;font-size:15px;font-weight:800;border:0}'
+                + '.foot{margin-top:20px;border-top:2px solid #cca830;padding-top:10px;font-size:11px;color:#6f7268;text-align:center;line-height:1.9}'
                 + '.foot .thanks{font-size:13px;color:#0c5424;font-weight:700}'
-                + '</style></head><body><div class="sheet">'
-                + '<div class="head"><div class="brand">' + logo + '<div><h1>مزنة للحلول الزراعية</h1><p>نظام الإدارة المتكامل — مبيعات وتحاليل</p></div></div>'
+                + '@media print{.wm{opacity:.06}.sheet{padding:0}.head{break-inside:avoid}table{break-inside:auto}tr{break-inside:avoid}}'
+                + '</style></head><body><div class="wm"></div><div class="sheet">'
+                + '<div class="topline"></div>'
+                + '<div class="head"><div class="brand"><img class="logo" src="' + logoSrc + '" alt="شعار مزنة"><div><h1>مزنة للحلول الزراعية</h1><p>نظام الإدارة المتكامل — مبيعات وتحاليل</p></div></div>'
                 + '<div class="meta"><div class="no">فاتورة رقم: ' + esc(invNo) + '</div><div>التاريخ: ' + esc(dateTxt) + '</div><div><span class="pill ' + (v.status === 'pending_approval' ? 'wait' : (v.status === 'rejected' ? 'rej' : '')) + '">' + esc(statusTxt) + '</span></div></div></div>'
+                + '<div class="goldline"></div>'
                 + '<div class="blocks">'
                 + '<div class="block"><h3>بيانات العميل</h3><div><b>' + esc(v.custName || '—') + '</b><br>النوع: ' + esc(v.custType || '—') + '<br>التليفون: ' + esc(v.custPhone || '—') + '<br>العنوان: ' + esc(v.custAddress || '—') + '</div></div>'
                 + '<div class="block"><h3>بيانات المندوب</h3><div><b>' + esc(v.repName || '—') + '</b><br>الموقع: ' + (v.loc ? '<a href="' + esc(v.loc) + '" style="color:#0c5424">خريطة الموقع</a>' : '—') + '</div></div>'
@@ -4599,7 +4618,7 @@
                 + '<table><thead><tr><th>الصنف / التحليل</th><th class="c">الكمية</th><th class="c">السعر (جنيه)</th><th class="c">الإجمالي (جنيه)</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="c">لا توجد أصناف</td></tr>') + '</tbody></table>'
                 + '<div class="sum"><table><tr><td class="lbl">الإجمالي قبل الخصم</td><td class="b">' + esc(num(v.total)) + ' جنيه</td></tr>'
                 + '<tr><td class="lbl">نسبة الخصم</td><td class="b">' + esc(num(v.discount)) + '%</td></tr>'
-                + '<tr><td class="lbl net">الصافي المطلوب</td><td class="net">' + esc(num(v.net)) + ' جنيه</td></tr></table></div>'
+                + '<tr><td class="net">الصافي المطلوب</td><td class="net">' + esc(num(v.net)) + ' جنيه</td></tr></table></div>'
                 + '<div class="foot"><div class="thanks">شكرًا لتعاملكم مع مزنة</div>'
                 + '<div>للتواصل والاستفسار: إدارة مزنة للحلول الزراعية' + (v.approvedBy ? ' — اعتمدها: ' + esc(v.approvedBy) : '') + '</div>'
                 + '<div>هذه الفاتورة صادرة من نظام مزنة الإلكتروني</div></div>'
