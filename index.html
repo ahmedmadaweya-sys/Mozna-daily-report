@@ -267,7 +267,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:40 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 3:50 م</div>
         </div>
     </div>
 
@@ -417,7 +417,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:40 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 3:50 م</div></div></div>
             </div>
         </div>
     </div>
@@ -4667,7 +4667,7 @@
                 + '<div class="goldline"></div>'
                 + '<div class="blocks">'
                 + '<div class="block"><h3>بيانات العميل</h3><div><b>' + esc(v.custName || '—') + '</b><br>النوع: ' + esc(v.custType || '—') + '<br>التليفون: ' + esc(v.custPhone || '—') + '<br>العنوان: ' + esc(v.custAddress || '—') + '</div></div>'
-                + '<div class="block"><h3>بيانات المندوب</h3><div><b>' + esc(v.repName || '—') + '</b><br>الموقع: ' + (v.loc ? '<a href="' + esc(v.loc) + '" style="color:#0c5424">خريطة الموقع</a>' : '—') + '</div></div>'
+                + '<div class="block"><h3>بيانات المندوب</h3><div><b>' + esc(v.repName || '—') + '</b><br>المندوب المسؤول عن الفاتورة</div></div>'
                 + '</div>'
                 + '<table><thead><tr><th>الصنف / التحليل</th><th class="c">الكمية</th><th class="c">السعر (جنيه)</th><th class="c">الإجمالي (جنيه)</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="c">لا توجد أصناف</td></tr>') + '</tbody></table>'
                 + '<div class="sum"><table><tr><td class="lbl">الإجمالي قبل الخصم</td><td class="b">' + esc(num(v.total)) + ' جنيه</td></tr>'
