@@ -228,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 08:05</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 08:35</div>
         </div>
     </div>
 
@@ -343,7 +343,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 08:05</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 08:35</div></div></div>
             </div>
         </div>
     </div>
@@ -2522,15 +2522,25 @@
 
         // ميجريشن أمني جاهز ومش بيتنفذ لوحده: مسح خانة password النصية القديمة من المستخدمين.
         // بيتنادى بس لما قواعد Firebase تتقفل، عشان ما نمسحش دليل قبل ما نتأكد إن القراءة اتقفلت.
+        let purgePassBusy = false;
         async function purgePlainPasswordsOnce() {
-            const f5 = await db.ref('settings/migrations/purgePlainPasswords').once('value');
-            if (f5.val()) return;
-            const withPass = (allUsers || []).filter(u => u.password !== undefined && u.password !== null);
-            for (let i = 0; i < withPass.length; i++) {
-                await db.ref('users/' + withPass[i].id + '/password').remove();
-            }
-            await db.ref('settings/migrations/purgePlainPasswords').set({ at: new Date().toISOString(), removed: withPass.length });
-            if (withPass.length) toastr.info('اتشالت كلمات المرور النصية القديمة من ' + withPass.length + ' حساب');
+            if (purgePassBusy) return;
+            if (!currentUserData || currentUserData.role !== 'admin') return;
+            if (!allUsers || !allUsers.length) return;
+            purgePassBusy = true;
+            try {
+                const f5 = await db.ref('settings/migrations/purgePlainPasswords').once('value');
+                if (f5 && f5.val()) return;
+                const withPass = (allUsers || []).filter(u => u.password !== undefined && u.password !== null);
+                let removed = 0;
+                for (let i = 0; i < withPass.length; i++) {
+                    try { await db.ref('users/' + withPass[i].id + '/password').remove(); removed++; } catch (e) {}
+                }
+                await db.ref('settings/migrations/purgePlainPasswords').set({ at: new Date().toISOString(), removed: removed });
+                if (removed) toastr.info('اتشالت كلمات المرور النصية القديمة من ' + removed + ' حساب');
+            } catch (err) {
+                console.error('[mozna] فشل مسح كلمات المرور النصية', err && (err.code || err.message));
+            } finally { purgePassBusy = false; }
         }
         async function getKpiEval(userId, monthYearStr) {
             try { const s = await db.ref(`kpiEval/${userId}/${monthYearStr}`).once('value'); return s.val() || null; }
@@ -3781,7 +3791,7 @@
         }
 
         function loadData() {
-            db.ref('users').on('value', snap => { allUsers = []; snap.forEach(child => { const u = child.val(); u.id = child.key; allUsers.push(u); }); renderUsers(); loadAdminStats(); migrateSalaries(); applyCommissionOfficersOnce(); });
+            db.ref('users').on('value', snap => { allUsers = []; snap.forEach(child => { const u = child.val(); u.id = child.key; allUsers.push(u); }); renderUsers(); loadAdminStats(); migrateSalaries(); applyCommissionOfficersOnce(); purgePlainPasswordsOnce().catch(() => {}); });
             // الرواتب في عقدة منفصلة: المدير بس بيقدر يقراها كلها، والموظف بيقرا راتبه هو
             if (currentUserData && (currentUserData.role === 'admin' || currentUserData.role === 'manager')) {
                 db.ref('salaries').on('value', snap => { allSalaries = snap.val() || {}; renderUsers(); migrateSalaries(); });
@@ -4688,12 +4698,56 @@
                 toastr.success('تم حفظ الإعدادات');
             } catch (err) { console.error('[mozna] فشل حفظ الإعدادات', err && (err.code || err.message)); toastr.error('مشكلة في الحفظ: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف')); }
         }
+        async function renderKpiFinalReadOnly(containerId, userId, month) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            if (!userId || !month) { box.innerHTML = '<div class="alert alert-light border small mb-0">اختار الشهر.</div>'; return; }
+            box.innerHTML = '<div class="small text-muted">جاري تحميل نتيجة التقييم...</div>';
+            const rec = await getKpiEval(userId, month).catch(() => null);
+            const f = rec && rec.final ? rec.final : null;
+            if (!f) {
+                box.innerHTML = '<div class="alert alert-light border small mb-0">تقييم شهر ' + esc(month) + ' لسه ما اتحسبش من الإدارة.</div>';
+                return;
+            }
+            const money = v => esc(round2(num(v)));
+            box.innerHTML = `
+                <div class="card border-primary"><div class="card-header bg-primary text-white py-2 fw-bold d-flex justify-content-between align-items-center"><span><i class="fas fa-chart-simple"></i> نتيجة تقييم ${esc(month)}</span><span class="badge bg-light text-dark">قراءة فقط</span></div>
+                <div class="card-body p-2">
+                    <table class="table table-sm table-bordered align-middle mb-2"><tbody>
+                        <tr><th style="width:60%">درجة الانضباط (الجزء الثابت ${money(f.fixedPct)}%)</th><td><b>${money(f.disciplineScore)}%</b>${f.belowThreshold ? ' <span class="badge bg-danger">أقل من ' + esc(f.threshold) + '%</span>' : ''}</td></tr>
+                        <tr><th>نسبة KPI (الجزء المتغير ${money(f.variablePct)}%)</th><td><b class="text-success">${money(f.kpiScore)}%</b></td></tr>
+                        <tr><th>الراتب الأساسي</th><td>${money(f.baseSalary)} جنيه</td></tr>
+                        <tr><th>الجزء الثابت المستحق</th><td>${money(f.fixedPart)} جنيه <span class="text-muted small">(من ${money(f.fixedBase)})</span></td></tr>
+                        <tr><th>الجزء المتغير المستحق</th><td>${money(f.variablePart)} جنيه <span class="text-muted small">(من ${money(f.variableBase)})</span></td></tr>
+                        ${num(f.rewardAmount) ? '<tr><th>مكافأة</th><td class="text-success">+ ' + money(f.rewardAmount) + ' جنيه</td></tr>' : ''}
+                        ${num(f.allowanceAmount) ? '<tr><th>بدل</th><td class="text-success">+ ' + money(f.allowanceAmount) + ' جنيه</td></tr>' : ''}
+                        ${num(f.lateDeduction) ? '<tr><th>خصم تأخير</th><td class="text-danger">- ' + money(f.lateDeduction) + ' جنيه</td></tr>' : ''}
+                        ${num(f.extraDeduction) ? '<tr><th>خصم انضباط</th><td class="text-danger">- ' + money(f.extraDeduction) + ' جنيه</td></tr>' : ''}
+                        ${num(f.penaltyAmount) ? '<tr><th>خصم إداري</th><td class="text-danger">- ' + money(f.penaltyAmount) + ' جنيه</td></tr>' : ''}
+                    </tbody></table>
+                    <div class="alert alert-success mb-0 d-flex justify-content-between align-items-center"><span class="fw-bold">صافي الراتب</span><span class="fw-bold fs-5">${money(f.netSalary)} جنيه</span></div>
+                    <div class="small text-muted mt-2">الحسبة محفوظة من الإدارة${f.at ? ' بتاريخ ' + esc(String(f.at).slice(0, 10)) : ''}. أي تعديل بيتعمل من الإدارة.</div>
+                </div></div>`;
+        }
+        function reloadMyKpi() {
+            const el = document.getElementById('kpiMyMonth');
+            const m = el ? el.value : kpiEvalMonth;
+            if (m) kpiEvalMonth = m;
+            renderKpiFinalReadOnly('myKpiBox', currentUserData ? currentUserData.id : '', m);
+        }
         let kpiEvalUser = '', kpiEvalMonth = '';
         function loadKpiEvalUI() {
             const box = document.getElementById('kpiEvalContainer');
             if (!box) return;
             const now = new Date();
             if (!kpiEvalMonth) kpiEvalMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            if (!currentUserData || currentUserData.role !== 'admin') {
+                box.innerHTML = '<div class="alert alert-light border small">نتيجة تقييمك انت بس، للقراءة. الإدخال والحساب من الإدارة.</div>'
+                    + '<div class="row g-2 mb-3"><div class="col-md-4"><label class="form-label small">الشهر</label><input type="month" id="kpiMyMonth" class="form-control" value="' + esc(kpiEvalMonth) + '" onchange="reloadMyKpi()"></div></div>'
+                    + '<div id="myKpiBox"></div>';
+                renderKpiFinalReadOnly('myKpiBox', currentUserData.id, kpiEvalMonth);
+                return;
+            }
             let opts = '';
             (allUsers || []).forEach(u => {
                 if (u.role === 'admin') return;
@@ -4708,6 +4762,7 @@
             if (kpiEvalUser) renderKpiForm();
         }
         async function renderKpiForm() {
+            if (!currentUserData || currentUserData.role !== 'admin') return;
             const uSel = document.getElementById('kpiUser'), mEl = document.getElementById('kpiMonth');
             kpiEvalUser = uSel ? uSel.value : kpiEvalUser;
             kpiEvalMonth = mEl ? mEl.value : kpiEvalMonth;
@@ -4747,7 +4802,11 @@
             const commCfg = isComm ? commissionConfig(user) : { target: 0, bonus: 0 };
             const commPreview = isComm ? calcCommission(user, rec.salesBase || 0) : { amount: 0, bonus: 0 };
             const commBlock = isComm ? `<div class="row g-2 mb-2"><div class="col-md-4"><label class="form-label small">مبيعات الشهر (قاعدة العمولة)</label><input type="number" id="kpiSalesBase" class="form-control" value="${esc(rec.salesBase === undefined ? '' : rec.salesBase)}"></div><div class="col-md-8 d-flex align-items-end"><small class="text-muted">التارجت ${esc(commCfg.target)} جنيه — بونص ${esc(commCfg.bonus)} جنيه. على المبيعات المسجلة: عمولة ${esc(commPreview.amount)} + بونص ${esc(commPreview.bonus)}.</small></div></div>` : '';
+            const noRoleAlert = (!roleDef || !roleDef.metrics || !roleDef.metrics.length)
+                ? '<div class="alert alert-danger small"><b>منصب KPI مش متحدد لـ ' + esc(user.name) + '.</b><br>مفيش مؤشرات أداء للشهر ده، والجزء المتغير (60%) هيطلع صفر. حدد منصبه من: الموارد البشرية ← افتح ملف الموظف ← «منصب KPI» ← احفظ، وبعدها ارجع هنا واضغط «تحميل / تحديث».</div>'
+                : '';
             area.innerHTML = `
+                ${noRoleAlert}
                 <div class="alert alert-light border small">${esc(user.name)} — ${esc(kpiEvalMonth)} — المنصب: <b>${esc(roleDef ? roleDef.label : 'غير محدد')}</b></div>
                 ${commBlock}
                 <div class="row">
@@ -4761,12 +4820,121 @@
                     </div>
                 </div>
                 <div class="row g-2 mb-2">
-                    <div class="col-md-8"><input type="text" id="kpiNote" class="form-control" placeholder="ملاحظة على التقييم (اختياري)" value="${esc(rec.note || '')}"></div>
+                    <div class="col-md-4"><input type="text" id="kpiNote" class="form-control" placeholder="ملاحظة على التقييم (اختياري)" value="${esc(rec.note || '')}"></div>
+                    <div class="col-md-4"><button class="btn btn-primary w-100" onclick="calcKpiFinal()"><i class="fas fa-calculator"></i> احسب التقييم النهائي</button></div>
                     <div class="col-md-4"><button class="btn btn-success w-100" onclick="saveKpiEval()"><i class="fas fa-save"></i> حفظ التقييم</button></div>
                 </div>
+                <div id="kpiFinalPreview" class="mb-2"></div>
                 <div class="alert alert-info small mb-0">الحضور والالتزام بالمواعيد بيتحسبوا تلقائي من سجلات الحضور. باقي العناصر تقييم إداري. لو الانضباط أقل من ${esc(appRules.discipline.threshold)}% يظهر تنبيه في مسير الراتب لمراجعة الجزء المتغير.</div>`;
         }
+        async function calcKpiFinal() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('الحساب للأدمن بس');
+            if (!kpiEvalUser || !kpiEvalMonth) return toastr.warning('اختار الموظف والشهر');
+            const box = document.getElementById('kpiFinalPreview');
+            const user = allUsers.find(u => u.id === kpiEvalUser);
+            if (!user) return;
+            if (box) box.innerHTML = '<div class="alert alert-light border small mb-0">جاري حساب التقييم...</div>';
+            const [y, m] = kpiEvalMonth.split('-').map(Number);
+            const auto = await getPayrollData(kpiEvalUser, m, y).catch(() => null);
+            if (!auto) { if (box) box.innerHTML = '<div class="alert alert-warning small mb-0">مش قادر أجيب بيانات الشهر — جرّب تاني.</div>'; return; }
+
+            // 1) درجة الانضباط من العناصر الحالية على الشاشة (والعناصر التلقائية من سجلات الحضور)
+            const discItems = (appRules.discipline && appRules.discipline.items && appRules.discipline.items.length) ? appRules.discipline.items : DEFAULT_RULES.discipline.items;
+            let dW = 0, dSum = 0;
+            const dMissing = [];
+            discItems.forEach(it => {
+                let v;
+                if (it.auto) v = (it.key === 'attendance') ? num(auto.attendancePct) : num(auto.punctualityPct);
+                else {
+                    const inp = document.querySelector('.kpi-disc[data-key="' + it.key + '"]');
+                    const raw = inp ? String(inp.value).trim() : '';
+                    if (raw === '') { v = 100; dMissing.push(it.label); }
+                    else v = Math.max(0, Math.min(100, num(raw)));
+                }
+                dW += num(it.weight);
+                dSum += num(it.weight) * v;
+            });
+            const disciplineScore = dW > 0 ? Math.round(dSum / dW) : 100;
+
+            // 2) نسبة KPI من مؤشرات منصبه
+            const roleDef = (appRules.kpiRoles && appRules.kpiRoles[user.kpiRole]) ? appRules.kpiRoles[user.kpiRole] : null;
+            let kW = 0, kSum = 0;
+            const kMissing = [];
+            if (roleDef && Array.isArray(roleDef.metrics)) {
+                roleDef.metrics.forEach((mt, i) => {
+                    const inp = document.querySelector('.kpi-metric[data-i="' + i + '"]');
+                    const raw = inp ? String(inp.value).trim() : '';
+                    if (raw === '') { kMissing.push(mt.name); return; }
+                    kW += num(mt.weight);
+                    kSum += num(mt.weight) * Math.max(0, Math.min(100, num(raw)));
+                });
+            }
+            const kpiScore = kW > 0 ? Math.round(kSum / kW) : 0;
+
+            // 3) ترجمة الفلوس 60/40
+            const split = appRules.salary || DEFAULT_RULES.salary;
+            const baseSalary = num(auto.baseSalary);
+            const variableBase = round2(baseSalary * num(split.variablePct) / 100);
+            const fixedBase = round2(baseSalary * num(split.fixedPct) / 100);
+            const variablePart = round2(variableBase * kpiScore / 100);
+            const fixedPart = round2(fixedBase * disciplineScore / 100);
+            const discRule = appRules.discipline || DEFAULT_RULES.discipline;
+            const threshold = num(discRule.threshold) || 70;
+            const belowThreshold = disciplineScore < threshold;
+            const extraDeduction = belowThreshold ? round2(baseSalary * num(discRule.belowThresholdDeductionPct) / 100) : 0;
+            const lateDeduction = num(auto.lateDeduction);
+            const penaltyAmount = num(auto.penaltyAmount);
+            const rewardAmount = num(auto.rewardAmount);
+            const allowanceAmount = num(auto.allowanceAmount);
+            const netSalary = Math.max(0, round2(variablePart + fixedPart + rewardAmount + allowanceAmount - lateDeduction - extraDeduction - penaltyAmount));
+
+            const final = {
+                userId: kpiEvalUser, month: kpiEvalMonth, userName: user.name,
+                disciplineScore, kpiScore, baseSalary, variablePct: num(split.variablePct), fixedPct: num(split.fixedPct),
+                variableBase, fixedBase, variablePart, fixedPart,
+                rewardAmount, allowanceAmount, lateDeduction, extraDeduction, penaltyAmount,
+                belowThreshold, threshold, netSalary, at: new Date().toISOString()
+            };
+            window.__kpiFinal = final;
+
+            if (!box) return;
+            let warn = '';
+            if (!roleDef || !roleDef.metrics || !roleDef.metrics.length) {
+                warn += '<div class="alert alert-danger small mb-2">منصب KPI مش متحدد — الجزء المتغير اتحسب صفر. حدد منصبه من ملفه في الموارد البشرية.</div>';
+            } else if (kMissing.length) {
+                warn += '<div class="alert alert-warning small mb-2">مؤشرات لسه فاضية: ' + esc(kMissing.join(' — ')) + '. النسبة اتحسبت على المقيَّم بس.</div>';
+            }
+            if (dMissing.length) {
+                warn += '<div class="alert alert-warning small mb-2">عناصر انضباط لسه فاضية: ' + esc(dMissing.join(' — ')) + '. اتحسبت 100% لحد ما تتقيّم.</div>';
+            }
+            if (user.payModel && user.payModel !== 'kpi') {
+                warn += '<div class="alert alert-info small mb-2">نموذج أجر ' + esc(user.name) + ' مش KPI (' + esc(user.payModel === 'fixed_commission' ? 'ثابت + عمولة' : 'ثابت') + ')، فمسير الراتب هيحسبه بالنموذج ده مش بتقسيم 60/40.</div>';
+            }
+
+            box.innerHTML = warn + `
+                <div class="card border-primary"><div class="card-header bg-primary text-white py-2 fw-bold"><i class="fas fa-calculator"></i> التقييم النهائي — ${esc(user.name)} — ${esc(kpiEvalMonth)}</div>
+                <div class="card-body p-2">
+                    <table class="table table-sm table-bordered align-middle mb-2">
+                        <tbody>
+                            <tr><th style="width:55%">درجة الانضباط (الجزء الثابت ${esc(num(split.fixedPct))}%)</th><td><b class="text-primary">${esc(disciplineScore)}%</b> ${belowThreshold ? '<span class="badge bg-danger">أقل من ' + esc(threshold) + '%</span>' : ''}</td></tr>
+                            <tr><th>نسبة KPI النهائية (الجزء المتغير ${esc(num(split.variablePct))}%)</th><td><b class="text-success">${esc(kpiScore)}%</b>${roleDef ? ' <span class="text-muted small">(' + esc(roleDef.label) + ')</span>' : ''}</td></tr>
+                            <tr><th>الراتب الأساسي</th><td>${esc(baseSalary)} جنيه</td></tr>
+                            <tr><th>الجزء الثابت: ${esc(baseSalary)} × ${esc(num(split.fixedPct))}%</th><td>${esc(fixedBase)} جنيه — المستحق <b>${esc(fixedPart)}</b> جنيه</td></tr>
+                            <tr><th>الجزء المتغير: ${esc(baseSalary)} × ${esc(num(split.variablePct))}%</th><td>${esc(variableBase)} جنيه — المستحق <b>${esc(variablePart)}</b> جنيه</td></tr>
+                            ${rewardAmount ? '<tr><th>مكافأة</th><td class="text-success">+ ' + esc(rewardAmount) + ' جنيه' + (auto.rewardReason ? ' <span class="text-muted small">(' + esc(auto.rewardReason) + ')</span>' : '') + '</td></tr>' : ''}
+                            ${allowanceAmount ? '<tr><th>بدل</th><td class="text-success">+ ' + esc(allowanceAmount) + ' جنيه' + (auto.allowanceReason ? ' <span class="text-muted small">(' + esc(auto.allowanceReason) + ')</span>' : '') + '</td></tr>' : ''}
+                            ${lateDeduction ? '<tr><th>خصم تأخير (' + esc(auto.lateDays) + ' يوم)</th><td class="text-danger">- ' + esc(lateDeduction) + ' جنيه</td></tr>' : ''}
+                            ${extraDeduction ? '<tr><th>خصم انضباط (أقل من ' + esc(threshold) + '%)</th><td class="text-danger">- ' + esc(extraDeduction) + ' جنيه</td></tr>' : ''}
+                            ${penaltyAmount ? '<tr><th>خصم إداري (' + esc(auto.penaltyDays) + ' يوم)</th><td class="text-danger">- ' + esc(penaltyAmount) + ' جنيه</td></tr>' : ''}
+                        </tbody>
+                    </table>
+                    <div class="alert alert-success mb-0 d-flex justify-content-between align-items-center"><span class="fw-bold">صافي الراتب المتوقع</span><span class="fw-bold fs-5">${esc(netSalary)} جنيه</span></div>
+                    <div class="small text-muted mt-2">دي معاينة قبل الحفظ. لو الأرقام مظبوطة اضغط «حفظ التقييم» عشان تتخزن مع تقييم الشهر وتتستخدم في مسير الراتب.</div>
+                </div></div>`;
+            toastr.success('التقييم النهائي: انضباط ' + disciplineScore + '% — KPI ' + kpiScore + '% — صافي ' + netSalary + ' جنيه');
+        }
         async function saveKpiEval() {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('حفظ التقييم للأدمن بس');
             if (!kpiEvalUser || !kpiEvalMonth) return toastr.warning('اختار الموظف والشهر');
             const discipline = {};
             document.querySelectorAll('.kpi-disc').forEach(inp => {
@@ -4782,6 +4950,8 @@
             const salesEl = document.getElementById('kpiSalesBase');
             const payload = { discipline, kpi, note: noteEl ? noteEl.value : '', by: currentUserData.name, at: new Date().toISOString() };
             if (salesEl) payload.salesBase = num(salesEl.value);
+            const fin = window.__kpiFinal;
+            if (fin && fin.userId === kpiEvalUser && fin.month === kpiEvalMonth) payload.final = fin;
             try {
                 await db.ref(`kpiEval/${kpiEvalUser}/${kpiEvalMonth}`).set(payload);
                 toastr.success('تم حفظ التقييم');
@@ -5225,6 +5395,10 @@
                     : `<label class="form-label small text-muted">الراتب الأساسي (يُعدّل من الإدارة فقط)</label><input type="number" id="newSalary" class="form-control mb-2" value="${getSalary(data)}" readonly disabled style="background:#e9ecef; cursor:not-allowed;">`;
                 body.innerHTML = `<div class="text-center mb-3"><img src="${imgSrc}" class="profile-pic mb-2" id="profileImgPreview"><br><input type="file" id="profilePhoto" accept="image/*"></div><input type="text" id="newName" class="form-control mb-2" value="${esc(data.name)}"><input type="email" id="newEmail" class="form-control mb-2" value="${esc(data.email)}" readonly><input type="text" id="newPhone" class="form-control mb-2" value="${esc(data.phone || '')}"><input type="date" id="newHireDate" class="form-control mb-2" value="${esc(data.hireDate || '')}"><input type="text" id="newJobTitle" class="form-control mb-2" value="${esc(data.jobTitle || '')}">${salaryField}<label class="form-label small text-muted mb-0">نموذج الأجر</label><select id="newPayModel" class="form-control mb-2">${[['kpi','راتب أساسي مقسوم 60% متغير (KPI) + 40% ثابت (انضباط)'],['fixed','راتب ثابت فقط'],['fixed_commission','راتب ثابت + عمولة'],['fixed_pending','راتب ثابت — طريقة حساب المبيعات لسه مش محددة']].map(o => `<option value="${o[0]}" ${(data.payModel || 'kpi') === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select><label class="form-label small text-muted mb-0">الراتب الثابت (جنيه)</label><input type="number" id="newFixedSalary" class="form-control mb-2" value="${esc(data.fixedSalary || 0)}">`;
                 document.getElementById('profilePhoto').addEventListener('change', e => { if(e.target.files[0]) document.getElementById('profileImgPreview').src = URL.createObjectURL(e.target.files[0]); });
+                if (!isAdminEditor) {
+                    body.innerHTML += '<div class="mt-3"><h6 class="text-primary bg-light p-2 rounded">تقييم الأداء والراتب (للقراءة)</h6><div id="myKpiFinalBox"></div></div>';
+                    renderKpiFinalReadOnly('myKpiFinalBox', (currentUserData || {}).id, new Date().toLocaleDateString('en-CA').slice(0, 7));
+                }
             }
             else if (type === 'inventory') { title.innerText='تعديل صنف'; body.innerHTML = `<input type="text" id="invName" class="form-control mb-2" value="${esc(data.name)}"><select id="invCategory" class="form-control mb-2"><option ${data.category==='مواد خام'?'selected':''}>مواد خام</option><option ${data.category==='منتج نهائي'?'selected':''}>منتج نهائي</option></select><select id="invSize" class="form-control mb-2"><option ${data.size==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.size==='طن'?'selected':''}>طن</option><option ${data.size==='لتر'?'selected':''}>لتر</option></select><input type="number" id="invQty" class="form-control mb-2" value="${esc(data.qty)}">`; }
             else if (type === 'department') { title.innerText='تعديل قسم'; body.innerHTML = `<input type="text" id="depName" class="form-control mb-2" value="${esc(data.name)}"><input type="text" id="depManager" class="form-control mb-2" value="${esc(data.managerName || '')}"><textarea id="depDesc" class="form-control">${esc(data.desc || '')}</textarea>`; }
