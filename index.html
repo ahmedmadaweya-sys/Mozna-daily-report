@@ -18,7 +18,25 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
     <style>
+        /* نخلي عناصر المتصفح الأصلية (قوايم الاقتراحات، منتقي التاريخ، السكرول) فاتحة زي التطبيق */
+        :root { color-scheme: light; }
+        html, body { color-scheme: light; }
         body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        /* التولتيب والبوب-أوفر والقوايم: أبيض بحدود وظل خفيف ونص غامق */
+        .tooltip-inner { background: #fff !important; color: var(--moz-ink) !important; border: 1px solid var(--moz-line); box-shadow: 0 8px 22px rgba(12,84,36,.14); font-size: .78rem; padding: 6px 10px; border-radius: 8px; }
+        .bs-tooltip-auto[data-popper-placement^="top"] .tooltip-arrow::before, .bs-tooltip-top .tooltip-arrow::before { border-top-color: #fff !important; }
+        .bs-tooltip-auto[data-popper-placement^="bottom"] .tooltip-arrow::before, .bs-tooltip-bottom .tooltip-arrow::before { border-bottom-color: #fff !important; }
+        .bs-tooltip-auto[data-popper-placement^="start"] .tooltip-arrow::before, .bs-tooltip-start .tooltip-arrow::before { border-left-color: #fff !important; }
+        .bs-tooltip-auto[data-popper-placement^="end"] .tooltip-arrow::before, .bs-tooltip-end .tooltip-arrow::before { border-right-color: #fff !important; }
+        .popover { background: #fff !important; border: 1px solid var(--moz-line) !important; border-radius: 12px; box-shadow: 0 10px 26px rgba(12,84,36,.14); }
+        .popover-header { background: var(--moz-green-soft) !important; color: var(--moz-green-dark) !important; border-bottom: 1px solid var(--moz-line) !important; font-weight: 800; }
+        .popover-body { color: var(--moz-ink) !important; }
+        .dropdown-menu { background: #fff; border: 1px solid var(--moz-line); border-radius: 12px; box-shadow: 0 10px 26px rgba(12,84,36,.12); }
+        .dropdown-item { color: var(--moz-ink); }
+        .dropdown-item:hover, .dropdown-item:focus { background: var(--moz-green-soft); color: var(--moz-green-dark); }
+        .dropdown-header { color: var(--moz-green-dark); font-weight: 700; }
+        /* اقتراحات المتصفح (autofill) تفضل فاتحة */
+        input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill { -webkit-text-fill-color: var(--moz-ink); -webkit-box-shadow: 0 0 0 1000px #fff inset; transition: background-color 9999s ease-out; }
         .sidebar { min-height: 100vh; background-color: #343a40; color: white; overflow-y: auto; }
         .sidebar a { color: #d1d3d4; text-decoration: none; padding: 12px 15px; display: block; transition: 0.3s; font-size: 0.95rem; }
         .sidebar a:hover, .sidebar a.active { background-color: #007bff; color: white; }
@@ -268,7 +286,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:05 م</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 4:20 م</div>
         </div>
     </div>
 
@@ -418,7 +436,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:05 م</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 4:20 م</div></div></div>
             </div>
         </div>
     </div>
