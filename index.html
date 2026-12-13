@@ -228,7 +228,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 09:25</div>
+            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 13 ديسمبر 2026 — 10:00</div>
         </div>
     </div>
 
@@ -247,6 +247,7 @@
                 <a href="#" id="navTasks" onclick="showSection('tasks', event)"><i class="fas fa-tasks"></i> المهام</a>
                 <a href="#" id="navChat" onclick="showSection('chat', event)"><i class="fas fa-comments"></i> محادثات الفريق</a>
                 <a href="#" id="navOccasions" onclick="showSection('occasions', event)"><i class="fas fa-cake-candles"></i> المناسبات</a>
+                <a href="#" id="navCustomers" onclick="showSection('customers', event)"><i class="fas fa-users"></i> العملاء</a>
                 <a href="#" id="navRequests" onclick="showSection('requests', event)"><i class="fas fa-cart-plus"></i> المشتريات</a>
                 <a href="#" id="navProduction" onclick="showSection('production', event)"><i class="fas fa-industry"></i> الإنتاج</a>
                 <a href="#" id="navMissions" onclick="showSection('missions', event)"><i class="fas fa-plane-departure"></i> المأموريات</a>
@@ -305,6 +306,15 @@
                 <div id="visitsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>الزيارات والمبيعات</h2><div id="visitsActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="visitsTable"><thead><tr><th>المندوب</th><th>العميل</th><th>تليفون العميل</th><th>الحالة</th><th>الإجمالي</th><th>الخصم</th><th>الصافي</th></tr></thead><tbody id="visitsTbody"></tbody></table></div></div></div>
                 <div id="usersSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المستخدمين</h2><div id="usersActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="usersTable"><thead><tr><th>الاسم</th><th>البريد</th><th>القسم</th><th>الراتب</th><th>إجراءات</th></tr></thead><tbody id="usersTbody"></tbody></table></div></div></div>
                 <div id="departmentsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>الأقسام</h2><div id="departmentsActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="departmentsTable"><thead><tr><th>الاسم</th><th>المدير</th><th>الوصف</th><th>إجراءات</th></tr></thead><tbody id="departmentsTbody"></tbody></table></div></div></div>
+                <div id="customersSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2"><h2 class="mb-0">العملاء</h2><div id="customersActions"></div></div>
+                    <div class="card shadow-sm p-3 mb-3"><div class="row g-2 align-items-end">
+                        <div class="col-md-4"><label class="form-label small">بحث</label><input type="text" id="custSearch" class="form-control" placeholder="اسم أو تليفون أو منطقة" oninput="renderCustomers()"></div>
+                        <div class="col-md-3"><label class="form-label small">نوع العميل</label><select id="custTypeFilter" class="form-control" onchange="renderCustomers()"><option value="">كل الأنواع</option><option>دعم فني</option><option>مبيعات</option><option>أون لاين</option><option>معارض</option><option>تاجر</option><option>موزع</option><option>منفذ بيع</option><option>جمعية</option><option>مزارع</option><option>أخرى</option></select></div>
+                        <div class="col-md-5"><div class="small text-muted" id="custCount"></div></div>
+                    </div></div>
+                    <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle" id="customersTable"><thead><tr><th>العميل</th><th>النوع</th><th>التليفون</th><th>المنطقة</th><th>المندوب</th><th>فواتير</th><th>إجراءات</th></tr></thead><tbody id="customersTbody"></tbody></table></div></div>
+                </div>
                 <div id="tasksSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المهام</h2><div id="tasksActions"></div></div><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tasksActive">نشطة</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tasksLate">متأخرة</a></li><li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tasksDone">منتهية</a></li></ul><div class="tab-content"><div class="tab-pane fade show active" id="tasksActive"><div class="row mt-3" id="tasksListActive"></div></div><div class="tab-pane fade" id="tasksLate"><div class="row mt-3" id="tasksListLate"></div></div><div class="tab-pane fade" id="tasksDone"><div class="row mt-3" id="tasksListDone"></div></div></div></div>
                 <div id="requestsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المشتريات</h2><div id="requestsActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="requestsTable"><thead><tr><th>رقم</th><th>الصنف</th><th>الكمية</th><th>طالب الطلب</th><th>موجه لـ</th><th>الحالة</th></tr></thead><tbody id="requestsTbody"></tbody></table></div></div></div>
                 <div id="productionSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>طلبات الإنتاج</h2><div id="productionActions"></div></div><div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover" id="productionTable"><thead><tr><th>كود</th><th>المنتج</th><th>الكمية</th><th>القسم</th><th>الموظف</th><th>الحالة</th></tr></thead><tbody id="productionTbody"></tbody></table></div></div></div>
@@ -343,7 +353,7 @@
                     </div>
                     <div id="occasionsList"></div>
                 </div>
-                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 09:25</div></div></div>
+                <div id="settingsSection" style="display: none;"><h2 class="mb-4">الإعدادات</h2><div class="card shadow-sm p-3"><div id="settingsContainer"></div><button onclick="saveSettings()" class="btn btn-primary mt-3">حفظ الإعدادات</button><div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 13 ديسمبر 2026 — 10:00</div></div></div>
             </div>
         </div>
     </div>
@@ -1000,6 +1010,10 @@
         }
 
         function applyPermissions() {
+            try {
+                const dtCard0 = document.getElementById('dailyTasksCard');
+                if (dtCard0) dtCard0.style.display = (currentUserData && currentUserData.role === 'admin') ? 'none' : '';
+            } catch (e) {}
             if (!currentUserData) return;
             const isAdmin = currentUserData.role === 'admin';
             const NAV = [['Visits', 'visits'], ['HR', 'hr'], ['Users', 'users'], ['Departments', 'departments'],
@@ -1039,7 +1053,7 @@
                 toastr.warning('مالكش صلاحية على الشاشة دي');
                 return;
             }
-            ['dashboard', 'hr', 'users', 'departments', 'tasks', 'chat', 'occasions', 'requests', 'production', 'missions', 'leaves', 'inventory', 'visits', 'products', 'rawMaterials', 'labSettings', 'calendar', 'reports', 'permissions', 'settings', 'kpi', 'commission'].forEach(s => {
+            ['dashboard', 'hr', 'users', 'departments', 'tasks', 'chat', 'occasions', 'requests', 'production', 'missions', 'leaves', 'inventory', 'visits', 'customers', 'products', 'rawMaterials', 'labSettings', 'calendar', 'reports', 'permissions', 'settings', 'kpi', 'commission'].forEach(s => {
                 const el = document.getElementById(s + 'Section');
                 if (el) el.style.display = 'none';
             });
@@ -1059,6 +1073,7 @@
             if (section === 'calendar') loadCalendar();
             if (section === 'reports') loadReports();
             if (section === 'hr') renderHRCards();
+            if (section === 'customers') renderCustomers();
         }
 
         function formatTime(t) { if (!t) return '--:--'; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${m.toString().padStart(2, '0')} ${h >= 12 ? 'م' : 'ص'}`; }
@@ -1705,6 +1720,8 @@
         function stopBreakTimerUI() { if (breakInterval) clearInterval(breakInterval); breakInterval = null; const btn = document.getElementById('breakBtn'); const display = document.getElementById('breakTimerDisplay'); const attBtn = document.getElementById('attendanceBtn'); if (btn) { btn.className = 'btn btn-info btn-lg text-white'; btn.innerText = 'بدء استراحة'; } if (attBtn) attBtn.disabled = false; if (display) display.classList.add('d-none'); }
 
         function loadDailyTasks() {
+            const dtCard = document.getElementById('dailyTasksCard');
+            if (dtCard) dtCard.style.display = (currentUserData && currentUserData.role === 'admin') ? 'none' : '';
             if (!currentUserData || currentUserData.role === 'admin') return;
             const now = new Date();
             const day = now.getDate();
@@ -2230,8 +2247,8 @@
                 return rows;
             }
             if (key === 'customers') {
-                const rows = [['العميل', 'التليفون', 'العنوان', 'المنطقة', 'المندوب']];
-                (allCustomers || []).forEach(c => rows.push([c.name || '', c.phone || '', c.address || '', c.area || c.region || '', c.repName || c.rep || '']));
+                const rows = [['العميل', 'النوع', 'التليفون', 'العنوان', 'المنطقة', 'المندوب', 'عدد الفواتير']];
+                (allCustomers || []).forEach(c => rows.push([c.name || '', c.type || '', c.phone || '', c.address || '', c.area || c.region || '', c.repName || c.rep || '', customerInvoices(c.id).length]));
                 return rows;
             }
             if (key === 'hr') {
@@ -3900,7 +3917,7 @@
                 title = 'فواتير معلقة — التفاصيل';
                 body = statHead(pend.length, 'فاتورة', 'warning', 'بانتظار الاعتماد، بإجمالي صافي ' + esc(pend.reduce((a, v) => a + statNum(v.net), 0)) + ' جنيه.')
                     + statTable(['العميل', 'المندوب', 'الإجمالي', 'الخصم', 'الصافي', 'التاريخ'], pend.map(v =>
-                        '<tr><td>' + esc(v.custName) + '</td><td>' + esc(v.repName) + '</td><td>' + esc(statNum(v.total)) + '</td><td>' + esc(statNum(v.discount)) + '%</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(statFmt(statDate(v))) + '</td></tr>').join(''), 'مفيش فواتير معلقة.')
+                        '<tr style="cursor:pointer" onclick="openFromStatDetails(\'invoice\',\'' + esc(v.id) + '\')"><td>' + esc(v.custName) + '</td><td>' + esc(v.repName) + '</td><td>' + esc(statNum(v.total)) + '</td><td>' + esc(statNum(v.discount)) + '%</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(statFmt(statDate(v))) + '</td></tr>').join(''), 'مفيش فواتير معلقة.')
                     + (old.length ? statGap('فيه <b>' + esc(old.length) + '</b> فاتورة معلقة من أكتر من 3 أيام — دي اللي بتحبس الشغل.')
                         : (pend.length ? '<div class="alert alert-light border py-2 px-3 small mb-2">كل الفواتير المعلقة عمرها أقل من 3 أيام.</div>' : ''));
                 goTo = 'visits'; goLabel = 'افتح الفواتير';
@@ -3915,12 +3932,12 @@
                 title = 'إجمالي العملاء — التفاصيل';
                 body = statHead(allCustomers.length, 'عميل', 'info', 'كل اللي مسجلين في قاعدة البيانات.')
                     + statTable(['العميل', 'النوع', 'التليفون'], allCustomers.slice(0, 200).map(c =>
-                        '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.type || '—') + '</td><td>' + esc(String(c.phone || '').trim() || '—') + '</td></tr>').join(''), 'مفيش عملاء مسجلين.')
+                        '<tr style="cursor:pointer" onclick="openFromStatDetails(\'customer\',\'' + esc(c.id) + '\')"><td>' + esc(c.name) + '</td><td>' + esc(c.type || '—') + '</td><td>' + esc(String(c.phone || '').trim() || '—') + '</td></tr>').join(''), 'مفيش عملاء مسجلين.')
                     + (allCustomers.length > 200 ? '<div class="small text-muted mt-2">بيظهر أول 200 من ' + esc(allCustomers.length) + '.</div>' : '')
                     + (noPhone.length ? statGap('<b>' + esc(noPhone.length) + '</b> عميل من غير تليفون مسجل: ' + esc(noPhone.slice(0, 8).map(c => c.name).join('، ')) + (noPhone.length > 8 ? ' وغيرهم' : '')) : '')
                     + (dups.length ? statGap('<b>' + esc(dups.length) + '</b> عميل ممكن يكون مكرر (نفس التليفون أو الاسم): ' + esc(dups.slice(0, 8).map(c => c.name).join('، '))) : '')
-                    + '<div class="small text-muted mt-2">مفيش شاشة مستقلة للعملاء — بيتضافوا من شاشة الفواتير والزيارات.</div>';
-                goTo = 'visits'; goLabel = 'افتح الفواتير';
+                    + '<div class="small text-muted mt-2">اضغط على أي عميل يفتح ملفه وفواتيره.</div>';
+                goTo = 'customers'; goLabel = 'افتح شاشة العملاء';
             } else if (key === 'production') {
                 const pend = allProduction.filter(p => p.status === 'جديد');
                 const noDate = pend.filter(p => !p.deliveryDate);
@@ -3950,7 +3967,7 @@
                     + statTable(['المهمة', 'الموظف', 'الحالة', 'تاريخ الانتهاء'], open.map(t => {
                         const e = t.endDate ? new Date(t.endDate) : null;
                         const late = e && !isNaN(e) && e < today;
-                        return '<tr' + (late ? ' class="table-warning"' : '') + '><td>' + esc(t.title) + '</td><td>' + esc(t.userName || '—') + '</td><td>' + esc(t.status || '') + '</td><td>' + esc(t.endDate ? String(t.endDate).slice(0, 10) : '—') + '</td></tr>';
+                        return '<tr style="cursor:pointer"' + (late ? ' class="table-warning"' : '') + ' onclick="openFromStatDetails(\'task\',\'' + esc(t.id) + '\')"><td>' + esc(t.title) + '</td><td>' + esc(t.userName || '—') + '</td><td>' + esc(t.status || '') + '</td><td>' + esc(t.endDate ? String(t.endDate).slice(0, 10) : '—') + '</td></tr>';
                     }).join(''), 'مفيش مهام مفتوحة.')
                     + (noEnd.length ? statGap('<b>' + esc(noEnd.length) + '</b> مهمة من غير تاريخ انتهاء.') : '');
                 goTo = 'tasks'; goLabel = 'افتح المهام';
@@ -4141,19 +4158,71 @@
             const isAdmin = currentUserData.role === 'admin';
             document.getElementById('leavesActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('leavesTable', 'الإجازات')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button>` : ''} ${isAdmin ? `<button onclick="openAddModal('leave_admin')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> إجازة لموظف</button>` : `<button onclick="openAddModal('leave')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> طلب إجازة</button>`}`;
         }
+        const CUSTOMER_TYPES = ['دعم فني', 'مبيعات', 'أون لاين', 'معارض', 'تاجر', 'موزع', 'منفذ بيع', 'جمعية', 'مزارع', 'أخرى'];
+        function customerInvoices(id) {
+            return (allVisits || []).filter(v => v && v.custId === id);
+        }
         function renderCustomers() {
-            // مفيش شاشة للعملاء في القائمة، فلو العنصر مش موجود منعملش حاجة (كان بيرمي خطأ كل مرة)
             const tb = document.getElementById('customersTbody');
             if (!tb) return;
-            let html = '';
-            allCustomers.forEach(c => { 
-                let act = `<button onclick="openEditModal('customer','${c.id}')" class="btn btn-sm btn-success"><i class="fas fa-edit"></i></button>`;
-                if (currentUserData.role === 'admin') act += ` <button onclick="openDeleteModal('${c.id}','customers')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>`;
-                html += `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td>${esc(c.phone)}</td><td>${act}</td></tr>`; 
+            const q = String((document.getElementById('custSearch') || {}).value || '').trim().toLowerCase();
+            const typeF = String((document.getElementById('custTypeFilter') || {}).value || '');
+            const list = (allCustomers || []).filter(c => {
+                if (typeF && String(c.type || '') !== typeF) return false;
+                if (!q) return true;
+                return (String(c.name || '') + ' ' + String(c.phone || '') + ' ' + String(c.area || c.region || '')).toLowerCase().indexOf(q) >= 0;
             });
-            tb.innerHTML = html || '<tr><td colspan="4" class="text-center text-muted">لا يوجد عملاء</td></tr>';
+            let html = '';
+            list.forEach(c => {
+                const inv = customerInvoices(c.id);
+                let act = `<button onclick="event.stopPropagation(); openEditModal('customer','${c.id}')" class="btn btn-sm btn-success"><i class="fas fa-edit"></i></button>`;
+                if (currentUserData.role === 'admin') act += ` <button onclick="event.stopPropagation(); openDeleteModal('${c.id}','customers')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>`;
+                html += `<tr style="cursor:pointer" onclick="openCustomerFile('${c.id}')"><td class="fw-bold">${esc(c.name)}</td><td>${c.type ? '<span class="badge bg-info text-dark">' + esc(c.type) + '</span>' : '<span class="text-muted">—</span>'}</td><td>${esc(c.phone || '—')}</td><td>${esc(c.area || c.region || '—')}</td><td>${esc(c.repName || c.rep || '—')}</td><td>${inv.length ? inv.length : '—'}</td><td class="text-nowrap">${act}</td></tr>`;
+            });
+            tb.innerHTML = html || '<tr><td colspan="7" class="text-center text-muted">مفيش عملاء مطابقين.</td></tr>';
+            const cnt = document.getElementById('custCount');
+            if (cnt) {
+                const byType = {};
+                (allCustomers || []).forEach(c => { const t = String(c.type || 'بدون نوع'); byType[t] = (byType[t] || 0) + 1; });
+                cnt.innerHTML = 'بيظهر <b>' + list.length + '</b> من <b>' + (allCustomers || []).length + '</b> عميل — ' + esc(Object.keys(byType).map(t => t + ': ' + byType[t]).join(' | '));
+            }
             const isAdmin = currentUserData.role === 'admin';
-            document.getElementById('customersActions').innerHTML = `${isAdmin ? `<button onclick="exportToExcel('customersTable', 'العملاء')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i></button> <label class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> استيراد<input type="file" accept=".xlsx" onchange="importExcel(event, 'customers')" hidden></label>` : ''} <button onclick="openAddModal('customer')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> عميل</button>`;
+            const acts = document.getElementById('customersActions');
+            if (acts) acts.innerHTML = `${isAdmin ? `<button onclick="exportToExcel('customersTable', 'العملاء')" class="btn btn-success btn-sm"><i class="fas fa-file-excel"></i> تصدير</button> <button onclick="openExcelImport('customers')" class="btn btn-warning btn-sm"><i class="fas fa-file-import"></i> رفع بيانات العملاء</button>` : ''} ${(isAdmin || can('add', 'customers')) ? `<button onclick="openAddModal('customer')" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> عميل جديد</button>` : ''}`;
+        }
+        function openCustomerFile(id) {
+            const c = (allCustomers || []).find(x => x.id === id);
+            if (!c) return toastr.error('العميل مش موجود');
+            const inv = customerInvoices(id);
+            const total = inv.reduce((a, v) => a + statNum(v.net), 0);
+            const paid = inv.filter(v => v.status === 'approved').reduce((a, v) => a + statNum(v.net), 0);
+            const pend = inv.filter(v => v.status === 'pending_approval').length;
+            let rows = inv.slice().sort((a, b) => (statDate(b) || 0) - (statDate(a) || 0)).map(v =>
+                '<tr style="cursor:pointer" onclick="openFromStatDetails(\'invoice\',\'' + esc(v.id) + '\')"><td>' + esc(statFmt(statDate(v))) + '</td><td>' + esc(v.repName || '—') + '</td><td>' + esc(statNum(v.total)) + '</td><td class="fw-bold">' + esc(statNum(v.net)) + '</td><td>' + esc(v.status === 'approved' ? 'معتمدة' : (v.status === 'pending_approval' ? 'معلقة' : (v.status || '—'))) + '</td></tr>').join('');
+            const body = statHead(total, 'جنيه', 'info', 'إجمالي صافي <b>' + esc(inv.length) + '</b> فاتورة للعميل ده.')
+                + '<div class="table-responsive mb-2"><table class="table table-sm mb-0"><tbody>'
+                + '<tr><th style="width:35%">الاسم</th><td>' + esc(c.name) + '</td></tr>'
+                + '<tr><th>النوع</th><td>' + (c.type ? '<span class="badge bg-info text-dark">' + esc(c.type) + '</span>' : '—') + '</td></tr>'
+                + '<tr><th>التليفون</th><td>' + esc(c.phone || '—') + '</td></tr>'
+                + '<tr><th>العنوان / المنطقة</th><td>' + esc((c.address || '') + (c.area || c.region ? ' — ' + (c.area || c.region) : '')) + '</td></tr>'
+                + '<tr><th>المندوب</th><td>' + esc(c.repName || c.rep || '—') + '</td></tr>'
+                + '<tr><th>معتمد / معلق</th><td>' + esc(paid) + ' جنيه معتمد — <b>' + esc(pend) + '</b> فاتورة معلقة</td></tr>'
+                + (c.notes ? '<tr><th>ملاحظات</th><td>' + esc(c.notes) + '</td></tr>' : '')
+                + '</tbody></table></div>'
+                + statTable(['التاريخ', 'المندوب', 'الإجمالي', 'الصافي', 'الحالة'], rows, 'مفيش فواتير للعميل ده لسه.');
+            document.getElementById('detailsModalTitle').innerText = 'ملف العميل: ' + c.name;
+            document.getElementById('detailsModalBody').innerHTML = body;
+            document.getElementById('detailsModalFooter').innerHTML = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>'
+                + ((currentUserData.role === 'admin' || can('edit', 'customers')) ? '<button type="button" class="btn btn-success" onclick="openEditModal(\'customer\',\'' + esc(id) + '\')">تعديل بيانات العميل</button>' : '');
+            showModalSafe(document.getElementById('detailsModal'));
+        }
+        function openFromStatDetails(kind, id) {
+            try { bootstrap.Modal.getOrCreateInstance(document.getElementById('detailsModal')).hide(); } catch (e) {}
+            setTimeout(() => {
+                if (kind === 'task') openTaskChat(id);
+                else if (kind === 'customer') openCustomerFile(id);
+                else if (kind === 'invoice') openInvoiceDetails(id);
+            }, 260);
         }
         // ================= استيراد من إكسل (معاينة قبل الإضافة) =================
         const IMPORT_TARGETS = {
@@ -5356,6 +5425,9 @@
                 let depCheckboxes = '';
                 departmentNames().forEach(nm => { depCheckboxes += `<div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="${esc(nm)}"><label class="form-check-label">${esc(nm)}</label></div>`; });
                 body.innerHTML = `<input type="text" id="newName" class="form-control mb-2" placeholder="الاسم"><input type="email" id="newEmail" class="form-control mb-2" placeholder="البريد"><input type="password" id="newPassword" class="form-control mb-2" placeholder="كلمة المرور"><input type="text" id="newPhone" class="form-control mb-2" placeholder="التليفون"><input type="date" id="newHireDate" class="form-control mb-2"><input type="text" id="newJobTitle" class="form-control mb-2" placeholder="المسمى الوظيفي"><input type="number" id="newSalary" class="form-control mb-2" placeholder="الراتب الأساسي"><label>الأقسام</label><div class="mb-2 border p-2 rounded">${depCheckboxes}</div><select id="newRole" class="form-control"><option value="user">مستخدم</option><option value="manager">مدير قسم</option><option value="admin">مدير عام</option></select>`;
+            } else if (type === 'customer') {
+                title.innerText = 'عميل جديد';
+                body.innerHTML = `<input type="text" id="custName" class="form-control mb-2" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custType" class="form-control mb-2">${CUSTOMER_TYPES.map(t => '<option>' + esc(t) + '</option>').join('')}</select><input type="text" id="custPhone" class="form-control mb-2" placeholder="التليفون"><input type="text" id="custArea" class="form-control mb-2" placeholder="المنطقة"><input type="text" id="custAddress" class="form-control mb-2" placeholder="العنوان"><textarea id="custNotes" class="form-control mb-2" placeholder="ملاحظات"></textarea>`;
             } else if (type === 'department') {
                 title.innerText = 'إضافة قسم';
                 let opts = '<option value="">--</option>'; allUsers.forEach(u => opts += `<option value="${esc(u.name)}">${esc(u.name)}</option>`);
@@ -5423,6 +5495,21 @@
                     bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide();
                     toastr.success('تم إضافة المستخدم');
                 }).catch(err => toastr.error(loginError(err)));
+            }
+            else if (type === 'customer') {
+                const nm = (document.getElementById('custName').value || '').trim();
+                if (!nm) return toastr.warning('اكتب اسم العميل');
+                db.ref('customers').push({
+                    name: nm,
+                    type: (document.getElementById('custType') || {}).value || '',
+                    phone: (document.getElementById('custPhone') || {}).value || '',
+                    area: (document.getElementById('custArea') || {}).value || '',
+                    address: (document.getElementById('custAddress') || {}).value || '',
+                    notes: (document.getElementById('custNotes') || {}).value || '',
+                    createdBy: (currentUserData || {}).name || '',
+                    createdAt: new Date().toISOString()
+                }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('اتضاف العميل'); })
+                  .catch(err => toastr.error('مشكلة في الإضافة: ' + ((err && err.message) || '')));
             }
             else if (type === 'department') { db.ref('departments').push({ name: document.getElementById('depName').value, managerName: document.getElementById('depManager').value, desc: document.getElementById('depDesc').value }).then(() => { bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide(); toastr.success('تم الإضافة'); }); }
             else if (type === 'task') { 
@@ -5532,6 +5619,11 @@
                     renderKpiFinalReadOnly('myKpiFinalBox', (currentUserData || {}).id, new Date().toLocaleDateString('en-CA').slice(0, 7));
                 }
             }
+            else if (type === 'customer') {
+                title.innerText = 'تعديل عميل';
+                const opts = CUSTOMER_TYPES.map(t => '<option ' + ((data.type || '') === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('');
+                body.innerHTML = `<input type="text" id="custNameEdit" class="form-control mb-2" value="${esc(data.name)}" placeholder="اسم العميل"><label class="form-label small mb-0">نوع العميل</label><select id="custTypeEdit" class="form-control mb-2">${opts}</select><input type="text" id="custPhoneEdit" class="form-control mb-2" value="${esc(data.phone || '')}" placeholder="التليفون"><input type="text" id="custAreaEdit" class="form-control mb-2" value="${esc(data.area || data.region || '')}" placeholder="المنطقة"><input type="text" id="custAddressEdit" class="form-control mb-2" value="${esc(data.address || '')}" placeholder="العنوان"><textarea id="custNotesEdit" class="form-control mb-2" placeholder="ملاحظات">${esc(data.notes || '')}</textarea>`;
+            }
             else if (type === 'inventory') { title.innerText='تعديل صنف'; body.innerHTML = `<input type="text" id="invName" class="form-control mb-2" value="${esc(data.name)}"><select id="invCategory" class="form-control mb-2"><option ${data.category==='مواد خام'?'selected':''}>مواد خام</option><option ${data.category==='منتج نهائي'?'selected':''}>منتج نهائي</option></select><select id="invSize" class="form-control mb-2"><option ${data.size==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.size==='طن'?'selected':''}>طن</option><option ${data.size==='لتر'?'selected':''}>لتر</option></select><input type="number" id="invQty" class="form-control mb-2" value="${esc(data.qty)}">`; }
             else if (type === 'department') { title.innerText='تعديل قسم'; body.innerHTML = `<input type="text" id="depName" class="form-control mb-2" value="${esc(data.name)}"><input type="text" id="depManager" class="form-control mb-2" value="${esc(data.managerName || '')}"><textarea id="depDesc" class="form-control">${esc(data.desc || '')}</textarea>`; }
             else if (type === 'product') { title.innerText='تعديل منتج'; body.innerHTML = `<input type="text" id="prod_name_edit" class="form-control mb-2" value="${esc(data.name)}"><select id="prod_unit_edit" class="form-control mb-2"><option ${data.unit==='جركن 10لتر'?'selected':''}>جركن 10لتر</option><option ${data.unit==='طن'?'selected':''}>طن</option><option ${data.unit==='لتر'?'selected':''}>لتر</option></select><input type="number" id="prod_price_edit" class="form-control mb-2" value="${esc(data.price)}">`; }
@@ -5564,6 +5656,7 @@
                 if (fileInput && fileInput.files[0]) { toastr.info('جاري رفع الصورة...'); upd.photoURL = await uploadFile(fileInput.files[0]); }
             }
             else if (t === 'inventory') { upd = { name: document.getElementById('invName').value, category: document.getElementById('invCategory').value, size: document.getElementById('invSize').value, qty: document.getElementById('invQty').value }; }
+            else if (t === 'customers') { upd = { name: document.getElementById('custNameEdit').value, type: (document.getElementById('custTypeEdit') || {}).value || '', phone: (document.getElementById('custPhoneEdit') || {}).value || '', area: (document.getElementById('custAreaEdit') || {}).value || '', address: (document.getElementById('custAddressEdit') || {}).value || '', notes: (document.getElementById('custNotesEdit') || {}).value || '' }; }
             else if (t === 'departments') { upd = { name: document.getElementById('depName').value, managerName: document.getElementById('depManager').value, desc: document.getElementById('depDesc').value }; }
             else if (t === 'productsSettings') { upd = { name: document.getElementById('prod_name_edit').value, unit: document.getElementById('prod_unit_edit').value, price: document.getElementById('prod_price_edit').value }; }
             else if (t === 'rawMaterials') { upd = { name: document.getElementById('raw_name_edit').value, size: document.getElementById('raw_size_edit').value, qty: document.getElementById('raw_qty_edit').value }; }
