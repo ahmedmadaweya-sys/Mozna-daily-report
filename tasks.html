@@ -1050,7 +1050,8 @@ function renderChat(){
     const ai = (m.senderKind === 'assistant');
     const mine = me && m.senderEmail === me.email;
     const when = (m.createdAt && m.createdAt.toDate) ? m.createdAt.toDate() : null;
-    const ts = when ? when.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+    const LOC = { ar:'ar-EG', en:'en-GB', fr:'fr-FR', de:'de-DE', es:'es-ES', tr:'tr-TR' };
+    const ts = when ? when.toLocaleString(LOC[LANG]||'ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
     return '<div class="msg ' + (ai?'ai':(mine?'me':'')) + '" data-msg="' + esc(m.id) + '">' +
       '<div class="who">' + (ai ? '<i class="fas fa-bolt"></i> Instinct' : esc(niceName(memberNames[String(m.senderEmail||'').toLowerCase()] || m.senderName, m.senderEmail))) + '</div>' +
       (m.taskId && m.taskTitle ? '<button class="taskb" data-open-task="' + esc(m.taskId) + '"><i class="fas fa-tag"></i> ' + esc(m.taskTitle) + '</button>' : '') +
