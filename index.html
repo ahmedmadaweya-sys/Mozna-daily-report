@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-leavecal3">
+    <meta name="mozna-release" content="2026-12-15-leavecal4">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -111,10 +111,13 @@
         .lc-table td.lc-holiday { background: #f8d7da; }
         .lc-daynum { font-weight: 700; font-size: .68rem; line-height: 1.05; }
         .lc-label { font-size: .54rem; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: normal; overflow-wrap: normal; hyphens: none; }
+        .lc-th-short { display: none; }
         .lc-dots { display: none; gap: 3px; flex-wrap: wrap; align-items: center; margin-top: 3px; }
         .lc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
         @media (max-width: 640px) {
             .lc-table th { font-size: .62rem; padding: 2px 1px; }
+            .lc-th-full { display: none; }
+            .lc-th-short { display: inline; }
             .lc-label { display: none !important; }
             .lc-dots { display: flex; }
         }
@@ -3724,7 +3727,8 @@
             const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
             const startWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
             const dNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-            let html = '<table class="lc-table"><thead><tr>' + dNames.map(d => '<th>' + d + '</th>').join('') + '</tr></thead><tbody><tr>';
+            const dShort = { 'أحد': 'أحد', 'إثنين': 'إثن', 'ثلاثاء': 'ثلا', 'أربعاء': 'أرب', 'خميس': 'خمي', 'جمعة': 'جمع', 'سبت': 'سبت' };
+            let html = '<table class="lc-table"><thead><tr>' + dNames.map(d => '<th><span class="lc-th-full">' + d + '</span><span class="lc-th-short">' + (dShort[d] || d) + '</span></th>').join('') + '</tr></thead><tbody><tr>';
             for (let i = 0; i < startWd; i++) html += '<td style="background:#f8f9fa"></td>';
             for (let d = 1; d <= daysInMonth; d++) {
                 const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
