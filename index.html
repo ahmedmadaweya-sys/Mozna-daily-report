@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util3">
+    <meta name="mozna-release" content="2026-12-15-util4">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -422,7 +422,18 @@
                             </div>
                         </div>
                         <div class="row g-2" id="utilNumbers"></div>
+                        <div class="mt-2" id="utilShortfall"></div>
                         <div class="small mt-1" id="utilNote"></div>
+                    </div></div>
+                    <div id="shortfallCard" class="card shadow-sm mb-4 border-danger d-none"><div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <h5 class="mb-0"><i class="fas fa-hourglass-half text-danger"></i> عجز الساعات — كل الموظفين</h5>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="month" id="sfMonth" class="form-control form-control-sm" style="width:auto" onchange="loadShortfalls()">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadShortfalls()">تحديث</button>
+                            </div>
+                        </div>
+                        <div id="sfTable" class="small"></div>
                     </div></div>
                     <div class="row mb-4" id="adminDashboardCards"></div>
                 </div>
@@ -1362,6 +1373,8 @@
                 utilFillPeople();
                 const utilSampleBtn = document.getElementById('utilSampleBtn');
                 if (utilSampleBtn) utilSampleBtn.classList.toggle('d-none', !isAdmin);
+                const sfCard = document.getElementById('shortfallCard');
+                if (sfCard) sfCard.classList.toggle('d-none', !isAdmin);
                 loadUtilization();
             } catch (e) {}
             const NAV = [['Visits', 'visits'], ['HR', 'hr'], ['Users', 'users'], ['Departments', 'departments'],
@@ -2745,6 +2758,38 @@
         }
 
         function utilHours(min) { return (Number(min || 0) / 60).toFixed(2) + ' ساعة'; }
+
+        async function utilMonthFacts(uid, monthKey) {
+            const days = utilDaysFor('month', monthKey);
+            const src = await utilLoadSources(days, uid);
+            let raw = {};
+            try { const snap = await db.ref('dailyTasks/' + uid).once('value'); raw = snap.val() || {}; } catch (e) { raw = {}; }
+            let expected = 0, actual = 0;
+            days.forEach(d => { const f = utilDayActual(raw, d); expected += utilExpectedMin(d, src.holidays, src.leaveDays); actual += f.actualMin; });
+            return { monthKey, expected, actual, shortfall: Math.max(0, expected - actual), blocked: !!(src.holidaysMissing && src.holidaysMissing.length), leavesMissing: !leavesLoaded };
+        }
+
+        async function loadShortfalls() {
+            const box = document.getElementById('sfTable');
+            if (!box || !currentUserData || currentUserData.role !== 'admin') return;
+            const mi = document.getElementById('sfMonth');
+            const month = (mi && mi.value) || erpDailyTaskDate(new Date()).month;
+            if (mi && !mi.value) mi.value = month;
+            box.innerHTML = '<span class="text-muted">بحسب…</span>';
+            const rows = [];
+            for (const u of (allUsers || [])) {
+                const f = await utilMonthFacts(u.id, month);
+                rows.push({ name: u.name || u.id, f });
+            }
+            rows.sort((a, b) => b.f.shortfall - a.f.shortfall);
+            const blocked = rows.some(r => r.f.blocked || r.f.leavesMissing);
+            box.innerHTML = (blocked ? '<div class="alert alert-warning py-1 px-2 mb-2">في بيانات ناقصة (إجازات رسمية أو سجلات إجازات)، فالأرقام تحت مش كاملة.</div>' : '')
+                + '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>الموظف</th><th>المطلوب</th><th>الفعلي</th><th>العجز (ساعة)</th></tr></thead><tbody>'
+                + rows.map(r => '<tr><td>' + esc(r.name) + '</td><td>' + utilHours(r.f.expected) + '</td><td>' + utilHours(r.f.actual)
+                    + '</td><td class="' + (r.f.shortfall > 0 ? 'text-danger fw-bold' : 'text-muted') + '">' + utilHours(r.f.shortfall) + '</td></tr>').join('')
+                + '</tbody></table></div>'
+                + '<div class="text-muted mt-1">شهر ' + esc(month) + ' — الأرقام بالساعات، والشهر الحالي محسوب لحد النهاردة.</div>';
+        }
         function utilPeriodLabel() {
             if (utilPeriod === 'day') return 'النهاردة';
             if (utilPeriod === 'week') return 'الأسبوع الحالي (من السبت)';
@@ -2785,7 +2830,7 @@
             return { holidays, holidaysMissing, holidaysFallback, leaveDays };
         }
 
-        function utilRender(facts, user, src) {
+        function utilRender(facts, user, src, monthShort) {
             const box = document.getElementById('utilNumbers');
             const note = document.getElementById('utilNote');
             if (!box) return;
@@ -2825,6 +2870,16 @@
             if (leavesLoaded && !(allLeaves || []).length) notes.push('<span class="text-muted">مفيش أي إجازات مسجلة في النظام، فالمطلوب محسوب على كل أيام العمل.</span>');
             box.innerHTML = html;
             if (note) note.innerHTML = notes.join(' ');
+            const sf = document.getElementById('utilShortfall');
+            if (sf) {
+                if (monthShort && !monthShort.blocked && !monthShort.leavesMissing) {
+                    sf.innerHTML = '<span class="badge bg-light text-dark border">عجز شهر ' + esc(monthShort.monthKey) + ': '
+                        + '<b class="' + (monthShort.shortfall > 0 ? 'text-danger' : 'text-success') + '">' + utilHours(monthShort.shortfall) + '</b>'
+                        + ' <span class="text-muted fw-normal">(المطلوب ' + utilHours(monthShort.expected) + ' − الفعلي ' + utilHours(monthShort.actual) + ')</span></span>';
+                } else {
+                    sf.innerHTML = '<span class="badge bg-light text-dark border text-muted">عجز الشهر: مش محسوب (بيانات ناقصة)</span>';
+                }
+            }
         }
 
         async function loadUtilization() {
@@ -2844,7 +2899,10 @@
                     f.expectedMin = utilExpectedMin(d, src.holidays, src.leaveDays);
                     return f;
                 });
-                utilRender(facts, user, src);
+                const monthKey = utilMonthSel || erpDailyTaskDate(new Date()).month;
+                let monthShort = null;
+                try { monthShort = await utilMonthFacts(uid, monthKey); } catch (e) { monthShort = null; }
+                utilRender(facts, user, src, monthShort);
             } catch (e) {
                 box.innerHTML = '<div class="col-12"><div class="alert alert-warning small mb-0">مش قادر أجيب بيانات الوقت: ' + esc((e && (e.message || e.code)) || 'خطأ') + '</div></div>';
             }
