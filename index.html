@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-notes">
+    <meta name="mozna-release" content="2026-12-15-notes2">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -1934,7 +1934,7 @@
             try {
                 if (!currentUserData) return toastr.warning('سجل دخول الأول');
                 const key = String(((appRules.reminders || {}).vapidKey) || '').trim();
-                if (!key) return toastr.warning('المدير لازم يحط مفتاح الويب (VAPID) في الإعدادات الأول');
+                if (!key) return toastr.warning(currentUserData && currentUserData.role === 'admin' ? 'مفتاح الويب (VAPID) مش متسجل في الإعدادات' : 'التنبيهات لسه مش متفعلة على السيستم. كلّم الإدارة.');
                 if (isIOSDevice() && !isStandaloneApp()) {
                     return toastr.warning('على الآيفون: افتح الموقع في Safari، اضغط مشاركة، اختار «إضافة إلى الشاشة الرئيسية»، وبعدين افتح الأيقونة من الشاشة وفعّل التنبيهات من هنا.');
                 }
