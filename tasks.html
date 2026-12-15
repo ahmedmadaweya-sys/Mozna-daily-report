@@ -1000,30 +1000,35 @@ let LANG = (function(){ try { return localStorage.getItem('mozna_lang') || 'ar';
 document.documentElement.lang = LANG; document.documentElement.dir = (LANG === 'ar') ? 'rtl' : 'ltr';
 function t(s){ if(LANG === 'ar' || !s) return s; const d = TR[LANG]; return (d && d[s]) || s; }
 function translateNode(node){
-  if(LANG === 'ar') return;
-  const d = TR[LANG]; if(!d) return;
-  const raw = node.nodeValue;
-  if(!raw || !raw.trim()) return;
-  const trimmed = raw.trim();
-  if(d[trimmed] !== undefined){
-    node.nodeValue = raw.replace(trimmed, d[trimmed]);
-    return;
-  }
-  for(const k in d){
-    if(k.length >= 3 && trimmed.indexOf(k) === 0 && trimmed !== k){
-      node.nodeValue = raw.replace(k, d[k]);
-      return;
+  if(node.__ar === undefined) node.__ar = node.nodeValue;   // النص العربي الأصلي
+  const src = node.__ar;
+  if(!src || !src.trim()) return;
+  if(LANG === 'ar'){ if(node.nodeValue !== src) node.nodeValue = src; return; }
+  const d = TR[LANG];
+  if(!d){ if(node.nodeValue !== src) node.nodeValue = src; return; }
+  const trimmed = src.trim();
+  let out = null;
+  if(d[trimmed] !== undefined) out = src.replace(trimmed, d[trimmed]);
+  else {
+    for(const k in d){
+      if(k.length >= 3 && trimmed.indexOf(k) === 0 && trimmed !== k){ out = src.replace(k, d[k]); break; }
     }
   }
+  const val = (out === null) ? src : out;
+  if(node.nodeValue !== val) node.nodeValue = val;
 }
 function translateDOM(root){
-  if(LANG === 'ar'){ return; }
-  const walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
+  const scope = root || document.body;
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
   const nodes = []; let n;
   while((n = walker.nextNode())) nodes.push(n);
   nodes.forEach(translateNode);
-  (root || document.body).querySelectorAll('[placeholder]').forEach(el => { const v = el.getAttribute('placeholder'); if(v) el.setAttribute('placeholder', t(v)); });
-  (root || document.body).querySelectorAll('[title]').forEach(el => { const v = el.getAttribute('title'); if(v) el.setAttribute('title', t(v)); });
+  scope.querySelectorAll('[placeholder],[title]').forEach(el => {
+    if(el.__arph === undefined) el.__arph = el.getAttribute('placeholder') || '';
+    if(el.__arti === undefined) el.__arti = el.getAttribute('title') || '';
+    if(el.__arph) el.setAttribute('placeholder', t(el.__arph));
+    if(el.__arti) el.setAttribute('title', t(el.__arti));
+  });
 }
 function buildLangSel(){
   const sel = $('langSel'); if(!sel) return;
