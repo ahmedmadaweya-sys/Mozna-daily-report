@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util7">
+    <meta name="mozna-release" content="2026-12-15-leave">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -1137,31 +1137,152 @@
         }
 
         // ================= رصيد الإجازات =================
-        function leaveEntitlement(hireDateStr) {
-            const L = appRules.leave || DEFAULT_RULES.leave;
-            if (!hireDateStr) return num(L.afterYear1) || 21;
-            const hire = new Date(hireDateStr), today = new Date();
-            if (isNaN(hire.getTime())) return num(L.afterYear1) || 21;
-            const months = (today.getFullYear() - hire.getFullYear()) * 12 + (today.getMonth() - hire.getMonth());
-            if (months < 0) return 0;
-            if (months < 12) return Math.max(0, Math.ceil((num(L.firstYearDays) / 12) * months));
-            return (months / 12) >= 10 ? num(L.afterYear10) : num(L.afterYear1);
+        // ===== رصيد الإجازة السنوية وفق قانون العمل 14 لسنة 2025 (م124) =====
+        // القانون اتنشر 3/5/2025 والعمل به من 1/9/2025 (م13)، وألغى قانون 12/2003 (م12).
+        // م124: 15 يوم أول سنة، 21 من السنة التانية، 30 بعد 10 سنوات كاملة أو فوق 50 سنة، 45 لأصحاب الإعاقة.
+        // م128: الإجازة العارضة (7 أيام/سنة، بحد أقصى يومين في المرة) بتتحسب من الإجازة السنوية.
+        // م131/130: المرضية والحج ليهم استحقاق لوحدهم، مش بيتخصموا من السنوية.
+        // م125: مفيش إلغاء تلقائي للرصيد — صاحب العمل بيسوّي الرصيد أو مقابله كل 3 سنوات على الأكثر.
+        const LEAVE_LAW_EFFECTIVE = '2025-09-01';
+        const LEAVE_THROUGH = '2026-12-31';
+        let leaveHolidayCache = {}, leaveHolidayYears = {};
+        const LEAVE_ANNUAL_TYPES = /سنوي|عارض/;
+
+        async function ensureLeaveHolidays(years) {
+            for (const y of (years || [])) {
+                if (!y || leaveHolidayYears[y]) continue;
+                leaveHolidayYears[y] = true;
+                try { const snap = await db.ref('settings/calendar/' + y).once('value'); leaveHolidayCache[y] = snap.val() || {}; }
+                catch (e) { leaveHolidayYears[y] = false; }
+            }
         }
-        function leaveDaysTaken(userId, year) {
-            const y = year || new Date().getFullYear();
-            let total = 0;
+        function leaveDayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function leaveIsWorkingDay(d) { const wd = d.getDay(); return wd !== 5 && wd !== 6; }
+        function leaveIsHoliday(d) { const c = leaveHolidayCache[d.getFullYear()]; return !!(c && c[leaveDayKey(d)]); }
+
+        function leaveLawOpts(user) {
+            const opts = {};
+            if (user && user.birthDate) {
+                const b = new Date(user.birthDate);
+                if (!isNaN(b.getTime())) {
+                    const age = (new Date(LEAVE_THROUGH + 'T00:00:00Z') - b) / (365.25 * 86400000);
+                    if (age > 50) opts.over50 = true;
+                }
+            }
+            if (user && user.disability) opts.disabled = true;
+            return opts;
+        }
+        function leaveTierDays(version, completedYears, opts) {
+            opts = opts || {};
+            if (version === 'old') return completedYears >= 10 ? 30 : 21;
+            if (opts.disabled) return 45;
+            if (completedYears >= 10 || opts.over50) return 30;
+            if (completedYears >= 1) return 21;
+            return 15;
+        }
+        function leaveAccrual(hireDateStr, opts) {
+            opts = opts || {};
+            const res = { ok: false, reason: '', rows: [], total: 0, serviceDays: 0, flags: [] };
+            if (!hireDateStr) { res.reason = 'تاريخ التعيين مش مسجل'; return res; }
+            const hire = new Date(hireDateStr);
+            const through = new Date(LEAVE_THROUGH + 'T00:00:00Z');
+            if (isNaN(hire.getTime())) { res.reason = 'تاريخ التعيين غير صالح'; return res; }
+            if (hire > through) { res.reason = 'تاريخ التعيين بعد 31/12/2026'; return res; }
+            const eff = new Date(LEAVE_LAW_EFFECTIVE + 'T00:00:00Z');
+            const dayMs = 86400000;
+            const serviceDays = Math.floor((through - hire) / dayMs) + 1;
+            res.serviceDays = serviceDays;
+            if (serviceDays < 182) { res.reason = 'مدة الخدمة أقل من 6 شهور — مفيش استحقاق (م124 فقرة 2)'; return res; }
+            let wStart = new Date(hire), k = 0;
+            while (wStart <= through) {
+                const wEndFull = new Date(Date.UTC(wStart.getUTCFullYear() + 1, wStart.getUTCMonth(), wStart.getUTCDate()));
+                const wEnd = wEndFull < new Date(through.getTime() + dayMs) ? wEndFull : new Date(through.getTime() + dayMs);
+                const windowDays = Math.round((wEndFull - wStart) / dayMs);
+                const segs = [];
+                if (wStart < eff) segs.push({ from: new Date(wStart), to: new Date(Math.min(wEnd, eff)), version: 'old' });
+                if (wEnd > eff) segs.push({ from: new Date(Math.max(wStart, eff)), to: new Date(wEnd), version: 'now' });
+                segs.forEach(sg => {
+                    const days = Math.round((sg.to - sg.from) / dayMs);
+                    if (days <= 0) return;
+                    const tier = leaveTierDays(sg.version, k, opts);
+                    const accrued = Math.round(tier * (days / windowDays) * 100) / 100;
+                    res.rows.push({ from: leaveDayKey(sg.from), to: leaveDayKey(new Date(sg.to - dayMs)), years: k, version: sg.version, tier, days, windowDays, accrued });
+                    res.total += accrued;
+                });
+                wStart = wEndFull; k++;
+            }
+            res.total = Math.round(res.total * 100) / 100;
+            res.ok = true;
+            return res;
+        }
+        function leaveUsedDetails(userId) {
+            const rows = [], dayList = [];
             (allLeaves || []).forEach(l => {
                 if (!l || l.userId !== userId || l.status !== 'معتمدة') return;
+                if (!LEAVE_ANNUAL_TYPES.test(String(l.type || ''))) return;
                 const d1 = new Date(l.startDate), d2 = new Date(l.endDate);
-                if (isNaN(d1.getTime())) return;
-                if (d1.getFullYear() !== y) return;
-                total += num(l.days) || (isNaN(d2.getTime()) ? 1 : (Math.round((d2 - d1) / 86400000) + 1));
+                if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return;
+                const keys = [];
+                for (let d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
+                    if (!leaveIsWorkingDay(d)) continue;
+                    if (leaveIsHoliday(d)) continue;
+                    keys.push(leaveDayKey(d));
+                }
+                if (!keys.length) return;
+                dayList.push(...keys);
+                rows.push({ type: l.type || '', from: l.startDate, to: l.endDate, days: keys.length });
             });
-            return total;
+            return { total: dayList.length, rows, days: dayList };
+        }
+        function leaveEntitlement(hireDateStr, user) {
+            const acc = leaveAccrual(hireDateStr, leaveLawOpts(user));
+            return acc.ok ? acc.total : 0;
+        }
+        function leaveDaysTaken(userId, year) {
+            const det = leaveUsedDetails(userId);
+            const y = String(year || new Date().getFullYear());
+            return det.days.filter(k => k.slice(0, 4) === y).length;
         }
         function leaveBalance(u) {
             if (!u) return 0;
-            return Math.max(0, leaveEntitlement(u.hireDate) - leaveDaysTaken(u.id));
+            const ent = leaveEntitlement(u.hireDate, u);
+            const used = leaveUsedDetails(u.id).total;
+            return Math.round((ent - used) * 100) / 100;
+        }
+        function leaveBalanceCard(u) {
+            const acc = leaveAccrual(u.hireDate, leaveLawOpts(u));
+            const used = leaveUsedDetails(u.id);
+            let html = '<div class="card border mb-3"><div class="card-body">'
+                + '<h6 class="mb-2"><i class="fas fa-scale-balanced"></i> رصيد الإجازة السنوية — قانون العمل 14 لسنة 2025 — لحد 31/12/2026</h6>';
+            if (!acc.ok) {
+                html += '<div class="alert alert-warning mb-0">مش قادر أحسب الرصيد: ' + esc(acc.reason) + '</div>';
+                if (u.hireDate && u.birthDate && u.hireDate === u.birthDate) html += '<div class="alert alert-danger mt-2 mb-0">تاريخ التعيين نفس تاريخ الميلاد — راجع التاريخ.</div>';
+                return html + '</div></div>';
+            }
+            const remaining = Math.round((acc.total - used.total) * 100) / 100;
+            html += '<div class="table-responsive"><table class="table table-sm align-middle mb-2"><thead><tr><th>من</th><th>إلى</th><th>سنة الخدمة</th><th>الشريحة</th><th>القانون</th><th>أيام الفترة</th><th>المستحق</th></tr></thead><tbody>'
+                + acc.rows.map(r => '<tr><td>' + esc(r.from) + '</td><td>' + esc(r.to) + '</td><td>' + (r.years + 1) + '</td><td>' + r.tier + ' يوم</td><td>'
+                    + (r.version === 'old' ? '12/2003' : '14/2025') + '</td><td>' + r.days + ' / ' + r.windowDays + '</td><td>' + r.accrued + '</td></tr>').join('')
+                + '</tbody></table></div>';
+            html += '<div class="row g-2 text-center mb-2">'
+                + '<div class="col-4"><div class="border rounded p-2"><div class="small text-muted">المستحق لحد 31/12/2026</div><div class="fw-bold">' + acc.total + ' يوم</div></div></div>'
+                + '<div class="col-4"><div class="border rounded p-2"><div class="small text-muted">المستخدم</div><div class="fw-bold">' + used.total + ' يوم</div></div></div>'
+                + '<div class="col-4"><div class="border rounded p-2"><div class="small text-muted">المتبقي</div><div class="fw-bold ' + (remaining < 0 ? 'text-danger' : 'text-success') + '">' + remaining + ' يوم</div></div></div>'
+                + '</div>';
+            html += '<div class="small text-muted">المستخدم بيتحسب من الإجازات المعتمدة (سنوية + عارضة، لأن العارضة بتتحسب من السنوية بم128) على أيام العمل بس — الجمعة والسبت والإجازات الرسمية مش بتتحسب جوه الإجازة (م124). المرضية والحج ليهم استحقاق لوحدهم (م130/131) ومش بيتخصموا من السنوية.</div>';
+            if (used.rows.length) {
+                html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>أيام محتسبة</th></tr></thead><tbody>'
+                    + used.rows.map(r => '<tr><td>' + esc(r.type) + '</td><td>' + esc(r.from) + '</td><td>' + esc(r.to) + '</td><td>' + r.days + '</td></tr>').join('')
+                    + '</tbody></table></div>';
+            }
+            const flags = [];
+            if (u.hireDate && u.birthDate && u.hireDate === u.birthDate) flags.push('تاريخ التعيين نفس تاريخ الميلاد — راجعه.');
+            if (u.hireDate && u.birthDate && u.hireDate < u.birthDate) flags.push('تاريخ التعيين قبل تاريخ الميلاد — راجعه.');
+            if (remaining < 0) flags.push('المستخدم أكتر من المستحق بـ ' + Math.abs(remaining) + ' يوم.');
+            if (!u.birthDate) flags.push('تاريخ الميلاد مش مسجل، فشريحة فوق 50 سنة مش متأكد منها.');
+            flags.push('شريحة 45 يوم لأصحاب الإعاقة مش بتتحدد تلقائياً — النظام مفيهوش حقل إعاقة.');
+            html += '<div class="mt-2">' + flags.map(f => '<div class="small text-warning">• ' + esc(f) + '</div>').join('') + '</div>';
+            return html + '</div></div>';
         }
 
         // الرواتب في عقدة منفصلة محمية بقواعد قاعدة البيانات (المدير بس يقراها)
@@ -1305,6 +1426,7 @@
             applyBrandLogo(brandLogo);
             applyPermissions(); loadAttendanceStatus(); loadDailyTasks(); loadNotifications(); loadAnnouncements(); loadLeaveBalanceUI(); loadEmailConfig(); startVersionWatch();
             loadPermissions(); loadRules();
+            Promise.resolve(ensureLeaveHolidays([2025, 2026, new Date().getFullYear()])).catch(() => {});
             Promise.resolve(loadData()).then(() => { try { utilFillPeople(); loadUtilization(); } catch (e) {} }).catch(() => {}); loadLabSettings(); loadProductsSettings(); loadRawMaterials(); loadCalendar(); loadLabReports(); loadLabLogo();
         });
 
@@ -3393,8 +3515,7 @@
 
             // Leaves Tab
             const userLeaves = allLeaves.filter(l => l.userId === userId);
-            const ent = leaveEntitlement(user.hireDate), taken = leaveDaysTaken(userId), bal = leaveBalance(user);
-            let lHtml = hrAgendaShell() + `<div class="alert alert-info">استحقاق السنة: ${ent} يوم &nbsp;—&nbsp; المستخدم: ${taken} يوم &nbsp;—&nbsp; <b>المتبقي: ${bal} يوم</b></div><table class="table table-bordered"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th></tr></thead><tbody>`;
+            let lHtml = hrAgendaShell() + leaveBalanceCard(user) + `<table class="table table-bordered"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th></tr></thead><tbody>`;
             userLeaves.forEach(l => {
                 lHtml += `<tr><td>${esc(l.type)}</td><td>${esc(l.startDate)}</td><td>${esc(l.endDate)}</td><td>${esc(l.status)}</td></tr>`;
             });
