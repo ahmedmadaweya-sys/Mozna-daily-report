@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-leavecal">
+    <meta name="mozna-release" content="2026-12-15-leavecal2">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -499,18 +499,10 @@
                         <div id="myLeaveCalBox" class="small text-muted">بحسب…</div>
                         <div id="myLeaveCalLegend" class="d-flex flex-wrap gap-2 small align-items-center mt-2"></div>
                     </div></div>
-                    <div class="row g-3 mt-1">
-                        <div class="col-12 col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
-                            <h6 class="mb-2"><i class="fas fa-flag"></i> الإجازات الرسمية <span id="myLeaveCalYear">2026</span></h6>
-                            <div id="myLeaveCalHolidays" class="small text-muted">بحسب…</div>
-                        </div></div></div>
-                        <div class="col-12 col-lg-6"><div class="card shadow-sm h-100"><div class="card-body p-0">
-                            <details>
-                                <summary class="p-3 fw-bold" style="cursor:pointer">حقوقك من قانون العمل 14 لسنة 2025</summary>
-                                <div class="px-3 pb-3 small" id="laborLawBlock"></div>
-                            </details>
-                        </div></div></div>
-                    </div>
+                    <div class="card shadow-sm mt-3"><div class="card-body">
+                        <h6 class="mb-2"><i class="fas fa-flag"></i> الإجازات الرسمية <span id="myLeaveCalYear">2026</span></h6>
+                        <div id="myLeaveCalHolidays" class="small text-muted">بحسب…</div>
+                    </div></div>
                 </div>
 
                 <div id="calendarSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>تقويم العمل والإجازات</h2></div><div class="card shadow-sm p-4"><div id="calendarContainer"></div></div></div>
@@ -3549,7 +3541,7 @@
 
             // Leaves Tab
             const userLeaves = allLeaves.filter(l => l.userId === userId);
-            let lHtml = hrAgendaShell() + leaveBalanceCard(user) + `<table class="table table-bordered"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th></tr></thead><tbody>`;
+            let lHtml = hrAgendaShell() + leaveBalanceCard(user) + laborLawDetailsHTML() + `<table class="table table-bordered"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th></tr></thead><tbody>`;
             userLeaves.forEach(l => {
                 lHtml += `<tr><td>${esc(l.type)}</td><td>${esc(l.startDate)}</td><td>${esc(l.endDate)}</td><td>${esc(l.status)}</td></tr>`;
             });
@@ -3685,9 +3677,9 @@
             + '<li>إجازة الوضع: 4 شهور مدفوعة، منها 45 يوم على الأقل بعد الوضع، وبحد أقصى 3 مرات في الخدمة</li>'
             + '<li>ممنوع فصلها أثناء إجازة الوضع</li></ul>';
 
-        function fillLaborLawBlock() {
-            const el = document.getElementById('laborLawBlock');
-            if (el && !el.innerHTML) el.innerHTML = LABOR_LAW_BLOCK;
+        function laborLawDetailsHTML() {
+            return '<details class="card border mb-3"><summary class="p-3 fw-bold" style="cursor:pointer">حقوقك من قانون العمل 14 لسنة 2025</summary>'
+                + '<div class="px-3 pb-3 small">' + LABOR_LAW_BLOCK + '</div></details>';
         }
         function myLeaveCalShift(delta) {
             if (!myLeaveCalMonth) myLeaveCalMonth = erpDailyTaskDate(new Date()).month;
@@ -3697,7 +3689,6 @@
             renderMyLeaveCalendar();
         }
         async function renderMyLeaveCalendar() {
-            fillLaborLawBlock();
             const box = document.getElementById('myLeaveCalBox');
             if (!box || !currentUserData) return;
             if (!myLeaveCalMonth) myLeaveCalMonth = erpDailyTaskDate(new Date()).month;
