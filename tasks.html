@@ -184,6 +184,7 @@
       </div>
     </div>
     <div class="chat-body" id="chatBody"></div>
+    <div id="chatErr" style="display:none;color:#b3402f;font-size:.74rem;padding:4px 10px"></div>
     <div class="chat-in">
       <textarea id="chatText" rows="2" placeholder="اكتب سؤالك..."></textarea>
       <button class="btn-g" id="chatSend" title="إرسال"><i class="fas fa-paper-plane"></i></button>
@@ -837,7 +838,7 @@ function renderChat(){
       '<div class="who">' + (ai ? '<i class="fas fa-robot"></i> المساعد' : esc(m.senderName||m.senderEmail||'')) + '</div>' +
       (m.taskId && m.taskTitle ? '<div class="taskb"><i class="fas fa-tag"></i> ' + esc(m.taskTitle) + '</div>' : '') +
       '<div class="t">' + esc(m.text||'') + '</div>' +
-      '<div class="meta">' + esc(ts) + '</div></div>';
+      '<div class="meta">' + esc(ts) + (m.pending ? ' · <span style="color:#b3402f">لسه مابعتتش للسيرفر</span>' : '') + '</div></div>';
   }).join('');
   b.scrollTop = b.scrollHeight;
 }
@@ -846,7 +847,7 @@ function listenChat(){
   unsubChat = db.collection('tracker').doc('chat').collection('messages')
     .orderBy('createdAt','desc').limit(200)
     .onSnapshot(snap => {
-      chatMsgs = snap.docs.map(d => Object.assign({id:d.id}, d.data())).reverse();
+      chatMsgs = snap.docs.map(d => Object.assign({id:d.id, pending: d.metadata.hasPendingWrites}, d.data())).reverse();
       renderChat();
     }, e => { console.warn('chat', e); });
 }
@@ -865,7 +866,13 @@ async function chatSend(){
       senderKind: (myRole === 'assistant') ? 'assistant' : 'member',
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-  } catch(e){ el.value = text; toast('الرسالة مابعتتش: ' + (e.message||'')); }
+  } catch(e){
+    el.value = text;
+    const eb = $('chatErr');
+    if(eb){ eb.style.display = 'block'; eb.textContent = 'الرسالة مابعتتش: ' + (e.message||'مشكلة في الشبكة'); }
+    toast('الرسالة مابعتتش');
+  }
+  const eb2 = $('chatErr'); if(eb2){ eb2.style.display = 'none'; eb2.textContent = ''; }
 }
 $('chatBtn').onclick = () => chatOpen('');
 $('chatFab').onclick = () => chatOpen('');
