@@ -85,7 +85,9 @@
   .react.on{background:#eaf3ec;border-color:var(--green)}
   .react-bar{display:flex;gap:2px;opacity:.55;transition:.15s}
   .msg:hover .react-bar{opacity:1}
-  .react-add{border:0;background:none;cursor:pointer;font-size:.8rem;padding:0 2px;filter:grayscale(.6)}
+  .react-add{border:0;background:none;cursor:pointer;font-size:.78rem;padding:0 3px;color:#8a8d85}
+  .react-add:hover{color:var(--green)}
+  .react i{font-size:.72rem}
   .react-add:hover{filter:none;transform:scale(1.15)}
   .chat-fab{position:fixed; inset-inline-end:18px; bottom:18px; width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;border:0;font-size:1.15rem;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;z-index:60}
   .chat-panel{position:fixed; inset-inline-end:18px; bottom:18px; width:min(390px,calc(100vw - 20px)); height:min(580px,calc(100vh - 30px)); background:#fff;border:1px solid var(--line);border-radius:14px; box-shadow:0 18px 44px rgba(0,0,0,.22); display:none; flex-direction:column; z-index:70; overflow:hidden}
@@ -1054,7 +1056,7 @@ function renderChat(){
     const ts = when ? when.toLocaleString(LOC[LANG]||'ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
     return '<div class="msg ' + (ai?'ai':(mine?'me':'')) + '" data-msg="' + esc(m.id) + '">' +
       '<div class="who">' + (ai ? '<i class="fas fa-bolt"></i> Instinct' : esc(niceName(memberNames[String(m.senderEmail||'').toLowerCase()] || m.senderName, m.senderEmail))) + '</div>' +
-      (m.taskId && m.taskTitle ? '<button class="taskb" data-open-task="' + esc(m.taskId) + '"><i class="fas fa-tag"></i> ' + esc(m.taskTitle) + '</button>' : '') +
+      (m.taskId && m.taskTitle ? '<button class="taskb" data-open-task="' + esc(m.taskId) + '">' + esc(m.taskTitle) + '</button>' : '') +
       '<div class="t">' + linkifyTasks(m.text||'') + '</div>' +
       reactionsHtml(m) +
       '<div class="meta">' + esc(ts) + (m.pending ? ' · <span style="color:#b3402f">لسه مابعتتش للسيرفر</span>' : '') + '</div></div>';
@@ -1065,7 +1067,14 @@ function renderChat(){
   translateDOM(b);
 }
 
-const REACTIONS = ['👍','❤️','😄','✅','👀'];
+const REACTIONS = [
+  { k:'like', i:'fa-thumbs-up', l:'أعجبني' },
+  { k:'love', i:'fa-heart', l:'قلب' },
+  { k:'laugh', i:'fa-face-smile', l:'ضحك' },
+  { k:'done', i:'fa-check', l:'تم' },
+  { k:'seen', i:'fa-eye', l:'شفتها' }
+];
+function reactIcon(k){ const r = REACTIONS.find(x => x.k === k); return r ? ('<i class="fas ' + r.i + '"></i>') : esc(k); }
 function linkifyTasks(text){
   let out = esc(text);
   const cands = (tasks || []).filter(t => t.title && t.title.length >= 8).sort((a,b) => b.title.length - a.title.length);
@@ -1082,9 +1091,9 @@ function reactionsHtml(m){
   const chips = Object.keys(r).filter(k => (r[k]||[]).length).map(k => {
     const list = r[k] || [];
     const on = list.indexOf(mine) > -1;
-    return '<button class="react ' + (on?'on':'') + '" data-react="' + esc(k) + '" data-msg="' + esc(m.id) + '">' + k + ' <span>' + list.length + '</span></button>';
+    return '<button class="react ' + (on?'on':'') + '" data-react="' + esc(k) + '" data-msg="' + esc(m.id) + '">' + reactIcon(k) + ' <span>' + list.length + '</span></button>';
   }).join('');
-  const bar = REACTIONS.map(e => '<button class="react-add" data-react="' + e + '" data-msg="' + esc(m.id) + '" title="تفاعل">' + e + '</button>').join('');
+  const bar = REACTIONS.map(e => '<button class="react-add" data-react="' + e.k + '" data-msg="' + esc(m.id) + '" title="' + esc(e.l) + '"><i class="fas ' + e.i + '"></i></button>').join('');
   return '<div class="reacts"><div class="react-list">' + chips + '</div><div class="react-bar">' + bar + '</div></div>';
 }
 async function reactTo(msgId, emoji){
