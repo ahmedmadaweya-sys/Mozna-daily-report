@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util2">
+    <meta name="mozna-release" content="2026-12-15-util3">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -2760,11 +2760,15 @@
             const years = [...new Set(days.map(d => d.slice(0, 4)))];
             const holidays = {};
             let holidaysMissing = [];
+            let holidaysFallback = [];
             for (const y of years) {
                 let val = null;
                 try { const s = await db.ref('settings/calendar/' + y).once('value'); val = s.val(); } catch (e) { val = null; }
-                if (!val || !Object.keys(val).length) holidaysMissing.push(y);
-                else Object.assign(holidays, val);
+                if (!val || !Object.keys(val).length) {
+                    const built = (typeof EGYPT_HOLIDAYS !== 'undefined' && EGYPT_HOLIDAYS[String(y)]) || null;
+                    if (built) { built.forEach(pair => { holidays[pair[0]] = pair[1]; }); holidaysFallback.push(y); }
+                    else holidaysMissing.push(y);
+                } else Object.assign(holidays, val);
             }
             const leaveDays = new Set();
             if (leavesLoaded) {
@@ -2778,7 +2782,7 @@
                     }
                 });
             }
-            return { holidays, holidaysMissing, leaveDays };
+            return { holidays, holidaysMissing, holidaysFallback, leaveDays };
         }
 
         function utilRender(facts, user, src) {
@@ -2816,6 +2820,7 @@
                     + utilTile('الفرق', (diff < 0 ? '-' : '+') + utilHours(Math.abs(diff)), diff < 0 ? 'text-danger' : 'text-success')
                     + utilTile('نسبة الاستغلال', (totalActual / totalExpected * 100).toFixed(1) + '%');
             }
+            if (src.holidaysFallback && src.holidaysFallback.length) notes.push('<span class="text-muted">التقويم مفيهوش إجازات رسمية لسنة ' + esc(src.holidaysFallback.join(' و ')) + '، فبحسب بلستة إجازات مصر الرسمية المدمجة. ضيفها من شاشة التقويم لو عندك اختلاف.</span>');
             if (untimed) notes.push('<span class="text-warning">' + esc(untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة في الفعلي.</span>');
             if (leavesLoaded && !(allLeaves || []).length) notes.push('<span class="text-muted">مفيش أي إجازات مسجلة في النظام، فالمطلوب محسوب على كل أيام العمل.</span>');
             box.innerHTML = html;
