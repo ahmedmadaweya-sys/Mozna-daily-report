@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-occasions3">
+    <meta name="mozna-release" content="2026-12-15-notes">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -318,7 +318,7 @@
             <div class="mb-3"><input type="password" id="password" class="form-control" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')doLogin()"></div>
             <button id="loginBtn" onclick="doLogin()" class="btn btn-primary w-100">دخول</button>
             <div class="text-center mt-3"><a href="#" onclick="forgotPassword(); return false;" class="small">نسيت كلمة المرور؟</a></div>
-            <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 15 ديسمبر 2026 | وقت العمل وأيقونة مزنة ومناصب الـKPI</div>
+            <div class="text-center mt-3" style="display:none; font-size:.72rem; color:#9aa4ab; direction:rtl;" id="loginBuildTag">النسخة 15 ديسمبر 2026 | وقت العمل وأيقونة مزنة ومناصب الـKPI</div>
         </div>
     </div>
 
@@ -507,7 +507,7 @@
                             <span id="emailCfgStatus" class="small text-muted"></span>
                         </div>
                     </div>
-                    <div class="text-center mt-3" style="font-size:.72rem; color:#9aa4ab;">النسخة 15 ديسمبر 2026 | وقت العمل وأيقونة مزنة ومناصب الـKPI</div></div></div>
+                    <div class="text-center mt-3" id="appBuildTag" style="display:none; font-size:.72rem; color:#9aa4ab;">النسخة 15 ديسمبر 2026 | وقت العمل وأيقونة مزنة ومناصب الـKPI</div></div></div>
             </div>
         </div>
     </div>
@@ -1337,6 +1337,8 @@
         function applyPermissions() {
             if (!currentUserData) return;
             const isAdmin = currentUserData.role === 'admin';
+            const buildTagEl = document.getElementById('appBuildTag');
+            if (buildTagEl) buildTagEl.style.display = isAdmin ? 'block' : 'none';
             const dailyTasksCard = document.getElementById('dailyTasksCard');
             if (dailyTasksCard) dailyTasksCard.style.display = isAdmin ? 'none' : '';
             const NAV = [['Visits', 'visits'], ['HR', 'hr'], ['Users', 'users'], ['Departments', 'departments'],
@@ -1827,7 +1829,7 @@
                 + (rows || '<tr><td colspan="4" class="text-muted small">مفيش مناسبات في الـ60 يوم الجاية.</td></tr>')
                 + '</tbody></table></div>'
                 + hiddenBlock
-                + (missing.length ? '<div class="alert alert-light border small mt-3 mb-0">' + esc(missing.length) + ' موظف من غير تاريخ ميلاد مسجل — ضيفه من ملفه عشان يظهر هنا (مش بنخترع تواريخ).'
+                + (isFullAdmin && missing.length ? '<div class="alert alert-light border small mt-3 mb-0">' + esc(missing.length) + ' موظف من غير تاريخ ميلاد مسجل — ضيفه من ملفه عشان يظهر هنا (مش بنخترع تواريخ).'
                     + (isAdmin ? ' <button class="btn btn-sm btn-outline-success ms-1" onclick="openMissingBirthdays()">افتح القائمة</button>' : '') + '</div>' : '')
                 + '</div>';
         }
@@ -1941,12 +1943,12 @@
                 const perm = await Notification.requestPermission();
                 if (perm !== 'granted') return toastr.warning('لازم توافق على التنبيهات عشان التذكير يوصلك');
                 if (!firebase.messaging || (firebase.messaging.isSupported && !firebase.messaging.isSupported())) {
-                    return toastr.warning('المتصفح ده مش بيدعم التنبيهات من غير خادم. جرّب Chrome.');
+                    return toastr.warning('التنبيهات مش مدعومة على المتصفح ده. جرّب Chrome على الأندرويد.');
                 }
                 const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js', { scope: './' });
                 await navigator.serviceWorker.ready;
                 const token = await firebase.messaging().getToken({ vapidKey: key, serviceWorkerRegistration: reg });
-                if (!token) throw new Error('مفيش توكن من المتصفح');
+                if (!token) throw new Error('التنبيهات مش متفعلة على الجهاز ده. جرّب تاني.');
                 await db.ref('pushTokens/' + currentUserData.id + '/' + token).set({
                     at: Date.now(),
                     ua: String(navigator.userAgent || '').slice(0, 180),
