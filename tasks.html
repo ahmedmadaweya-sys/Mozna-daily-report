@@ -24,6 +24,7 @@
   .brand .dot{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:.8rem}
   .who{margin-inline-start:auto; display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--muted)}
   .who img{width:26px;height:26px;border-radius:50%}
+  .who .avatar{width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:.8rem;font-weight:700}
   .wrap{max-width:1080px; margin:0 auto; padding:16px 14px 60px}
   .bar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
   .chip{border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:.82rem; cursor:pointer; color:var(--muted)}
@@ -76,6 +77,16 @@
   .detbox{background:#f6f9f6;border:1px solid #dbe7dc;border-radius:10px;padding:10px 12px}
   .det-list{margin:2px 0 0;padding-inline-start:18px}
   .det-list li{font-size:.8rem;color:#39473b;line-height:1.8}
+  .tlink{background:none;border:0;padding:0;color:var(--green);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+  .taskb{background:#fff8e1;border:1px solid var(--gold);color:#6b5306;border-radius:999px;padding:2px 8px;font-size:.65rem;cursor:pointer;font-weight:700;display:inline-flex;gap:4px;align-items:center;margin-bottom:4px}
+  .reacts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .react-list{display:flex;gap:4px;flex-wrap:wrap}
+  .react{border:1px solid var(--line);background:#fff;border-radius:999px;padding:1px 7px;font-size:.72rem;cursor:pointer}
+  .react.on{background:#eaf3ec;border-color:var(--green)}
+  .react-bar{display:flex;gap:2px;opacity:.55;transition:.15s}
+  .msg:hover .react-bar{opacity:1}
+  .react-add{border:0;background:none;cursor:pointer;font-size:.8rem;padding:0 2px;filter:grayscale(.6)}
+  .react-add:hover{filter:none;transform:scale(1.15)}
   .chat-fab{position:fixed; inset-inline-end:18px; bottom:18px; width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;border:0;font-size:1.15rem;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;z-index:60}
   .chat-panel{position:fixed; inset-inline-end:18px; bottom:18px; width:min(390px,calc(100vw - 20px)); height:min(580px,calc(100vh - 30px)); background:#fff;border:1px solid var(--line);border-radius:14px; box-shadow:0 18px 44px rgba(0,0,0,.22); display:none; flex-direction:column; z-index:70; overflow:hidden}
   .chat-panel.on{display:flex}
@@ -184,7 +195,7 @@
       <select class="btn-o" id="langSel" style="width:auto;padding:7px 10px;cursor:pointer"></select>
       <button class="btn-o" id="chatBtn"><i class="fas fa-comments"></i> الشات</button>
       <button class="btn-o" id="membersBtn" style="display:none"><i class="fas fa-users"></i> الأعضاء</button>
-      <div class="who"><span id="whoName"></span><img id="whoPic" alt=""><button class="btn-o" id="outBtn" title="خروج"><i class="fas fa-right-from-bracket"></i></button></div>
+      <div class="who"><span id="whoName"></span><span class="avatar" id="whoAv">م</span><img id="whoPic" alt="" style="display:none"><button class="btn-o" id="outBtn" title="خروج"><i class="fas fa-right-from-bracket"></i> <span>خروج</span></button></div>
     </div>
   </div>
   <div class="wrap">
@@ -411,8 +422,9 @@ auth.onAuthStateChanged(async user => {
 
   $('loginView').style.display = 'none';
   $('appView').style.display = 'block';
-  $('whoName').textContent = me.name + ' · ' + ((ROLES[myRole]||{}).label||'').split(' ')[0];
-  if(me.pic) $('whoPic').src = me.pic; else $('whoPic').style.display = 'none';
+  $('whoName').textContent = me.name + ' · ' + t(((ROLES[myRole]||{}).label||'').split(' ')[0]);
+  if(me.pic){ $('whoPic').src = me.pic; $('whoPic').style.display=''; const av0=$('whoAv'); if(av0) av0.style.display='none'; }
+  else { $('whoPic').style.display = 'none'; const av=$('whoAv'); if(av){ av.style.display='grid'; av.textContent = (me.name||'?').trim().charAt(0).toUpperCase(); } }
   $('membersBtn').style.display = (myRole === 'owner') ? 'inline-block' : 'none';
   $('newBtn').style.display = canEdit() ? 'inline-block' : 'none';
 
@@ -860,6 +872,7 @@ const LANGS = [
 ];
 const TR = {
  en: {
+  'مالك':'Owner', 'محرر':'Editor', 'مشاهد':'Viewer', 'مساعد':'Assistant', 
   'متابعة التاسكات':'Task tracker','الأعضاء':'Members','الشات':'Chat','خروج':'Sign out','تسجيل خروج':'Sign out',
   'سجّل دخول بحساب جوجل المسموح له.':'Sign in with an allowed Google account.','الدخول بحساب جوجل':'Sign in with Google',
   'أو بحساب إيميل وباسورد':'Or with an email and password','الإيميل':'Email','الباسورد':'Password','دخول':'Sign in',
@@ -879,6 +892,7 @@ const TR = {
   'أو':'or'
  },
  fr: {
+  'مالك':'Propriétaire', 'محرر':'Éditeur', 'مشاهد':'Lecteur', 'مساعد':'Assistant', 
   'متابعة التاسكات':'Suivi des tâches','الأعضاء':'Membres','الشات':'Discussion','خروج':'Déconnexion','تسجيل خروج':'Déconnexion',
   'سجّل دخول بحساب جوجل المسموح له.':'Connectez-vous avec un compte Google autorisé.','الدخول بحساب جوجل':'Se connecter avec Google',
   'أو بحساب إيميل وباسورد':'Ou avec un e-mail et un mot de passe','الإيميل':'E-mail','الباسورد':'Mot de passe','دخول':'Se connecter',
@@ -897,6 +911,7 @@ const TR = {
   'مشاهد (يشوف بس)':'Lecteur (voir seulement)','مساعد (يقرا كل حاجة ويكتب في الشات بس)':'Assistant (lit tout, écrit dans la discussion)','أو':'ou'
  },
  de: {
+  'مالك':'Eigentümer', 'محرر':'Bearbeiter', 'مشاهد':'Betrachter', 'مساعد':'Assistent', 
   'متابعة التاسكات':'Aufgabenübersicht','الأعضاء':'Mitglieder','الشات':'Chat','خروج':'Abmelden','تسجيل خروج':'Abmelden',
   'سجّل دخول بحساب جوجل المسموح له.':'Melden Sie sich mit einem erlaubten Google-Konto an.','الدخول بحساب جوجل':'Mit Google anmelden',
   'أو بحساب إيميل وباسورد':'Oder mit E-Mail und Passwort','الإيميل':'E-Mail','الباسورد':'Passwort','دخول':'Anmelden',
@@ -915,6 +930,7 @@ const TR = {
   'مشاهد (يشوف بس)':'Betrachter (nur sehen)','مساعد (يقرا كل حاجة ويكتب في الشات بس)':'Assistent (liest alles, schreibt im Chat)','أو':'oder'
  },
  es: {
+  'مالك':'Propietario', 'محرر':'Editor', 'مشاهد':'Lector', 'مساعد':'Asistente', 
   'متابعة التاسكات':'Seguimiento de tareas','الأعضاء':'Miembros','الشات':'Chat','خروج':'Salir','تسجيل خروج':'Salir',
   'سجّل دخول بحساب جوجل المسموح له.':'Inicia sesión con una cuenta de Google autorizada.','الدخول بحساب جوجل':'Iniciar sesión con Google',
   'أو بحساب إيميل وباسورد':'O con correo y contraseña','الإيميل':'Correo','الباسورد':'Contraseña','دخول':'Entrar',
@@ -933,6 +949,7 @@ const TR = {
   'مشاهد (يشوف بس)':'Lector (solo ver)','مساعد (يقرا كل حاجة ويكتب في الشات بس)':'Asistente (lee todo, escribe en el chat)','أو':'o'
  },
  tr: {
+  'مالك':'Sahip', 'محرر':'Editör', 'مشاهد':'İzleyici', 'مساعد':'Asistan', 
   'متابعة التاسكات':'Görev takibi','الأعضاء':'Üyeler','الشات':'Sohbet','خروج':'Çıkış','تسجيل خروج':'Çıkış',
   'سجّل دخول بحساب جوجل المسموح له.':'İzinli bir Google hesabıyla giriş yapın.','الدخول بحساب جوجل':'Google ile giriş',
   'أو بحساب إيميل وباسورد':'Veya e-posta ve şifre ile','الإيميل':'E-posta','الباسورد':'Şifre','دخول':'Giriş',
@@ -1034,15 +1051,58 @@ function renderChat(){
     const mine = me && m.senderEmail === me.email;
     const when = (m.createdAt && m.createdAt.toDate) ? m.createdAt.toDate() : null;
     const ts = when ? when.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
-    return '<div class="msg ' + (ai?'ai':(mine?'me':'')) + '">' +
+    return '<div class="msg ' + (ai?'ai':(mine?'me':'')) + '" data-msg="' + esc(m.id) + '">' +
       '<div class="who">' + (ai ? '<i class="fas fa-bolt"></i> Instinct' : esc(niceName(memberNames[String(m.senderEmail||'').toLowerCase()] || m.senderName, m.senderEmail))) + '</div>' +
-      (m.taskId && m.taskTitle ? '<div class="taskb"><i class="fas fa-tag"></i> ' + esc(m.taskTitle) + '</div>' : '') +
-      '<div class="t">' + esc(m.text||'') + '</div>' +
+      (m.taskId && m.taskTitle ? '<button class="taskb" data-open-task="' + esc(m.taskId) + '"><i class="fas fa-tag"></i> ' + esc(m.taskTitle) + '</button>' : '') +
+      '<div class="t">' + linkifyTasks(m.text||'') + '</div>' +
+      reactionsHtml(m) +
       '<div class="meta">' + esc(ts) + (m.pending ? ' · <span style="color:#b3402f">لسه مابعتتش للسيرفر</span>' : '') + '</div></div>';
   }).join('');
   b.scrollTop = b.scrollHeight;
+  b.querySelectorAll('[data-open-task]').forEach(el => el.onclick = () => { const t = tasks.find(x => x.id === el.dataset.openTask); if(t){ openTask(t.id); } });
+  b.querySelectorAll('[data-react]').forEach(el => el.onclick = () => reactTo(el.dataset.msg, el.dataset.react));
   translateDOM(b);
 }
+
+const REACTIONS = ['👍','❤️','😄','✅','👀'];
+function linkifyTasks(text){
+  let out = esc(text);
+  const cands = (tasks || []).filter(t => t.title && t.title.length >= 8).sort((a,b) => b.title.length - a.title.length);
+  cands.forEach(t => {
+    const safe = esc(t.title);
+    if(out.indexOf(safe) === -1) return;
+    out = out.split(safe).join('<button class="tlink" data-open-task="' + esc(t.id) + '">' + safe + '</button>');
+  });
+  return out;
+}
+function reactionsHtml(m){
+  const r = m.reactions || {};
+  const mine = me ? me.email : '';
+  const chips = Object.keys(r).filter(k => (r[k]||[]).length).map(k => {
+    const list = r[k] || [];
+    const on = list.indexOf(mine) > -1;
+    return '<button class="react ' + (on?'on':'') + '" data-react="' + esc(k) + '" data-msg="' + esc(m.id) + '">' + k + ' <span>' + list.length + '</span></button>';
+  }).join('');
+  const bar = REACTIONS.map(e => '<button class="react-add" data-react="' + e + '" data-msg="' + esc(m.id) + '" title="تفاعل">' + e + '</button>').join('');
+  return '<div class="reacts"><div class="react-list">' + chips + '</div><div class="react-bar">' + bar + '</div></div>';
+}
+async function reactTo(msgId, emoji){
+  if(!me) return;
+  const ref = db.collection('tracker').doc('chat').collection('messages').doc(msgId);
+  try {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const data = snap.data() || {};
+      const r = Object.assign({}, data.reactions || {});
+      const list = (r[emoji] || []).slice();
+      const i = list.indexOf(me.email);
+      if(i > -1) list.splice(i,1); else list.push(me.email);
+      r[emoji] = list;
+      tx.update(ref, { reactions: r });
+    });
+  } catch(e){ toast('التفاعل مابعتش: ' + (e.message||'')); }
+}
+
 function listenChat(){
   if(unsubChat) return;
   unsubChat = db.collection('tracker').doc('chat').collection('messages')
