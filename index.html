@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-leavecal4">
+    <meta name="mozna-release" content="2026-12-15-leavecal5">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -111,6 +111,17 @@
         .lc-table td.lc-holiday { background: #f8d7da; }
         .lc-daynum { font-weight: 700; font-size: .68rem; line-height: 1.05; }
         .lc-label { font-size: .54rem; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: normal; overflow-wrap: normal; hyphens: none; }
+        .lc-yr { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .lc-yr th { background: #343a40; color: #fff; font-size: .55rem; padding: 2px 0; text-align: center; font-weight: 600; }
+        .lc-yr td { border: 1px solid #e3e6e8; padding: 1px 2px; height: 46px; vertical-align: top; overflow: hidden; text-align: center; }
+        .lc-yr td.lc-wk { background: #d1e7dd; }
+        .lc-yr td.lc-hol-day { background: #f8d7da; }
+        .lc-yr td.lc-empty { background: #f8f9fa; }
+        .lc-ynum { display: block; font-weight: 700; font-size: .6rem; line-height: 1.15; color: #212529; }
+        .lc-hol-txt, .lc-lv-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .5rem; line-height: 1.12; font-weight: 600; word-break: normal; overflow-wrap: normal; hyphens: none; }
+        .lc-hol-txt { color: #842029; }
+        .lc-lv-pending { border-bottom: 1px dashed currentColor; }
+        .lc-month-name { font-size: .82rem; }
         .lc-th-short { display: none; }
         .lc-dots { display: none; gap: 3px; flex-wrap: wrap; align-items: center; margin-top: 3px; }
         .lc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
@@ -501,10 +512,10 @@
                 <div id="myLeaveCalendarSection" style="display: none;">
                     <div class="d-flex justify-content-between mb-3"><h2>تقويم الإجازات</h2></div>
                     <div class="card shadow-sm"><div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="myLeaveCalShift(-1)">‹ الشهر السابق</button>
-                            <b id="myLeaveCalTitle">—</b>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="myLeaveCalShift(1)">الشهر التالي ›</button>
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="myLeaveCalShiftYear(-1)">‹ السنة السابقة</button>
+                            <b id="myLeaveCalTitle" class="fs-5">—</b>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="myLeaveCalShiftYear(1)">السنة التالية ›</button>
                         </div>
                         <div id="myLeaveCalBox" class="small text-muted">بحسب…</div>
                         <div id="myLeaveCalLegend" class="d-flex flex-wrap gap-2 small align-items-center mt-2"></div>
@@ -3668,7 +3679,7 @@
         }
 
         // ===== تقويم الإجازات (شاشة شخصية للقراءة فقط) =====
-        let myLeaveCalMonth = null;
+        let myLeaveCalYear = null;
         const LABOR_LAW_BLOCK = ''
             + '<div class="fw-bold mb-2">حقوقك من قانون العمل 14 لسنة 2025</div>'
             + '<div class="fw-bold">الإجازة السنوية:</div><ul class="mb-2">'
@@ -3691,19 +3702,17 @@
             return '<details class="card border mb-3"><summary class="p-3 fw-bold" style="cursor:pointer">حقوقك من قانون العمل 14 لسنة 2025</summary>'
                 + '<div class="px-3 pb-3 small">' + LABOR_LAW_BLOCK + '</div></details>';
         }
-        function myLeaveCalShift(delta) {
-            if (!myLeaveCalMonth) myLeaveCalMonth = erpDailyTaskDate(new Date()).month;
-            const b = myLeaveCalMonth.split('-').map(Number);
-            const d = new Date(Date.UTC(b[0], b[1] - 1 + delta, 1));
-            myLeaveCalMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+        function myLeaveCalShiftYear(delta) {
+            const y = myLeaveCalYear || new Date().getFullYear();
+            myLeaveCalYear = y + delta;
             renderMyLeaveCalendar();
         }
         async function renderMyLeaveCalendar() {
             const box = document.getElementById('myLeaveCalBox');
             if (!box || !currentUserData) return;
-            if (!myLeaveCalMonth) myLeaveCalMonth = erpDailyTaskDate(new Date()).month;
-            const b = myLeaveCalMonth.split('-').map(Number), y = b[0], m = b[1];
-            const tEl = document.getElementById('myLeaveCalTitle'); if (tEl) tEl.innerText = m + ' / ' + y;
+            const y = myLeaveCalYear || new Date().getFullYear();
+            myLeaveCalYear = y;
+            const tEl = document.getElementById('myLeaveCalTitle'); if (tEl) tEl.innerText = 'سنة ' + y;
             const yEl = document.getElementById('myLeaveCalYear'); if (yEl) yEl.innerText = y;
             await ensureLeaveHolidays([y]);
             const holidays = leaveHolidayCache[y] || {};
@@ -3719,45 +3728,55 @@
                 if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return;
                 for (let d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
                     const k = leaveDayKey(d);
-                    if (k.slice(0, 7) !== myLeaveCalMonth) continue;
+                    if (k.slice(0, 4) !== String(y)) continue;
                     (dayLeaves[k] = dayLeaves[k] || []).push(l);
                     usedTypes[l.type || 'إجازة'] = true;
                 }
             });
-            const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-            const startWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
-            const dNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+            const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+            const dayNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
             const dShort = { 'أحد': 'أحد', 'إثنين': 'إثن', 'ثلاثاء': 'ثلا', 'أربعاء': 'أرب', 'خميس': 'خمي', 'جمعة': 'جمع', 'سبت': 'سبت' };
-            let html = '<table class="lc-table"><thead><tr>' + dNames.map(d => '<th><span class="lc-th-full">' + d + '</span><span class="lc-th-short">' + (dShort[d] || d) + '</span></th>').join('') + '</tr></thead><tbody><tr>';
-            for (let i = 0; i < startWd; i++) html += '<td style="background:#f8f9fa"></td>';
-            for (let d = 1; d <= daysInMonth; d++) {
-                const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-                const k = myLeaveCalMonth + '-' + String(d).padStart(2, '0');
-                const lv = dayLeaves[k] || [];
-                const win = leaveAgendaWinner(lv);
-                const hol = holidays[k];
-                const holName = hol ? (typeof hol === 'string' ? hol : 'إجازة رسمية') : '';
-                let cls = '', label = '', tip = [], dots = [];
-                if (wd === 5 || wd === 6) cls += ' lc-weekend';
-                if (hol) { cls += ' lc-holiday'; tip.push('إجازة رسمية: ' + holName); dots.push('<span class="lc-dot" style="background:#842029" title="' + esc('إجازة رسمية: ' + holName) + '"></span>'); }
-                if (win) {
-                    const st = leaveTypeStyle(win.type);
-                    const pending = win.status !== 'معتمدة';
-                    label = '<div class="lc-label" style="color:' + st.fg + '">' + esc(win.type || 'إجازة') + (pending ? ' (معلقة)' : '') + '</div>';
-                    tip.unshift('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة') + ' من ' + win.startDate + ' إلى ' + win.endDate);
-                    if (lv.length > 1) tip.push('على اليوم ده ' + lv.length + ' إجازات');
-                    dots.unshift('<span class="lc-dot' + (pending ? ' lc-dot-pending' : '') + '" style="' + (pending ? 'background:#fff;border:2px dashed ' + st.fg : 'background:' + st.fg) + '" title="' + esc('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة')) + '"></span>');
-                } else if (hol) {
-                    label = '<div class="lc-label" style="color:#842029">' + esc(holName) + '</div>';
+            let html = '<div class="row g-3">';
+            for (let m = 1; m <= 12; m++) {
+                const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                const firstWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+                html += '<div class="col-12 col-md-4"><div class="card h-100 shadow-sm"><div class="card-header py-1 text-center fw-bold lc-month-name">' + monthNames[m - 1] + '</div><div class="card-body p-1">'
+                    + '<table class="lc-yr"><thead><tr>'
+                    + dayNames.map(d => '<th><span class="lc-th-full">' + d + '</span><span class="lc-th-short">' + (dShort[d] || d) + '</span></th>').join('')
+                    + '</tr></thead><tbody><tr>';
+                for (let i = 0; i < firstWd; i++) html += '<td class="lc-empty"></td>';
+                for (let d = 1; d <= dim; d++) {
+                    const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+                    const k = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+                    const lv = dayLeaves[k] || [];
+                    const win = leaveAgendaWinner(lv);
+                    const hol = holidays[k];
+                    const holName = hol ? (typeof hol === 'string' ? hol : 'إجازة رسمية') : '';
+                    let cls = '', style = '', inner = '<span class="lc-ynum">' + d + '</span>';
+                    const tip = [];
+                    if (wd === 5 || wd === 6) cls += ' lc-wk';
+                    if (hol) { cls += ' lc-hol-day'; tip.push('إجازة رسمية: ' + holName); }
+                    if (win) {
+                        const st = leaveTypeStyle(win.type);
+                        const pending = win.status !== 'معتمدة';
+                        if (!hol) style = 'background:' + st.bg + ';' + (pending ? 'border:2px dashed ' + st.bd + ';' : '');
+                        tip.unshift('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة') + ' من ' + win.startDate + ' إلى ' + win.endDate);
+                        if (lv.length > 1) tip.push('على اليوم ده ' + lv.length + ' إجازات');
+                    }
+                    if (hol) inner += '<span class="lc-hol-txt">' + esc(holName) + '</span>';
+                    if (win) {
+                        const st2 = leaveTypeStyle(win.type);
+                        const pending2 = win.status !== 'معتمدة';
+                        inner += '<span class="lc-lv-txt' + (pending2 ? ' lc-lv-pending' : '') + '" style="color:' + st2.fg + '">' + esc(win.type || 'إجازة') + (pending2 ? ' (معلقة)' : '') + '</span>';
+                    }
+                    html += '<td class="' + cls.trim() + '" style="' + style + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">' + inner + '</td>';
+                    if (wd === 6 && d < dim) html += '</tr><tr>';
                 }
-                const cellStyle = win ? 'background:' + leaveTypeStyle(win.type).bg + ';' + ((win.status !== 'معتمدة') ? 'border:2px dashed ' + leaveTypeStyle(win.type).bd + ';' : '') : '';
-                html += '<td class="' + cls.trim() + '" style="' + cellStyle + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">'
-                    + '<div class="lc-daynum">' + d + '</div>' + label + (dots.length ? '<div class="lc-dots">' + dots.join('') + '</div>' : '') + '</td>';
-                if (wd === 6 && d < daysInMonth) html += '</tr><tr>';
+                const lastWd = new Date(Date.UTC(y, m - 1, dim)).getUTCDay();
+                for (let i = lastWd; i < 6; i++) html += '<td class="lc-empty"></td>';
+                html += '</tr></tbody></table></div></div></div>';
             }
-            const lastWd = new Date(Date.UTC(y, m - 1, daysInMonth)).getUTCDay();
-            for (let i = lastWd; i < 6; i++) html += '<td style="background:#f8f9fa"></td>';
-            html += '</tr></tbody></table>';
+            html += '</div>';
             box.className = '';
             box.innerHTML = html;
             const types = Object.keys(usedTypes);
@@ -3766,8 +3785,9 @@
                 + '<span class="badge" style="background:#fff;color:#41464b;border:2px dashed #6c757d">معلقة (بانتظار الموافقة)</span>'
                 + '<span class="badge" style="background:#f8d7da;color:#842029;border:1px solid #842029">إجازة رسمية</span>'
                 + '<span class="badge" style="background:#d1e7dd;color:#0f5132;border:1px solid #0c5424">راحة أسبوعية</span>'
-                + (types.length ? '' : '<span class="text-muted">مفيش إجازات ليك في الشهر ده.</span>');
+                + (types.length ? '' : '<span class="text-muted">مفيش إجازات ليك في السنة دي.</span>');
         }
+
         async function saveHRProfile(userId) {
             const updates = {
                 name: document.getElementById('hrName').value,
