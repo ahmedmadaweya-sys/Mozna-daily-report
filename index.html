@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util4">
+    <meta name="mozna-release" content="2026-12-15-util5">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -3815,6 +3815,57 @@
             if (t) t.click();
             setTimeout(() => calculateHRPayroll(userId), 250);
         }
+
+        function hoursDeductionRows(userId, monthYear, r) {
+            const isAdmin = currentUserData && currentUserData.role === 'admin';
+            let out = '';
+            if (num(r.hoursShortfallH) > 0 && !r.hoursApproved) {
+                out += '<tr class="table-warning"><th>خصم مقترح من الساعات <span class="badge bg-warning text-dark">مقترح — لسه مش معتمد</span></th><td>- ' + esc(r.hoursProposal) + ' جنيه'
+                    + '<div class="small text-muted">العجز ' + esc(r.hoursShortfallH) + ' ساعة × (' + esc(r.hoursRate) + ' جنيه/ساعة = الراتب ÷ 30 ÷ 7)</div>'
+                    + '<div class="small text-muted">المطلوب ' + esc(r.hoursTargetH) + ' ساعة، الفعلي ' + esc(r.hoursActualH) + ' ساعة</div>'
+                    + (isAdmin ? '<button class="btn btn-sm btn-outline-danger mt-1" onclick="approveHoursDeduction(\'' + userId + '\',\'' + monthYear + '\')">اعتماد الخصم من الساعات</button>' : '')
+                    + '</td></tr>';
+            }
+            if (r.hoursApproved) {
+                out += '<tr class="table-danger"><th>خصم من الساعات <span class="badge bg-danger">معتمد</span></th><td>- ' + esc(r.hoursApprovedAmount) + ' جنيه'
+                    + '<div class="small text-muted">' + esc(r.hoursApprovedHours) + ' ساعة × ' + esc(r.hoursApprovedRate) + ' جنيه/ساعة — اعتمده ' + esc(r.hoursApprovedBy || 'الإدارة')
+                    + (r.hoursApprovedAt ? ' في ' + new Date(r.hoursApprovedAt).toLocaleDateString('ar-EG') : '') + '</div>'
+                    + (isAdmin ? '<button class="btn btn-sm btn-outline-secondary mt-1" onclick="revokeHoursDeduction(\'' + userId + '\',\'' + monthYear + '\')">إلغاء الاعتماد</button>' : '')
+                    + '</td></tr>';
+                if (num(r.hoursShortfallH) > 0 && num(r.hoursShortfallH) !== num(r.hoursApprovedHours)) {
+                    out += '<tr class="table-light"><th>عجز الساعات الحالي</th><td>' + esc(r.hoursShortfallH) + ' ساعة (المعتمد ' + esc(r.hoursApprovedHours) + ' ساعة)</td></tr>';
+                }
+            }
+            return out;
+        }
+        async function approveHoursDeduction(userId, monthYear) {
+            if (!currentUserData || currentUserData.role !== 'admin') return;
+            const bits = monthYear.split('-').map(Number);
+            const res = await getPayrollData(userId, bits[1], bits[0]);
+            if (!num(res.hoursShortfallH)) return toastr.info('مفيش عجز ساعات في الشهر ده.');
+            const user = (allUsers || []).find(u => u.id === userId) || {};
+            const msg = 'اعتماد خصم ' + res.hoursProposal + ' جنيه من راتب ' + (user.name || 'الموظف') + ' لشهر ' + monthYear
+                + '؟\nالعجز ' + res.hoursShortfallH + ' ساعة × ' + res.hoursRate + ' جنيه/ساعة (الراتب ÷ 30 ÷ 7).\n'
+                + 'قبل الاعتماد الخصم ده مقترح بس ومالوش أي تأثير على الراتب.';
+            if (!confirm(msg)) return;
+            try {
+                await db.ref('payrollHoursApproval/' + monthYear + '/' + userId).set({
+                    hours: num(res.hoursShortfallH), rate: num(res.hoursRate), amount: num(res.hoursProposal),
+                    by: currentUserData.name || '', at: Date.now()
+                });
+                toastr.success('اتعتمد خصم الساعات');
+                calculateHRPayroll(userId);
+            } catch (e) { toastr.error('مشكلة في الحفظ: ' + ((e && (e.code || e.message)) || 'خطأ')); }
+        }
+        async function revokeHoursDeduction(userId, monthYear) {
+            if (!currentUserData || currentUserData.role !== 'admin') return;
+            if (!confirm('إلغاء اعتماد خصم الساعات لشهر ' + monthYear + '؟ الراتب هيرجع من غير الخصم.')) return;
+            try {
+                await db.ref('payrollHoursApproval/' + monthYear + '/' + userId).remove();
+                toastr.info('اتلغى الاعتماد');
+                calculateHRPayroll(userId);
+            } catch (e) { toastr.error('مشكلة في الحفظ: ' + ((e && (e.code || e.message)) || 'خطأ')); }
+        }
         async function calculateHRPayroll(userId) {
             const monthYear = document.getElementById('hrPayrollMonth').value;
             if(!monthYear) return toastr.warning('اختر الشهر');
@@ -3845,7 +3896,7 @@
                             ${result.rewardAmount ? `<tr class="table-success"><th>مكافآت أو عمولات</th><td>+ ${esc(result.rewardAmount)} جنيه${result.rewardReason ? ' — السبب: ' + esc(result.rewardReason) : ''}</td></tr>` : ''}
                             ${result.allowanceAmount ? `<tr class="table-info"><th>بدلات</th><td>+ ${esc(result.allowanceAmount)} جنيه${result.allowanceReason ? ' — السبب: ' + esc(result.allowanceReason) : ''}</td></tr>` : ''}
                             ${result.penaltyDays ? `<tr class="table-warning"><th>خصم إداري / جزاء (${esc(result.penaltyDays)} يوم)</th><td>- ${esc(result.penaltyAmount)} جنيه${result.penaltyReason ? ' — السبب: ' + esc(result.penaltyReason) : ''}</td></tr>` : ''}
-                            <tr class="table-success"><th>الصافي المستحق</th><td><h4 class="mb-0">${esc(result.netSalary.toFixed(2))} جنيه</h4></td></tr>
+                            ${hoursDeductionRows(userId, monthYear, result)}<tr class="table-success"><th>الصافي المستحق</th><td><h4 class="mb-0">${esc(result.netSalary.toFixed(2))} جنيه</h4></td></tr>
                         </table>
                         <div class="alert alert-light border small mb-2"><b>النموذج المستخدم:</b> ${result.payModel === 'fixed_commission' ? 'راتب ثابت + عمولة (شرائح متدرجة على مبيعات الشهر)' : result.payModel === 'fixed_pending' ? 'راتب ثابت فقط — طريقة حساب المبيعات لسه مش محددة، فالجزء المتغير مش محسوب' : 'راتب ثابت فقط'} — الموظف ده مش على تقسيم 60/40، فمفيش تقييم KPI ولا انضباط في راتبه.</div>
                         ${result.payModel === 'fixed_commission' ? `<div class="alert alert-light border small mb-2"><b>طريقة الحساب:</b> ${esc(result.fixedSalary)} جنيه ثابت + ${esc(result.commissionAmount)} جنيه عمولة (${esc(result.commissionRate)}% فعليًا من ${esc(result.salesBase)}) + ${esc(result.commissionBonus)} جنيه بونص = <b>${esc(result.netSalary.toFixed(2))} جنيه</b>.</div>` : ''}
@@ -3889,7 +3940,7 @@
                             ${result.allowanceAmount ? `<tr class="table-info"><th>بدلات</th><td>+ ${esc(result.allowanceAmount)} جنيه${result.allowanceReason ? ' — السبب: ' + esc(result.allowanceReason) : ''}</td></tr>` : ''}
                             ${result.penaltyDays ? `<tr class="table-warning"><th>خصم إداري / جزاء (${esc(result.penaltyDays)} يوم × ${esc(result.dailyRate)})</th><td>- ${esc(result.penaltyAmount)} جنيه${result.penaltyReason ? ' — السبب: ' + esc(result.penaltyReason) : ''}</td></tr>` : ''}
                             <tr><th>الإجازات والغياب</th><td>${esc(result.leaveDays)} يوم إجازة معتمدة <b>مدفوعة</b> (مش بتخصم) — ${esc(result.absentDays)} يوم غياب (بيأثر على تقييم الانضباط، مفيش خصم أيام لسه)</td></tr>
-                            <tr class="table-success"><th>الصافي المستحق</th><td><h4 class="mb-0">${esc(result.netSalary.toFixed(2))} جنيه</h4></td></tr>
+                            ${hoursDeductionRows(userId, monthYear, result)}<tr class="table-success"><th>الصافي المستحق</th><td><h4 class="mb-0">${esc(result.netSalary.toFixed(2))} جنيه</h4></td></tr>
                         </table>
                         <button class="btn btn-danger" onclick="exportPayslipPDF('${userId}', '${monthYear}')"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
                         <button class="btn btn-success" onclick="exportPayslipExcel('${userId}', '${monthYear}')"><i class="fas fa-file-excel"></i> تصدير Excel</button>
@@ -4268,6 +4319,22 @@
                 if (kScore.score !== null) { kpiScore = kScore.score; kpiSource = 'eval'; }
             }
 
+            // ---- عجز الساعات: مقترح خصم، مش بيتطبق غير لما الإدمن يعتمده ----
+            let hoursMonth = null;
+            try { hoursMonth = await utilMonthFacts(userId, monthYearStr); } catch (e) { hoursMonth = null; }
+            const hoursTargetH = hoursMonth ? round2(hoursMonth.expected / 60) : 0;
+            const hoursActualH = hoursMonth ? round2(hoursMonth.actual / 60) : 0;
+            const hoursShortfallH = hoursMonth ? round2(Math.max(0, hoursMonth.expected - hoursMonth.actual) / 60) : 0;
+            let hoursAppr = null;
+            try { const aSnap = await db.ref('payrollHoursApproval/' + monthYearStr + '/' + userId).once('value'); hoursAppr = aSnap.val() || null; } catch (e) { hoursAppr = null; }
+            const hoursApprovedAmount = hoursAppr ? num(hoursAppr.amount) : 0;
+            const hoursInfo = {
+                hoursTargetH, hoursActualH, hoursShortfallH,
+                hoursApproved: !!hoursAppr, hoursApprovedAmount, hoursApprovedHours: hoursAppr ? num(hoursAppr.hours) : 0,
+                hoursApprovedRate: hoursAppr ? num(hoursAppr.rate) : 0,
+                hoursApprovedBy: (hoursAppr && hoursAppr.by) || '', hoursApprovedAt: hoursAppr ? num(hoursAppr.at) : 0
+            };
+
             // ---- نموذج الأجر: KPI (60/40) أو ثابت أو ثابت + عمولة ----
             const payModel = user.payModel || 'kpi';
             const salesBase = num(evalRec && evalRec.salesBase);
@@ -4283,7 +4350,10 @@
                 const commissionBonus = isComm ? commissionInfo.bonus : 0;
                 const dailyRate = round2(fixedAmount / dayDivisor);
                 const penaltyAmount = round2(fixedAmount / dayDivisor * penaltyDays);
-                const totalNet = Math.max(0, round2(fixedAmount + commissionAmount + commissionBonus + rewardAmount + allowanceAmount - penaltyAmount));
+                const hoursRate = round2(fixedAmount / 30 / 7);
+                const hoursProposal = round2(hoursShortfallH * hoursRate);
+                const hoursApplied = hoursApprovedAmount;
+                const totalNet = Math.max(0, round2(fixedAmount + commissionAmount + commissionBonus + rewardAmount + allowanceAmount - penaltyAmount - hoursApplied));
                 return {
                     payModel, baseSalary, fixedSalary: fixedAmount, salesBase: effSalesBase, invoiceBase, invoiceCount, salesFromInvoices: useInvoiceBase,
                     rewardAmount, rewardReason, allowanceAmount, allowanceReason,
@@ -4292,6 +4362,7 @@
                     commissionSource: commissionInfo.source, methodPending: isPending,
                     penaltyDays, penaltyReason, penaltyAmount, dailyRate, dayDivisor,
                     hourlyRate, expectedHours, actualWorkHours, passed80Rule,
+                    hoursRate, hoursProposal, hoursApplied,
                     lateDays, absentDays, attendedDays, leaveDays: approvedLeaveDays.size,
                     attendancePct, punctualityPct, discScores: {}, disciplineScore: 0, discAssumed: false,
                     kpiScore: 0, kpiSource: 'none', kpiMissing: 0, kpiRoleLabel: '',
@@ -4299,7 +4370,7 @@
                     variablePart: 0, fixedPart: fixedAmount,
                     lateDeduction: 0, extraDeduction: 0, belowThreshold: false, threshold: 0,
                     shiftStart: userShift(user).start, shiftEnd: userShift(user).end, shiftHours: shiftHours(user),
-                    netSalary: totalNet
+                    netSalary: totalNet, ...hoursInfo
                 };
             }
 
@@ -4315,12 +4386,16 @@
             const extraDeduction = belowThreshold ? round2(baseSalary * num(discRule.belowThresholdDeductionPct) / 100) : 0;
             const dailyRate = round2(baseSalary / dayDivisor);
             const penaltyAmount = round2(baseSalary / dayDivisor * penaltyDays);
-            const netSalary = Math.max(0, round2(variablePart + fixedPart + rewardAmount + allowanceAmount - lateDeduction - extraDeduction - penaltyAmount));
+            const hoursRate = round2(baseSalary / 30 / 7);
+            const hoursProposal = round2(hoursShortfallH * hoursRate);
+            const hoursApplied = hoursApprovedAmount;
+            const netSalary = Math.max(0, round2(variablePart + fixedPart + rewardAmount + allowanceAmount - lateDeduction - extraDeduction - penaltyAmount - hoursApplied));
             const sh = userShift(user);
 
             return {
                 payModel: 'kpi', commissionAmount: 0, commissionRate: 0, salesBase: 0, commissionSource: '',
                 penaltyDays, penaltyReason, penaltyAmount, dailyRate, dayDivisor,
+                hoursRate, hoursProposal, hoursApplied, ...hoursInfo,
                 rewardAmount, rewardReason, allowanceAmount, allowanceReason, invoiceBase, invoiceCount, salesFromInvoices: false,
                 baseSalary, hourlyRate, expectedHours, actualWorkHours, passed80Rule,
                 lateDays, absentDays, attendedDays, leaveDays: approvedLeaveDays.size,
