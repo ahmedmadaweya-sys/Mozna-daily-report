@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util5">
+    <meta name="mozna-release" content="2026-12-15-util6">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -103,6 +103,7 @@
         .calendar-table td.empty { background-color: #f8f9fa; cursor: default; }
         .calendar-table td { position: relative; }
         .calendar-table td.has-entries { cursor: pointer; box-shadow: inset 0 0 0 1px #d86c24; }
+        .calendar-table td .cal-hol { font-size: .52rem; line-height: 1.1; color: #842029; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
         .cal-dot { display: inline-block; min-width: 13px; height: 13px; line-height: 13px; border-radius: 7px; background: #d86c24; color: #fff; font-size: .55rem; margin-inline-start: 2px; padding: 0 2px; }
         .hr-card { transition: box-shadow .18s ease, transform .18s ease; cursor: pointer; position: relative; border: 1px solid var(--moz-line); border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(12,84,36,.06); overflow: hidden; }
         .hr-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,84,36,.13); border-color: #cfe0d3; }
@@ -5174,18 +5175,31 @@
                         const dateStr = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                         let classes = "";
                         if (dayOfWeek === 5 || dayOfWeek === 6) classes += " weekend";
-                        if (holidays[dateStr]) classes += " official-holiday";
+                        const holRaw = holidays[dateStr];
+                        const holName = holRaw ? (typeof holRaw === 'string' ? holRaw : 'إجازة رسمية') : '';
+                        if (holRaw) classes += " official-holiday";
                         const dayEntries = calendarDaysCache[dateStr] || {};
                         const count = Object.keys(dayEntries).length;
                         if (count) classes += " has-entries";
                         const dot = count ? `<span class="cal-dot" title="${count} إدخال">${count}</span>` : '';
-                        html += `<td class="${classes}" onclick="openCalendarDay('${dateStr}')" title="${count ? count + ' إدخال — اضغط للتفاصيل' : 'اضغط لإضافة إيفنت أو إجازة'}">${d}${dot}</td>`;
+                        const holLabel = holName ? `<div class="cal-hol">${esc(holName)}</div>` : '';
+                        const tip = (holRaw ? 'إجازة رسمية: ' + holName : '')
+                            + (holRaw && count ? ' — ' : '')
+                            + (count ? count + ' إدخال' : (holRaw ? '' : 'مفيش إدخالات'))
+                            + ' — اضغط لعرض اليوم';
+                        html += `<td class="${classes}" onclick="openCalendarDay('${dateStr}')" title="${esc(tip)}">${d}${dot}${holLabel}</td>`;
                         if (dayOfWeek === 6 && d < daysInMonth) html += `</tr><tr>`;
                     }
                     const lastDay = new Date(year, m, daysInMonth).getDay();
                     for (let i = lastDay; i < 6; i++) html += `<td class="empty"></td>`;
                     html += `</tr></tbody></table></div></div></div>`;
                 }
+                const holKeys = Object.keys(holidays).sort();
+                html += '<div class="card mt-3"><div class="card-body"><h6 class="mb-2"><i class="fas fa-flag"></i> الإجازات الرسمية ' + year + '</h6>'
+                    + (holKeys.length
+                        ? '<ul class="mb-0 small">' + holKeys.map(k => '<li>' + esc(k) + ' — ' + esc(typeof holidays[k] === 'string' ? holidays[k] : 'إجازة رسمية') + '</li>').join('') + '</ul>'
+                        : '<div class="text-muted small">مفيش إجازات رسمية مسجلة للسنة دي.</div>')
+                    + '</div></div>';
                 html += `</div><p class="text-muted mt-3"><small>الأخضر: إجازة أسبوعية (جمعة وسبت) | الأحمر: إجازة رسمية | الدايرة البرتقالية: عدد الإدخالات في اليوم. اضغط على أي يوم يفتح كارت اليوم.</small></p>`;
                 container.innerHTML = html;
             });
@@ -5226,14 +5240,20 @@
                     + '</div></div>';
             }).join('') : '<div class="small text-muted mb-2">مفيش حاجة على اليوم ده لسه.</div>';
 
-            const holidayOn = !!((calendarHolidaysCache || {})[dateStr]);
+            const holRaw2 = (calendarHolidaysCache || {})[dateStr];
+            const holidayOn = !!holRaw2;
+            const holName2 = holRaw2 ? (typeof holRaw2 === 'string' ? holRaw2 : 'إجازة رسمية') : '';
             let holidayHtml = '';
             if (currentUserData && currentUserData.role === 'admin') {
-                holidayHtml = '<div class="alert alert-light border d-flex justify-content-between align-items-center py-2 px-3 small mb-3">'
-                    + '<span>إجازة رسمية (بتتحسب في مسير الرواتب)</span>'
-                    + '<button class="btn btn-sm ' + (holidayOn ? 'btn-danger' : 'btn-outline-danger') + '" onclick="toggleHoliday(\'' + dateStr + '\',' + year + ')">' + (holidayOn ? 'إلغاء الإجازة الرسمية' : 'خليها إجازة رسمية') + '</button></div>';
+                holidayHtml = '<div class="alert alert-light border py-2 px-3 small mb-3">'
+                    + '<div class="d-flex justify-content-between align-items-center gap-2">'
+                    + '<span>' + (holidayOn ? '<b>إجازة رسمية:</b> ' + esc(holName2) : 'اليوم ده مش إجازة رسمية.') + '</span>'
+                    + '<button class="btn btn-sm ' + (holidayOn ? 'btn-danger' : 'btn-outline-danger') + '" onclick="confirmHoliday(\'' + dateStr + '\',' + year + ',' + (holidayOn ? 'true' : 'false') + ')">' + (holidayOn ? 'إزالة الإجازة الرسمية' : 'إضافة إجازة رسمية') + '</button>'
+                    + '</div>'
+                    + '<div class="text-muted mt-1">الإجازة الرسمية بتخلي الساعات المطلوبة في اليوم ده صفر. التعديل بيتم بالأزرار دي بس وبعد تأكيد.</div></div>'
+;
             } else if (holidayOn) {
-                holidayHtml = '<div class="alert alert-danger py-2 px-3 small mb-3">اليوم ده إجازة رسمية.</div>';
+                holidayHtml = '<div class="alert alert-danger py-2 px-3 small mb-3">اليوم ده إجازة رسمية: <b>' + esc(holName2) + '</b></div>';
             }
 
             let formHtml = '';
@@ -5370,6 +5390,27 @@
                 toastr.success('اتضافت ' + list.length + ' إجازة رسمية لسنة ' + year);
                 loadCalendar();
             } catch (e) { toastr.error('مشكلة في الحفظ: ' + ((e && (e.code || e.message)) || 'خطأ')); }
+        }
+        function confirmHoliday(dateStr, year, removing) {
+            if (!canEditCalendar()) return;
+            if (removing) {
+                if (!confirm('إزالة الإجازة الرسمية من يوم ' + dateStr + '؟ ده هيغيّر الساعات المطلوبة في الشهر.')) return;
+                db.ref('settings/calendar/' + year + '/' + dateStr).remove().then(() => {
+                    toastr.success('اتشالت الإجازة الرسمية');
+                    reloadHolidayCache(dateStr, year);
+                    loadCalendar();
+                }).catch(e => toastr.error('مشكلة في الحفظ: ' + ((e && (e.code || e.message)) || 'خطأ')));
+                return;
+            }
+            const entered = prompt('اسم المناسبة الرسمية ليوم ' + dateStr + ':', '');
+            if (entered === null) return;
+            const label = String(entered || '').trim() || 'إجازة رسمية';
+            if (!confirm('إضافة إجازة رسمية يوم ' + dateStr + ' باسم «' + label + '»؟')) return;
+            db.ref('settings/calendar/' + year + '/' + dateStr).set(label).then(() => {
+                toastr.success('اتضافت الإجازة الرسمية');
+                reloadHolidayCache(dateStr, year);
+                loadCalendar();
+            }).catch(e => toastr.error('مشكلة في الحفظ: ' + ((e && (e.code || e.message)) || 'خطأ')));
         }
         function toggleHoliday(dateStr, year) {
             const ref = db.ref(`settings/calendar/${year}/${dateStr}`);
