@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-leavecal5">
+    <meta name="mozna-release" content="2026-12-15-leavecal6">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -122,6 +122,15 @@
         .lc-hol-txt { color: #842029; }
         .lc-lv-pending { border-bottom: 1px dashed currentColor; }
         .lc-month-name { font-size: .82rem; }
+        .lc-mlist { display: none; list-style: none; padding: 0; margin: 4px 0 0; font-size: .58rem; line-height: 1.4; }
+        .lc-mlist li { white-space: normal; word-break: normal; }
+        .lc-mlist .lc-mh { color: #842029; font-weight: 700; }
+        .lc-mlist .lc-ml { font-weight: 700; }
+        @media (max-width: 575.98px) {
+            .lc-hol-txt, .lc-lv-txt { display: none; }
+            .lc-mlist { display: block; }
+            .lc-yr td { height: 26px; }
+        }
         .lc-th-short { display: none; }
         .lc-dots { display: none; gap: 3px; flex-wrap: wrap; align-items: center; margin-top: 3px; }
         .lc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
@@ -3737,7 +3746,17 @@
             const dayNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
             const dShort = { 'أحد': 'أحد', 'إثنين': 'إثن', 'ثلاثاء': 'ثلا', 'أربعاء': 'أرب', 'خميس': 'خمي', 'جمعة': 'جمع', 'سبت': 'سبت' };
             let html = '<div class="row g-3">';
+            const groupDays = (items) => {
+                const out = [];
+                items.forEach(it => {
+                    const last = out[out.length - 1];
+                    if (last && last.label === it.label && it.d === last.end + 1) last.end = it.d;
+                    else out.push({ label: it.label, start: it.d, end: it.d });
+                });
+                return out;
+            };
             for (let m = 1; m <= 12; m++) {
+                const holItems = [], lvItems = [];
                 const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
                 const firstWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
                 html += '<div class="col-12 col-md-4"><div class="card h-100 shadow-sm"><div class="card-header py-1 text-center fw-bold lc-month-name">' + monthNames[m - 1] + '</div><div class="card-body p-1">'
@@ -3769,12 +3788,18 @@
                         const pending2 = win.status !== 'معتمدة';
                         inner += '<span class="lc-lv-txt' + (pending2 ? ' lc-lv-pending' : '') + '" style="color:' + st2.fg + '">' + esc(win.type || 'إجازة') + (pending2 ? ' (معلقة)' : '') + '</span>';
                     }
+                    if (hol) holItems.push({ d: d, label: holName });
+                    if (win) lvItems.push({ d: d, label: (win.type || 'إجازة') + (win.status !== 'معتمدة' ? ' (معلقة)' : '') });
                     html += '<td class="' + cls.trim() + '" style="' + style + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">' + inner + '</td>';
                     if (wd === 6 && d < dim) html += '</tr><tr>';
                 }
                 const lastWd = new Date(Date.UTC(y, m - 1, dim)).getUTCDay();
                 for (let i = lastWd; i < 6; i++) html += '<td class="lc-empty"></td>';
-                html += '</tr></tbody></table></div></div></div>';
+                html += '</tr></tbody></table>';
+                const rows = groupDays(holItems).map(g => '<li><span class="lc-mh">' + (g.start === g.end ? g.start : g.start + '\u2013' + g.end) + '</span> ' + esc(g.label) + '</li>')
+                    .concat(groupDays(lvItems).map(g => '<li><span class="lc-ml" style="color:' + leaveTypeStyle(g.label).fg + '">' + (g.start === g.end ? g.start : g.start + '\u2013' + g.end) + '</span> ' + esc(g.label) + '</li>'));
+                html += '<ul class="lc-mlist">' + (rows.length ? rows.join('') : '<li class="text-muted">مفيش إجازات في الشهر ده</li>') + '</ul>';
+                html += '</div></div></div>';
             }
             html += '</div>';
             box.className = '';
