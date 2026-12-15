@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-occasions">
+    <meta name="mozna-release" content="2026-12-15-occasions3">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -1654,6 +1654,8 @@
         // أعياد الميلاد وذكريات التعيين بتتقرأ من ملف الموظف ومش بتتعدل من هنا.
         // مناسبات الشركة اللي الأدمن بيضيفها بتتخزن في settings/occasions وتتعدل وتتحذف من الشاشة.
         let customOccasions = [];
+        // المناسبات المخفية: بتتخزن كإخفاء للموظف + النوع + التاريخ اللي كان ظاهر. ملف الموظف ما بيتلمسش خالص.
+        let hiddenOccasions = {};
 
         function occasionDates(u) {
             const out = [];
@@ -1694,17 +1696,33 @@
             return { date: next, days: days, years: next.getFullYear() - orig.getFullYear() };
         }
 
-        // سطور الموظفين مش بتتحذف من هنا — بتتعدل من ملف الموظف نفسه عشان سجل الـHR يفضل هو المصدر
-        function editEmployeeOccasion(userId, type) {
-            if (!occasionsAdmin()) return toastr.warning('التعديل للأدمن والمدير بس');
+        // حذف مناسبة جاية من ملف الموظف = إخفاها من القايمة بس. ملف الموظف وتواريخه ما بيتلمسوش.
+        function hideEmployeeOccasion(userId, type, rawDate) {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('الحذف للأدمن بس');
             const u = (allUsers || []).find(x => x.id === userId);
             if (!u) return;
-            openEditModal('user', userId);
-            const fieldId = (type === 'birthday') ? 'hrBirthDate' : 'hrHireDate';
-            setTimeout(() => {
-                const el = document.getElementById(fieldId);
-                if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
-            }, 600);
+            const label = type === 'birthday' ? 'عيد ميلاد' : 'ذكرى تعيين';
+            if (!confirm('حذف ' + label + ' — ' + (u.name || '') + ' من قايمة المناسبات؟\nملف الموظف مش هيتغير، والتاريخ هيفضل زي ما هو.\nتقدر ترجّعها من «المناسبات المحذوفة» تحت.')) return;
+            db.ref('settings/occasionHidden/' + userId + '/' + type).set({ date: String(rawDate), at: firebase.database.ServerValue.TIMESTAMP, by: (currentUserData.name || '') })
+                .then(() => { toastr.success('اتشالت من القايمة — ملف الموظف زي ما هو'); loadOccasions(); })
+                .catch(err => toastr.error('مشكلة في الحذف: ' + (err.message || '')));
+        }
+        function restoreEmployeeOccasion(userId, type) {
+            if (!currentUserData || currentUserData.role !== 'admin') return toastr.warning('الاسترجاع للأدمن بس');
+            db.ref('settings/occasionHidden/' + userId + '/' + type).remove()
+                .then(() => { toastr.success('رجعت للقايمة'); loadOccasions(); })
+                .catch(err => toastr.error('مشكلة في الاسترجاع: ' + (err.message || '')));
+        }
+        function occasionsHiddenList() {
+            const out = [];
+            Object.keys(hiddenOccasions || {}).forEach(uid => {
+                const u = (allUsers || []).find(x => x.id === uid);
+                Object.keys(hiddenOccasions[uid] || {}).forEach(type => {
+                    const h = hiddenOccasions[uid][type] || {};
+                    out.push({ userId: uid, name: (u && u.name) || 'موظف محذوف', type: type, label: type === 'birthday' ? 'عيد ميلاد' : 'ذكرى تعيين', date: h.date || '', by: h.by || '' });
+                });
+            });
+            return out;
         }
         function occasionsAdmin() {
             return !!(currentUserData && (currentUserData.role === 'admin' || currentUserData.role === 'manager'));
@@ -1720,6 +1738,10 @@
             } catch (err) {
                 console.error('[mozna] فشل تحميل المناسبات', err && (err.code || err.message));
             }
+            try {
+                const hs = await withTimeout(db.ref('settings/occasionHidden').once('value'), 8000, 'settings/occasionHidden');
+                hiddenOccasions = (hs && hs.val && hs.val()) || {};
+            } catch (err) { hiddenOccasions = {}; }
             customOccasions = [];
             const val = snap ? snap.val() : null;
             if (val && typeof val === 'object') {
@@ -1732,8 +1754,14 @@
             const box = document.getElementById('occasionsList');
             if (!box) return;
             const isAdmin = occasionsAdmin();
+            const isFullAdmin = !!(currentUserData && currentUserData.role === 'admin');
             const items = [];
-            activeUsers().forEach(u => occasionDates(u).forEach(o => items.push(Object.assign({ source: 'employee' }, o))));
+            activeUsers().forEach(u => occasionDates(u).forEach(o => {
+                const h = hiddenOccasions[u.id] && hiddenOccasions[u.id][o.type];
+                // لو التاريخ اتصلّح في ملف الموظف، المناسبة ترجع تظهر من نفسها
+                if (h && String(h.date) === String(o.raw)) return;
+                items.push(Object.assign({ source: 'employee' }, o));
+            }));
             customOccasions.forEach(c => {
                 const nx = nextOccurrence(c.date, c.repeatYearly !== false);
                 if (!nx) return;
@@ -1746,6 +1774,14 @@
             const soon = items.filter(o => o.days >= 0 && o.days <= 60);
             const missing = (allUsers || []).filter(u => !u.birthDate);
 
+            const hiddenItems = isFullAdmin ? occasionsHiddenList() : [];
+            const hiddenBlock = hiddenItems.length
+                ? '<div class="border-top mt-3 pt-2"><div class="fw-bold small mb-2">المناسبات المحذوفة (' + hiddenItems.length + ')</div>'
+                    + hiddenItems.map(h => '<div class="d-flex justify-content-between align-items-center small py-1"><span>' + esc(h.label) + ' — ' + esc(h.name)
+                        + (h.date ? ' <span class="text-muted">(' + esc(h.date) + ')</span>' : '') + '</span>'
+                        + '<button class="btn btn-sm btn-outline-success" onclick="restoreEmployeeOccasion(\'' + esc(h.userId) + '\',\'' + esc(h.type) + '\')">استرجاع</button></div>').join('')
+                    + '</div>'
+                : '';
             const rows = soon.map(o => {
                 const when = o.days === 0 ? 'النهاردة' : (o.days === 1 ? 'بكرة' : 'بعد ' + o.days + ' يوم');
                 let label;
@@ -1762,6 +1798,7 @@
                         actions += '<button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteOccasion(\'' + esc(o.id) + '\')">حذف</button>';
                     } else {
                         actions += '<button class="btn btn-sm btn-outline-secondary ms-1" title="تعديل التاريخ من ملف الموظف" onclick="editEmployeeOccasion(\'' + esc(o.id) + '\',\'' + esc(o.type) + '\')">تعديل</button>';
+                        if (isFullAdmin) actions += '<button class="btn btn-sm btn-outline-danger ms-1" onclick="hideEmployeeOccasion(\'' + esc(o.id) + '\',\'' + esc(o.type) + '\',\'' + esc(o.raw) + '\')">حذف</button>';
                     }
                 }
                 if (o.days === 0 && (o.type === 'birthday' || o.type === 'anniversary')) {
@@ -1789,6 +1826,7 @@
                 + '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>الموظف / المناسبة</th><th>النوع</th><th>التاريخ</th><th></th></tr></thead><tbody>'
                 + (rows || '<tr><td colspan="4" class="text-muted small">مفيش مناسبات في الـ60 يوم الجاية.</td></tr>')
                 + '</tbody></table></div>'
+                + hiddenBlock
                 + (missing.length ? '<div class="alert alert-light border small mt-3 mb-0">' + esc(missing.length) + ' موظف من غير تاريخ ميلاد مسجل — ضيفه من ملفه عشان يظهر هنا (مش بنخترع تواريخ).'
                     + (isAdmin ? ' <button class="btn btn-sm btn-outline-success ms-1" onclick="openMissingBirthdays()">افتح القائمة</button>' : '') + '</div>' : '')
                 + '</div>';
