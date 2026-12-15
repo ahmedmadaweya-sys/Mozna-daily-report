@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-leavecal2">
+    <meta name="mozna-release" content="2026-12-15-leavecal3">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -105,12 +105,19 @@
         .calendar-table td.has-entries { cursor: pointer; box-shadow: inset 0 0 0 1px #d86c24; }
         .calendar-table td .cal-hol { font-size: .52rem; line-height: 1.1; color: #842029; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
         .lc-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-        .lc-table th { background: #343a40; color: #fff; font-size: .6rem; padding: 2px; text-align: center; }
+        .lc-table th { background: #343a40; color: #fff; font-size: .7rem; padding: 3px 2px; text-align: center; font-weight: 600; letter-spacing: 0; }
         .lc-table td { border: 1px solid #dee2e6; padding: 2px; vertical-align: top; height: 54px; overflow: hidden; }
         .lc-table td.lc-weekend { background: #d1e7dd; }
         .lc-table td.lc-holiday { background: #f8d7da; }
         .lc-daynum { font-weight: 700; font-size: .68rem; line-height: 1.05; }
-        .lc-label { font-size: .54rem; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; hyphens: auto; }
+        .lc-label { font-size: .54rem; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: normal; overflow-wrap: normal; hyphens: none; }
+        .lc-dots { display: none; gap: 3px; flex-wrap: wrap; align-items: center; margin-top: 3px; }
+        .lc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
+        @media (max-width: 640px) {
+            .lc-table th { font-size: .62rem; padding: 2px 1px; }
+            .lc-label { display: none !important; }
+            .lc-dots { display: flex; }
+        }
         .cal-dot { display: inline-block; min-width: 13px; height: 13px; line-height: 13px; border-radius: 7px; background: #d86c24; color: #fff; font-size: .55rem; margin-inline-start: 2px; padding: 0 2px; }
         .hr-card { transition: box-shadow .18s ease, transform .18s ease; cursor: pointer; position: relative; border: 1px solid var(--moz-line); border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(12,84,36,.06); overflow: hidden; }
         .hr-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,84,36,.13); border-color: #cfe0d3; }
@@ -3726,21 +3733,22 @@
                 const win = leaveAgendaWinner(lv);
                 const hol = holidays[k];
                 const holName = hol ? (typeof hol === 'string' ? hol : 'إجازة رسمية') : '';
-                let cls = '', label = '', tip = [];
+                let cls = '', label = '', tip = [], dots = [];
                 if (wd === 5 || wd === 6) cls += ' lc-weekend';
-                if (hol) { cls += ' lc-holiday'; tip.push('إجازة رسمية: ' + holName); }
+                if (hol) { cls += ' lc-holiday'; tip.push('إجازة رسمية: ' + holName); dots.push('<span class="lc-dot" style="background:#842029" title="' + esc('إجازة رسمية: ' + holName) + '"></span>'); }
                 if (win) {
                     const st = leaveTypeStyle(win.type);
                     const pending = win.status !== 'معتمدة';
                     label = '<div class="lc-label" style="color:' + st.fg + '">' + esc(win.type || 'إجازة') + (pending ? ' (معلقة)' : '') + '</div>';
                     tip.unshift('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة') + ' من ' + win.startDate + ' إلى ' + win.endDate);
                     if (lv.length > 1) tip.push('على اليوم ده ' + lv.length + ' إجازات');
+                    dots.unshift('<span class="lc-dot' + (pending ? ' lc-dot-pending' : '') + '" style="' + (pending ? 'background:#fff;border:2px dashed ' + st.fg : 'background:' + st.fg) + '" title="' + esc('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة')) + '"></span>');
                 } else if (hol) {
                     label = '<div class="lc-label" style="color:#842029">' + esc(holName) + '</div>';
                 }
                 const cellStyle = win ? 'background:' + leaveTypeStyle(win.type).bg + ';' + ((win.status !== 'معتمدة') ? 'border:2px dashed ' + leaveTypeStyle(win.type).bd + ';' : '') : '';
                 html += '<td class="' + cls.trim() + '" style="' + cellStyle + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">'
-                    + '<div class="lc-daynum">' + d + '</div>' + label + '</td>';
+                    + '<div class="lc-daynum">' + d + '</div>' + label + (dots.length ? '<div class="lc-dots">' + dots.join('') + '</div>' : '') + '</td>';
                 if (wd === 6 && d < daysInMonth) html += '</tr><tr>';
             }
             const lastWd = new Date(Date.UTC(y, m - 1, daysInMonth)).getUTCDay();
