@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util6">
+    <meta name="mozna-release" content="2026-12-15-util7">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -3394,16 +3394,121 @@
             // Leaves Tab
             const userLeaves = allLeaves.filter(l => l.userId === userId);
             const ent = leaveEntitlement(user.hireDate), taken = leaveDaysTaken(userId), bal = leaveBalance(user);
-            let lHtml = `<div class="alert alert-info">استحقاق السنة: ${ent} يوم &nbsp;—&nbsp; المستخدم: ${taken} يوم &nbsp;—&nbsp; <b>المتبقي: ${bal} يوم</b></div><table class="table table-bordered"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th></tr></thead><tbody>`;
+            let lHtml = hrAgendaShell() + `<div class="alert alert-info">استحقاق السنة: ${ent} يوم &nbsp;—&nbsp; المستخدم: ${taken} يوم &nbsp;—&nbsp; <b>المتبقي: ${bal} يوم</b></div><table class="table table-bordered"><thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الحالة</th></tr></thead><tbody>`;
             userLeaves.forEach(l => {
                 lHtml += `<tr><td>${esc(l.type)}</td><td>${esc(l.startDate)}</td><td>${esc(l.endDate)}</td><td>${esc(l.status)}</td></tr>`;
             });
             lHtml += '</tbody></table>';
             document.getElementById('hrLeaves').innerHTML = lHtml;
+            try { renderHrAgenda(userId); } catch (e) {}
 
             showModalSafe(document.getElementById('hrProfileModal'));
         }
 
+
+        // ===== أجندة إجازات الموظف (شهرياً) =====
+        let hrAgendaMonth = null, hrAgendaUser = '';
+        function leaveTypeStyle(type) {
+            const t = String(type || '');
+            if (/مرض/.test(t)) return { bg: '#cfe2ff', bd: '#0d6efd', fg: '#084298' };
+            if (/عارض/.test(t)) return { bg: '#ffe5cc', bd: '#d86c24', fg: '#8a3d00' };
+            if (/بدون راتب|غير مدفوعة/.test(t)) return { bg: '#e9ecef', bd: '#6c757d', fg: '#41464b' };
+            if (/أمومة|وضع/.test(t)) return { bg: '#f3d9fa', bd: '#6f42c1', fg: '#432874' };
+            if (/حج/.test(t)) return { bg: '#d2f4ea', bd: '#0f6674', fg: '#0b4a52' };
+            if (/زواج/.test(t)) return { bg: '#fcd9e5', bd: '#d63384', fg: '#86194f' };
+            return { bg: '#d1e7dd', bd: '#0c5424', fg: '#0f5132' };
+        }
+        function leaveAgendaWinner(list) {
+            const approved = (list || []).filter(l => l.status === 'معتمدة');
+            const pool = approved.length ? approved : (list || []);
+            return pool.slice().sort((a, b) => (new Date(b.endDate) - new Date(b.startDate)) - (new Date(a.endDate) - new Date(a.startDate)))[0] || null;
+        }
+        function hrAgendaShell() {
+            return '<div class="card border mb-3"><div class="card-body">'
+                + '<div class="d-flex justify-content-between align-items-center mb-2 gap-2">'
+                + '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="hrAgendaShift(-1)">‹ الشهر السابق</button>'
+                + '<b id="hrAgendaTitle">أجندة الشهر</b>'
+                + '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="hrAgendaShift(1)">الشهر التالي ›</button>'
+                + '</div><div id="hrAgendaBox" class="text-muted small">بحسب…</div></div></div>';
+        }
+        function hrAgendaShift(delta) {
+            if (!hrAgendaMonth) hrAgendaMonth = erpDailyTaskDate(new Date()).month;
+            const bits = hrAgendaMonth.split('-').map(Number);
+            const d = new Date(Date.UTC(bits[0], bits[1] - 1 + delta, 1));
+            hrAgendaMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+            renderHrAgenda(hrAgendaUser);
+        }
+        async function renderHrAgenda(userId) {
+            if (!userId) return;
+            if (hrAgendaUser && hrAgendaUser !== userId) hrAgendaMonth = null;
+            hrAgendaUser = userId;
+            const box = document.getElementById('hrAgendaBox');
+            if (!box) return;
+            if (!hrAgendaMonth) hrAgendaMonth = erpDailyTaskDate(new Date()).month;
+            const bits = hrAgendaMonth.split('-').map(Number), y = bits[0], m = bits[1];
+            const titleEl = document.getElementById('hrAgendaTitle');
+            if (titleEl) titleEl.innerText = 'أجندة ' + m + ' / ' + y;
+            let holidays = {};
+            try { const s = await db.ref('settings/calendar/' + y).once('value'); holidays = s.val() || {}; } catch (e) { holidays = {}; }
+            const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+            const startWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+            const dayLeaves = {}, usedTypes = {};
+            (allLeaves || []).forEach(l => {
+                if (!l || l.userId !== userId || l.status === 'مرفوضة') return;
+                const d1 = new Date(l.startDate), d2 = new Date(l.endDate);
+                if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return;
+                for (let d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
+                    const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                    if (k.slice(0, 7) !== hrAgendaMonth) continue;
+                    (dayLeaves[k] = dayLeaves[k] || []).push(l);
+                    usedTypes[l.type || 'إجازة'] = true;
+                }
+            });
+            const dNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+            let html = '<table class="table table-bordered align-middle mb-2" style="table-layout:fixed"><thead><tr>'
+                + dNames.map(d => '<th class="text-center small p-1">' + d + '</th>').join('') + '</tr></thead><tbody><tr>';
+            for (let i = 0; i < startWd; i++) html += '<td class="bg-light"></td>';
+            for (let d = 1; d <= daysInMonth; d++) {
+                const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+                const k = hrAgendaMonth + '-' + String(d).padStart(2, '0');
+                const lv = dayLeaves[k] || [];
+                const win = leaveAgendaWinner(lv);
+                const hol = holidays[k];
+                let style = '', label = '', tip = [];
+                if (wd === 5 || wd === 6) style += 'background:#d1e7dd;';
+                if (hol) tip.push('إجازة رسمية: ' + (typeof hol === 'string' ? hol : 'إجازة رسمية'));
+                if (win) {
+                    const st = leaveTypeStyle(win.type);
+                    const pending = win.status !== 'معتمدة';
+                    style = 'background:' + st.bg + ';';
+                    label = '<div style="color:' + st.fg + ';font-size:.55rem;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+                        + esc(win.type || 'إجازة') + (pending ? ' (معلقة)' : '') + '</div>';
+                    tip.unshift('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة')
+                        + ' من ' + esc(win.startDate) + ' إلى ' + esc(win.endDate));
+                    if (lv.length > 1) tip.push('على اليوم ده ' + lv.length + ' إجازات');
+                } else if (hol) {
+                    style += 'background:#f8d7da;';
+                    label = '<div style="color:#842029;font-size:.55rem;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(typeof hol === 'string' ? hol : 'إجازة رسمية') + '</div>';
+                }
+                const borderStyle = (win && win.status !== 'معتمدة') ? 'border:2px dashed ' + leaveTypeStyle(win.type).bd + ';' : '';
+                html += '<td class="text-center p-1" style="height:46px;vertical-align:top;' + style + borderStyle + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">'
+                    + '<div class="fw-bold small">' + d + '</div>' + label + '</td>';
+                if (wd === 6 && d < daysInMonth) html += '</tr><tr>';
+            }
+            const lastWd = new Date(Date.UTC(y, m - 1, daysInMonth)).getUTCDay();
+            for (let i = lastWd; i < 6; i++) html += '<td class="bg-light"></td>';
+            html += '</tr></tbody></table>';
+            const types = Object.keys(usedTypes);
+            html += '<div class="d-flex flex-wrap gap-2 small align-items-center">'
+                + types.map(t => { const st = leaveTypeStyle(t); return '<span class="badge" style="background:' + st.bg + ';color:' + st.fg + ';border:1px solid ' + st.bd + '">' + esc(t) + '</span>'; }).join('')
+                + '<span class="badge" style="background:#fff;color:#41464b;border:2px dashed #6c757d">معلقة (بانتظار الموافقة)</span>'
+                + '<span class="badge" style="background:#f8d7da;color:#842029;border:1px solid #842029">إجازة رسمية</span>'
+                + '<span class="badge" style="background:#d1e7dd;color:#0f5132;border:1px solid #0c5424">راحة أسبوعية (جمعة/سبت)</span>'
+                + '</div>';
+            if (!types.length) html += '<div class="text-muted small mt-1">مفيش إجازات مسجلة للموظف في الشهر ده.</div>';
+            box.className = '';
+            box.innerHTML = html;
+        }
         async function saveHRProfile(userId) {
             const updates = {
                 name: document.getElementById('hrName').value,
