@@ -144,6 +144,12 @@
     <h1>متابعة التاسكات</h1>
     <p>سجّل دخول بحساب جوجل المسموح له.</p>
     <button class="g-btn" id="gBtn"><i class="fab fa-google" style="color:#db4437"></i> الدخول بحساب جوجل</button>
+    <div style="margin:14px 0 6px;font-size:.78rem;color:#6f7268">أو بحساب إيميل وباسورد</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input id="emIn" type="email" placeholder="الإيميل" autocomplete="username" style="padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">
+      <input id="pwIn" type="password" placeholder="الباسورد" autocomplete="current-password" style="padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">
+      <button class="btn-g" id="emBtn"><i class="fas fa-right-to-bracket"></i> دخول</button>
+    </div>
     <div id="loginMsg"></div>
   </div>
 </div>
@@ -293,6 +299,20 @@ $('gBtn').onclick = async () => {
   }
 };
 auth.getRedirectResult().catch(e => { if(e && e.code) loginError(e); });
+const emBtn = $('emBtn');
+if(emBtn) emBtn.onclick = async () => {
+  const email = ($('emIn').value||'').trim().toLowerCase();
+  const pw = $('pwIn').value||'';
+  if(!email || !pw) return;
+  $('loginMsg').innerHTML = '';
+  emBtn.disabled = true;
+  try {
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    await auth.signInWithEmailAndPassword(email, pw);
+  } catch(e){
+    loginError(e);
+  } finally { emBtn.disabled = false; }
+};
 $('outBtn').onclick = () => auth.signOut();
 
 auth.onAuthStateChanged(async user => {
