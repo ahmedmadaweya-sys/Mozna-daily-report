@@ -62,6 +62,11 @@
   .tl .t{font-size:.72rem; color:var(--muted)}
   .tl .x{font-size:.85rem; margin-top:2px}
   .sec-t{font-size:.8rem; font-weight:800; color:var(--green); margin:18px 0 8px; border-bottom:1px solid var(--line); padding-bottom:6px}
+  .blk{font-size:.73rem;color:#8a6d10;margin-top:5px;line-height:1.5}
+  .blkbox{background:#fdf7e3;border:1px solid #f0e2b6;border-radius:10px;padding:10px}
+  .blk-short{font-size:.84rem;color:#7a6210;font-weight:700;line-height:1.6}
+  .blk-list{margin:8px 0 0;padding-inline-start:18px}
+  .blk-list li{font-size:.8rem;color:#6f7268;line-height:1.7}
   .files{display:flex;flex-direction:column;gap:6px}
   .frow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fdfcf8;flex-wrap:wrap}
   .frow i{color:var(--gold)}
@@ -300,7 +305,26 @@ auth.onAuthStateChanged(async user => {
     if(anyTask.empty && canEdit()) await seedTasks();
   } catch(e){ console.warn('seed', e); }
   listenTasks();
+  setTimeout(() => { syncSeedMeta(); }, 2500);
 });
+
+// لو التاسكات اتزرعت قبل ما نضيف لينكات الملفات أو «واقف على»، بنكمّلها مرة واحدة بدون ما نلمس تعديلات المستخدم
+async function syncSeedMeta(){
+  if(!canEdit()) return;
+  try {
+    const snap = await db.collection('tracker').doc('tasks').collection('items').get();
+    const byTitle = {};
+    snap.docs.forEach(d => { const v = d.data() || {}; if((v.kind||'live') !== 'history') byTitle[v.title] = { id: d.id, v: v }; });
+    for(const t of SEED){
+      const hit = byTitle[t.t];
+      if(!hit) continue;
+      const upd = {};
+      if((!hit.v.links || !hit.v.links.length) && t.lk && t.lk.length) upd.links = t.lk;
+      if(!hit.v.blocked && t.b) { upd.blocked = t.b; upd.blockedDetail = t.bd || []; }
+      if(Object.keys(upd).length) await db.collection('tracker').doc('tasks').collection('items').doc(hit.id).update(upd);
+    }
+  } catch(e){ console.warn('syncSeedMeta', e); }
+}
 
 function deny(msg){
   me = null;
@@ -324,20 +348,20 @@ function listenTasks(){
 }
 
 const SEED = [
-  { g:'تمويل وبرامج Mozna', t:'develoPPP Ventures — التقديم قبل 31 ديسمبر', s:'doing', o:'أحمد', d:'2026-12-31', n:'الموعد النهائي 31 ديسمبر.' },
-  { g:'تمويل وبرامج Mozna', t:'develoPPP — البلان والموديل والديك', s:'waiting', o:'أحمد', d:'', n:'الموديل المالي مستني أرقام أحمد.', lk: [{"label": "Mozna develoPPP Ventures Business Plan", "url": "https://drive.google.com/open?id=15qE2zeChhCtMaiCw4jgfj5Pt5qHTYcWT"}, {"label": "Mozna Financial Model 2026-2029", "url": "https://drive.google.com/open?id=1SzZI_XTU4yZ-JY13rMTNT2geJyyYNpJr"}, {"label": "Mozna Pitch Deck", "url": "https://drive.google.com/open?id=1s3cvbJd-GMVnDqbCCjur2KR4ecmu73u-"}, {"label": "Mozna Competitor and Innovation Brief", "url": "https://drive.google.com/open?id=1idfkQf234NdvweXwfWodZXcMkMSpKC6r"}] },
-  { g:'تمويل وبرامج Mozna', t:'Seeding The Future — ملف التقديم', s:'open', o:'أحمد', d:'', n:'', lk: [{"label": "Mozna GFSC 2027 Application Pack", "url": "https://drive.google.com/open?id=1wSKlZ3_d74fjcaFJGeZf5sskW6v6EY7P"}] },
-  { g:'تمويل وبرامج Mozna', t:'PRIMA — ملف الجاهزية', s:'open', o:'أحمد', d:'', n:'', lk: [{"label": "PRIMA Readiness Pack - Mozna", "url": "https://drive.google.com/open?id=1rrta4Lho_SQ5iIgOd3LfWQMYD4zS4kFe"}, {"label": "Concept Note Mozna PRIMA (AR)", "url": "https://drive.google.com/open?id=1A4TusgiFceeMh4u8D7uvtDQUEV4EwpSr"}] },
-  { g:'تمويل وبرامج Mozna', t:'طلب أرض هيئة التنمية الصناعية', s:'waiting', o:'أحمد', d:'2026-12-21', n:'قرار مطلوب قبل 21 ديسمبر.', lk: [{"label": "mozna-ida-lands", "url": "https://drive.google.com/open?id=1Fz2zFwsUYh5O9S-6uG1f1G7wPTNkUc_2"}, {"label": "mozna-ida-calculator", "url": "https://drive.google.com/open?id=1tEhNouU4J64JM_Z5awTliBZUKQnxnJ7Y"}] },
-  { g:'تمويل وبرامج Mozna', t:'اتفاقية Nabta — بند الالتزامات وآلية القبول', s:'open', o:'أحمد', d:'', n:'', lk: [{"label": "نبته - اتفاقية الشراكة - التزامات الطرفين وجدول المخرجات", "url": "https://drive.google.com/open?id=1jblWmHJDqBzRCcK-5h6dHRve3vq6s1EC"}, {"label": "نبته - ما ينقص الاتفاقية مقابل استمارة الفحص", "url": "https://drive.google.com/open?id=1eR7H4zHMunax2C0G2PU92br7lwtgPW3Z"}] },
-  { g:'جوه الشركة', t:'مراجعة وتأمين نظام الـERP', s:'doing', o:'أحمد', d:'', n:'شغل مستمر — تحسينات وإصلاحات.', lk: [{"label": "Mozna KPI System", "url": "https://drive.google.com/open?id=1EDt9MRJ0aeroLIc0bJ1ewKSuiTT4obOK"}] },
-  { g:'جوه الشركة', t:'استمارة بيانات الشركة', s:'open', o:'أحمد', d:'', n:'', lk: [{"label": "Mozna Company Data Form", "url": "https://drive.google.com/open?id=1EMlXZQ-VVI0OSRnOsPHZjgxEvajDAWjF"}] },
-  { g:'جوه الشركة', t:'كامب الفريق 3 أيام', s:'open', o:'أحمد', d:'', n:'', lk: [{"label": "01 - مقترح كامب مزنة 3 أيام", "url": "https://drive.google.com/open?id=1aU7f2_HaRmyLk3i4tqFwUl_A8Dz4NfoQ"}, {"label": "02 - ورقة تقدير الوقت", "url": "https://drive.google.com/open?id=1eLNrsmjEJrKtgz1AIyQ2sQDccx8I8KWD"}, {"label": "03 - نموذج تسليم مهمة", "url": "https://drive.google.com/open?id=1BrcKRjOEzArteytab1syK_rZ-5_XFqa1"}, {"label": "04 - معيار تسمية الملفات وتسليمها", "url": "https://drive.google.com/open?id=174vfx5eJ0bNle2NzM7WVdc2QNNlL1YmH"}, {"label": "05 - نموذج محضر اجتماع", "url": "https://drive.google.com/open?id=15f7-P6dzui5U3XnIhKcuUX-8hgzoa-42"}, {"label": "06 - نموذج متابعة أسبوعية", "url": "https://drive.google.com/open?id=1nuAIDyicAcTqRcS_ECAi4FlsUta5yoZO"}, {"label": "07 - كارت التعهد", "url": "https://drive.google.com/open?id=1G9qieyTYYqaKOJeworBzhB4dIG84PWnX"}, {"label": "08 - ورقة الشكوى إلى الطلب", "url": "https://drive.google.com/open?id=1PvnQGOj_lyzzCUXsHCgYZnq4sUM7aQUo"}, {"label": "09 - استمارة تقييم اليوم", "url": "https://drive.google.com/open?id=1NJpAOh7iuHfz11w0bhzKYAoKH2SmOCNd"}, {"label": "10 - قواعد الفريق", "url": "https://drive.google.com/open?id=1ePA-yIsdVlHmxih_fvtG3i54ePAMRn2i"}] },
-  { g:'محتوى ومشاريع', t:'اسم وحسابات أُحصُد', s:'open', o:'أحمد', d:'', n:'' },
-  { g:'محتوى ومشاريع', t:'ورقة مفهوم التوعية الزراعية', s:'open', o:'أحمد', d:'', n:'', lk: [{"label": "ورقة مفهوم - توعية زراعية عن الزراعة العضوية", "url": "https://drive.google.com/open?id=1OY8V23BPOBeJlkVJYAptjVFJlovmwHnH"}] },
-  { g:'محتوى ومشاريع', t:'عقد كامب الأقصر', s:'waiting', o:'أحمد', d:'', n:'مستني الخمس قرارات.', lk: [{"label": "عقد مشاركة - كامب سياحي الأقصر", "url": "https://drive.google.com/open?id=1tQisGUkrCepQ2Rc5ZvLdGOT7Hc9AC01E"}, {"label": "ملاحظات مراجعة عقد المشاركة - فندق باسوان", "url": "https://drive.google.com/open?id=1Pis_S6ya9X7Q58kWBqBwXGRAb9Nse7fG"}, {"label": "Mr Moussa contract", "url": "https://drive.google.com/open?id=1iyU3n46WHXzOGvF2RSCq3nNxsdkfQTIY"}] },
-  { g:'Medawy وخارج الشركة', t:'دراسة جدوى Medawy بأرقام الديك', s:'waiting', o:'أحمد', d:'', n:'', lk: [{"label": "Medawy Feasibility Study 2026", "url": "https://drive.google.com/open?id=1NuL85Cw81xO0KwrOoWiT_ledErDCIEGu"}, {"label": "Medawy Feasibility Model 2026", "url": "https://drive.google.com/open?id=1MiWgHwn0gCBXHBc44y2pmS91ny_4abKc"}, {"label": "Medawy Investor Deck 2026 v2", "url": "https://drive.google.com/open?id=1QSX_4sN78tVRWY07z6ohs50fzRhg8D22"}] },
-  { g:'Medawy وخارج الشركة', t:'bp مصر: متابعة يادو ومحمد', s:'waiting', o:'يادو', d:'', n:'رد على إيميل يادو ومتابعة محمد.' }
+  { g:"تمويل وبرامج Mozna", t:"develoPPP Ventures — التقديم قبل 31 ديسمبر", s:"doing", o:"أحمد", d:"2026-12-31", n:"الموعد النهائي 31 ديسمبر.", b:"مستني ردك: موقف استكمال Catalyst 250 ألف دولار + أرقام 2022-2025 المدققة", bd:["موقف استكمال Catalyst (250 ألف دولار)", "الإيرادات والتكاليف المدققة 2022-2025", "الموعد النهائي 31 ديسمبر"], lk:[] },
+  { g:"تمويل وبرامج Mozna", t:"develoPPP — البلان والموديل والديك", s:"waiting", o:"أحمد", d:"", n:"الموديل المالي مستني أرقام أحمد.", b:"الموديل المالي فيه 18 خانة فاضية محتاجة الأرقام المدققة وسعر اللتر الفعلي", bd:["18 خانة TO FILL في الموديل المالي", "محتاجة الإيرادات والتكاليف المدققة 2022-2025", "وسعر اللتر المحقق فعليًا"], lk:[{"label": "Mozna develoPPP Ventures Business Plan", "url": "https://drive.google.com/open?id=15qE2zeChhCtMaiCw4jgfj5Pt5qHTYcWT"}, {"label": "Mozna Financial Model 2026-2029", "url": "https://drive.google.com/open?id=1SzZI_XTU4yZ-JY13rMTNT2geJyyYNpJr"}, {"label": "Mozna Pitch Deck", "url": "https://drive.google.com/open?id=1s3cvbJd-GMVnDqbCCjur2KR4ecmu73u-"}, {"label": "Mozna Competitor and Innovation Brief", "url": "https://drive.google.com/open?id=1idfkQf234NdvweXwfWodZXcMkMSpKC6r"}] },
+  { g:"تمويل وبرامج Mozna", t:"Seeding The Future — ملف التقديم", s:"waiting", o:"أحمد", d:"", n:"", b:"مستني 10 نقاط بيانات لسه مابعتتهاش", bd:["10 نقاط بيانات مطلوبة للتقديم"], lk:[{"label": "Mozna GFSC 2027 Application Pack", "url": "https://drive.google.com/open?id=1wSKlZ3_d74fjcaFJGeZf5sskW6v6EY7P"}] },
+  { g:"تمويل وبرامج Mozna", t:"PRIMA — ملف الجاهزية", s:"waiting", o:"أحمد", d:"", n:"تجميع مستندات الجاهزية.", b:"3 إجابات: التزام المالك بـ30% تمويل مشترك، تحاليل NPK والمعادن الثقيلة، بدء مفاوضات الشريك", bd:["هل المالك يلتزم بـ30% تمويل مشترك؟", "هل عندنا تحاليل NPK والمعادن الثقيلة؟", "هل نبدأ مفاوضات الشريك؟"], lk:[{"label": "PRIMA Readiness Pack - Mozna", "url": "https://drive.google.com/open?id=1rrta4Lho_SQ5iIgOd3LfWQMYD4zS4kFe"}, {"label": "Concept Note Mozna PRIMA (AR)", "url": "https://drive.google.com/open?id=1A4TusgiFceeMh4u8D7uvtDQUEV4EwpSr"}] },
+  { g:"تمويل وبرامج Mozna", t:"طلب أرض هيئة التنمية الصناعية", s:"waiting", o:"أحمد", d:"2026-12-21", n:"قرار مطلوب قبل 21 ديسمبر.", b:"قرارك بالتقديم — لازم قبل 21 ديسمبر", bd:["قرار التقديم مطلوب قبل 21 ديسمبر"], lk:[{"label": "mozna-ida-lands", "url": "https://drive.google.com/open?id=1Fz2zFwsUYh5O9S-6uG1f1G7wPTNkUc_2"}, {"label": "mozna-ida-calculator", "url": "https://drive.google.com/open?id=1tEhNouU4J64JM_Z5awTliBZUKQnxnJ7Y"}] },
+  { g:"تمويل وبرامج Mozna", t:"اتفاقية Nabta — بند الالتزامات وآلية القبول", s:"open", o:"أحمد", d:"", n:"", b:"المفاوضات لسه مفتوحة على كل بند", bd:["كل بنود الاتفاقية لسه تحت التفاوض"], lk:[{"label": "نبته - اتفاقية الشراكة - التزامات الطرفين وجدول المخرجات", "url": "https://drive.google.com/open?id=1jblWmHJDqBzRCcK-5h6dHRve3vq6s1EC"}, {"label": "نبته - ما ينقص الاتفاقية مقابل استمارة الفحص", "url": "https://drive.google.com/open?id=1eR7H4zHMunax2C0G2PU92br7lwtgPW3Z"}] },
+  { g:"جوه الشركة", t:"مراجعة وتأمين نظام الـERP", s:"doing", o:"أحمد", d:"", n:"شغل مستمر — تحسينات وإصلاحات.", b:"معايا — مفيش حاجة مطلوبة منه، آخر مراجعة 13 ديسمبر", bd:[], lk:[{"label": "Mozna KPI System", "url": "https://drive.google.com/open?id=1EDt9MRJ0aeroLIc0bJ1ewKSuiTT4obOK"}] },
+  { g:"جوه الشركة", t:"استمارة بيانات الشركة", s:"waiting", o:"أحمد", d:"", n:"", b:"ناقص: رقم الباسبور، التليفون الأرضي، الفاكس، وعنوان المراسلات", bd:["رقم الباسبور", "التليفون الأرضي", "الفاكس", "عنوان المراسلات المستخدم"], lk:[{"label": "Mozna Company Data Form", "url": "https://drive.google.com/open?id=1EMlXZQ-VVI0OSRnOsPHZjgxEvajDAWjF"}] },
+  { g:"جوه الشركة", t:"كامب الفريق 3 أيام", s:"waiting", o:"أحمد", d:"", n:"", b:"مستني: عدد الأفراد، المواعيد، المكان، هل إقامة، ومين مسؤول الجودة", bd:["عدد الأفراد", "المواعيد", "المكان", "هل إقامة (residential)؟", "مين مسؤول الجودة"], lk:[{"label": "01 - مقترح كامب مزنة 3 أيام", "url": "https://drive.google.com/open?id=1aU7f2_HaRmyLk3i4tqFwUl_A8Dz4NfoQ"}, {"label": "02 - ورقة تقدير الوقت", "url": "https://drive.google.com/open?id=1eLNrsmjEJrKtgz1AIyQ2sQDccx8I8KWD"}, {"label": "03 - نموذج تسليم مهمة", "url": "https://drive.google.com/open?id=1BrcKRjOEzArteytab1syK_rZ-5_XFqa1"}, {"label": "04 - معيار تسمية الملفات وتسليمها", "url": "https://drive.google.com/open?id=174vfx5eJ0bNle2NzM7WVdc2QNNlL1YmH"}, {"label": "05 - نموذج محضر اجتماع", "url": "https://drive.google.com/open?id=15f7-P6dzui5U3XnIhKcuUX-8hgzoa-42"}, {"label": "06 - نموذج متابعة أسبوعية", "url": "https://drive.google.com/open?id=1nuAIDyicAcTqRcS_ECAi4FlsUta5yoZO"}, {"label": "07 - كارت التعهد", "url": "https://drive.google.com/open?id=1G9qieyTYYqaKOJeworBzhB4dIG84PWnX"}, {"label": "08 - ورقة الشكوى إلى الطلب", "url": "https://drive.google.com/open?id=1PvnQGOj_lyzzCUXsHCgYZnq4sUM7aQUo"}, {"label": "09 - استمارة تقييم اليوم", "url": "https://drive.google.com/open?id=1NJpAOh7iuHfz11w0bhzKYAoKH2SmOCNd"}, {"label": "10 - قواعد الفريق", "url": "https://drive.google.com/open?id=1ePA-yIsdVlHmxih_fvtG3i54ePAMRn2i"}] },
+  { g:"محتوى ومشاريع", t:"اسم وحسابات أُحصُد", s:"waiting", o:"أحمد", d:"", n:"", b:"اختيارك للاسم — المرشح ohsud.eg", bd:["اختيار الاسم النهائي — ohsud.eg مرشح"], lk:[] },
+  { g:"محتوى ومشاريع", t:"ورقة مفهوم التوعية الزراعية", s:"waiting", o:"أحمد", d:"", n:"", b:"3 قرارات: مالك المنتج، سقف ميزانية 90 يوم، و3 قرى البداية", bd:["مين مالك المنتج؟", "سقف الميزانية لـ90 يوم", "أي 3 قرى نبدأ بيها"], lk:[{"label": "ورقة مفهوم - توعية زراعية عن الزراعة العضوية", "url": "https://drive.google.com/open?id=1OY8V23BPOBeJlkVJYAptjVFJlovmwHnH"}] },
+  { g:"محتوى ومشاريع", t:"عقد كامب الأقصر", s:"waiting", o:"أحمد", d:"", n:"مستني الخمس قرارات.", b:"5 قرارات + بيانات المالك والموقع والنسب التلاتة", bd:["3 أطراف ولا طرفين؟", "مدة العقد بالسنين", "الإيجار نسبة من الإيراد الإجمالي ولا التشغيلي؟ وكام مرة بتتدفع؟", "ملكية الإنشاءات الثابتة آخر المدة", "الغرامة تفضل 10 مليون ولا تبقى نسبة؟", "بيانات المالك والموقع بالظبط والحدود", "النسب التلاتة"], lk:[{"label": "عقد مشاركة - كامب سياحي الأقصر", "url": "https://drive.google.com/open?id=1tQisGUkrCepQ2Rc5ZvLdGOT7Hc9AC01E"}, {"label": "ملاحظات مراجعة عقد المشاركة - فندق باسوان", "url": "https://drive.google.com/open?id=1Pis_S6ya9X7Q58kWBqBwXGRAb9Nse7fG"}, {"label": "Mr Moussa contract", "url": "https://drive.google.com/open?id=1iyU3n46WHXzOGvF2RSCq3nNxsdkfQTIY"}] },
+  { g:"Medawy وخارج الشركة", t:"دراسة جدوى Medawy بأرقام الديك", s:"waiting", o:"أحمد", d:"", n:"", b:"سعر الشراء والبيع للطن، عدد الموردين والكميات، وإيميلك", bd:["سعر الشراء للطن", "سعر البيع للطن", "عدد الموردين والكميات", "إيميله"], lk:[{"label": "Medawy Feasibility Study 2026", "url": "https://drive.google.com/open?id=1NuL85Cw81xO0KwrOoWiT_ledErDCIEGu"}, {"label": "Medawy Feasibility Model 2026", "url": "https://drive.google.com/open?id=1MiWgHwn0gCBXHBc44y2pmS91ny_4abKc"}, {"label": "Medawy Investor Deck 2026 v2", "url": "https://drive.google.com/open?id=1QSX_4sN78tVRWY07z6ohs50fzRhg8D22"}] },
+  { g:"Medawy وخارج الشركة", t:"bp مصر: متابعة يادو ومحمد", s:"waiting", o:"يادو", d:"", n:"رد على إيميل يادو ومتابعة محمد.", b:"رد يادو ومحمد من bp + إنك تبعت البروبوزال وملاحظات الزيارة", bd:["رد يادو ومحمد من bp", "إرسال البروبوزال وملاحظات الزيارة"], lk:[] }
 ];
 
 async function loadHistory(){
@@ -355,6 +379,7 @@ async function seedTasks(){
     const ref = col.doc();
     batch.set(ref, {
       kind: 'live', group: t.g, title: t.t, status: t.s, owner: t.o, due: t.d, note: t.n,
+      blocked: t.b || '', blockedDetail: t.bd || [],
       links: (t.lk || []), createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdBy: me.name, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name
     });
@@ -415,8 +440,9 @@ function render(){
     const num = (isHist && t.no) ? `<span class="num">#${esc(t.no)}</span> ` : '';
     const dateTxt = (isHist && t.dateText) ? t.dateText : (t.due ? shortDate(t.due) : '—');
     const sub = (!isHist && t.note) ? `<div class="sub">${esc(t.note)}</div>` : (isHist && t.desc ? `<div class="sub">${esc(t.desc.length>90 ? t.desc.slice(0,90)+'…' : t.desc)}</div>` : '');
+    const blockedLine = t.blocked ? `<div class="blk"><i class="fas fa-hand"></i> واقف على: ${esc(t.blocked.length>95 ? t.blocked.slice(0,95)+'…' : t.blocked)}</div>` : '';
     return `<tr data-id="${t.id}">
-      <td class="c1">${num}<span class="ttl">${esc(t.title||'')}</span>${late}${sub}</td>
+      <td class="c1">${num}<span class="ttl">${esc(t.title||'')}</span>${late}${blockedLine}${sub}</td>
       <td class="c2">${esc(t.group||'—')}</td>
       <td class="c3">${esc(dateTxt)}</td>
       <td class="c4"><span class="pill" style="background:${STATUS[st].bg};color:${STATUS[st].fg}">${STATUS[st].label}</span></td>
@@ -444,6 +470,10 @@ async function openTask(id){
     ${(t.kind||'live')==='history' && t.desc?`<div style="font-size:.85rem;line-height:1.8;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px">${esc(t.desc)}</div>`:''}
     ${t.dateText?`<div style="font-size:.76rem;color:#6f7268;margin-bottom:6px"><i class="far fa-calendar"></i> ${esc(t.dateText)}${t.late?' · <span style="color:#b3402f">متأخرة</span>':''}</div>`:''}
     ${t.note?`<div style="font-size:.84rem;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px">${esc(t.note)}</div>`:''}
+
+    <div class="sec-t">واقف على إيه</div>
+    <div class="blkbox">${t.blocked ? `<div class="blk-short"><i class="fas fa-hand"></i> ${esc(t.blocked)}</div>` : '<div class="blk-short" style="color:#007848"><i class="fas fa-check"></i> مش واقف على حاجة</div>'}
+      ${(t.blockedDetail||[]).length ? '<ul class="blk-list">' + (t.blockedDetail||[]).map(x=>`<li>${esc(x)}</li>`).join('') + '</ul>' : ''}</div>
 
     <div class="sec-t">غيّر الحالة</div>
     <div class="status-btns">
