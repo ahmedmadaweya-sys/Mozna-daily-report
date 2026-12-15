@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-kpi-final2">
+    <meta name="mozna-release" content="2026-12-15-occasions">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -1263,6 +1263,11 @@
                 return;
             }
             currentUserData = found;
+            // آخر دخول: بيتسجل من سيرفر Firebase مع كل تسجيل دخول ناجح — مفيش تعبئة ولا تخمين للحسابات القديمة
+            try {
+                await db.ref('users/' + found.id + '/lastLogin').set(firebase.database.ServerValue.TIMESTAMP);
+                found.lastLogin = Date.now();
+            } catch (e) { console.error('[mozna] فشل تسجيل آخر دخول', e && (e.code || e.message)); }
             document.getElementById('loginSection').classList.add('d-none');
             document.getElementById('appSection').classList.remove('d-none');
             const permSnap = await db.ref('permissions').once('value').catch(() => null);
@@ -1689,8 +1694,20 @@
             return { date: next, days: days, years: next.getFullYear() - orig.getFullYear() };
         }
 
+        // سطور الموظفين مش بتتحذف من هنا — بتتعدل من ملف الموظف نفسه عشان سجل الـHR يفضل هو المصدر
+        function editEmployeeOccasion(userId, type) {
+            if (!occasionsAdmin()) return toastr.warning('التعديل للأدمن والمدير بس');
+            const u = (allUsers || []).find(x => x.id === userId);
+            if (!u) return;
+            openEditModal('user', userId);
+            const fieldId = (type === 'birthday') ? 'hrBirthDate' : 'hrHireDate';
+            setTimeout(() => {
+                const el = document.getElementById(fieldId);
+                if (el) { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+            }, 600);
+        }
         function occasionsAdmin() {
-            return !!(currentUserData && currentUserData.role === 'admin');
+            return !!(currentUserData && (currentUserData.role === 'admin' || currentUserData.role === 'manager'));
         }
 
         async function loadOccasions() {
@@ -1732,8 +1749,8 @@
             const rows = soon.map(o => {
                 const when = o.days === 0 ? 'النهاردة' : (o.days === 1 ? 'بكرة' : 'بعد ' + o.days + ' يوم');
                 let label;
-                if (o.type === 'birthday') label = 'عيد ميلاد';
-                else if (o.type === 'anniversary') label = 'ذكرى تعيين' + (o.years ? ' — ' + o.years + ' سنة' : '');
+                if (o.type === 'birthday') label = 'عيد ميلاد — ' + esc(o.name);
+                else if (o.type === 'anniversary') label = 'ذكرى تعيين — ' + esc(o.name) + (o.years ? ' — ' + o.years + ' سنة' : '');
                 else label = esc(o.name) + (o.repeatYearly ? '' : ' (مرة واحدة)') + (o.person ? ' — ' + esc(o.person) : '');
                 const source = o.source === 'custom'
                     ? '<span class="badge bg-warning text-dark">مضافة</span>'
@@ -1744,7 +1761,7 @@
                         actions += '<button class="btn btn-sm btn-outline-secondary ms-1" onclick="openOccasionForm(\'' + esc(o.id) + '\')">تعديل</button>';
                         actions += '<button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteOccasion(\'' + esc(o.id) + '\')">حذف</button>';
                     } else {
-                        actions += '<button class="btn btn-sm btn-outline-secondary ms-1" onclick="openHRProfile(\'' + esc(o.id) + '\')">افتح الملف</button>';
+                        actions += '<button class="btn btn-sm btn-outline-secondary ms-1" title="تعديل التاريخ من ملف الموظف" onclick="editEmployeeOccasion(\'' + esc(o.id) + '\',\'' + esc(o.type) + '\')">تعديل</button>';
                     }
                 }
                 if (o.days === 0 && (o.type === 'birthday' || o.type === 'anniversary')) {
@@ -2769,6 +2786,7 @@
                 const photo = safeImg(u.photoURL);
                 const avatarHtml = photo ? `<img src="${photo}" class="hr-avatar-img" alt="">` : `<div class="hr-avatar">${esc(initials)}</div>`;
                 const deptLabel = ((u.departments || []).filter(Boolean)[0]) || (u.role === 'admin' ? 'الإدارة' : 'بدون قسم');
+                const lastLoginLabel = u.lastLogin ? ('آخر دخول: ' + new Date(u.lastLogin).toLocaleDateString('ar-EG')) : 'آخر دخول: لسه ما دخلش';
                 const isAdm = u.role === 'admin';
                 const dotCls = isAdm ? 'adm' : (isCheckedIn ? 'on' : '');
                 const statusTxt = isAdm ? 'إدارة' : (isCheckedIn ? 'حاضر اليوم' : 'لم يسجل حضور');
@@ -2787,6 +2805,7 @@
                                 <div style="min-width:0; flex:1;">
                                     <div class="hr-name" title="${esc(u.name)}">${esc(u.name)}</div>
                                     <span class="hr-chip" title="${esc(deptLabel)}">${esc(deptLabel)}</span>
+                                    <div class="small text-muted" style="font-size:.66rem; margin-top:2px;">${esc(lastLoginLabel)}</div>
                                 </div>
                             </div>
                             <div class="hr-status"><span class="hr-dot ${dotCls}"></span>${esc(statusTxt)}</div>
@@ -2821,6 +2840,7 @@
             currentHRUserId = userId;
             const user = allUsers.find(u => u.id === userId); if(!user) return;
             document.getElementById('hrProfileTitle').innerText = `ملف الموظف: ${esc(user.name)}`;
+            const lastLoginLine = '<div class="small text-muted mb-2">' + (user.lastLogin ? ('آخر دخول للنظام: ' + new Date(user.lastLogin).toLocaleString('ar-EG')) : 'آخر دخول للنظام: لسه ما دخلش') + '</div>';
             // المودال يفتح فورًا، والتبويبات تتحمّل بعده
             showModalSafe(document.getElementById('hrProfileModal'));
 
@@ -2829,6 +2849,7 @@
                 ${(currentUserData && currentUserData.role === 'admin') ? '<div class="d-flex justify-content-end gap-2 mb-2"><button class="btn btn-sm btn-outline-success" onclick="exportVisibleTables(\'hrProfileBody\', \'بيانات الموظف\')"><i class="fas fa-file-excel"></i> تصدير الجداول المعروضة</button>' + (user.suspended
                     ? '<button class="btn btn-sm btn-success" onclick="toggleUserSuspend(\'' + esc(user.id) + '\')"><i class="fas fa-user-check"></i> تفعيل الحساب</button>'
                     : '<button class="btn btn-sm btn-warning" onclick="toggleUserSuspend(\'' + esc(user.id) + '\')"><i class="fas fa-user-slash"></i> إيقاف الحساب</button>') + (user.suspended ? '<span class="badge bg-secondary align-self-center">موقوف</span>' : '') + '</div>' : ''}
+                ${lastLoginLine}
                 <ul class="nav nav-tabs mb-3">
                     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#hrBasic">البيانات الأساسية</a></li>
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#hrPayroll">الأداء والرواتب</a></li>
