@@ -62,6 +62,11 @@
   .tl .t{font-size:.72rem; color:var(--muted)}
   .tl .x{font-size:.85rem; margin-top:2px}
   .sec-t{font-size:.8rem; font-weight:800; color:var(--green); margin:18px 0 8px; border-bottom:1px solid var(--line); padding-bottom:6px}
+  .files{display:flex;flex-direction:column;gap:6px}
+  .frow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fdfcf8;flex-wrap:wrap}
+  .frow i{color:var(--gold)}
+  .fname{font-size:.82rem;font-weight:700;flex:1;min-width:120px;word-break:break-word}
+  .fmeta{font-size:.72rem;color:var(--muted);white-space:nowrap}
   .links a{display:block; font-size:.82rem; margin-bottom:6px; word-break:break-all}
   .login{min-height:100vh; display:grid; place-items:center; padding:20px}
   .login .box{background:#fff; border-radius:18px; border:1px solid var(--line); padding:28px; max-width:380px; width:100%; text-align:center; box-shadow:0 10px 40px rgba(12,84,36,.10)}
@@ -445,13 +450,20 @@ async function openTask(id){
       ${Object.keys(STATUS).map(k => `<button class="btn-o ${st===k?'':''}" data-st="${k}" style="${st===k?'border-color:#0c5424;background:#e6f2ec;font-weight:700':''}">${STATUS[k].label}</button>`).join('')}
     </div>
 
-    <div class="sec-t">الملفات (لينكات درايف)</div>
-    <div class="links" id="tmLinks">${(t.links||[]).length? (t.links||[]).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener"><i class="fas fa-paperclip"></i> ${esc(l.label||l.url)}</a>`).join('') : '<div style="font-size:.8rem;color:#6f7268">مفيش ملفات.</div>'}</div>
+    <div class="sec-t">الملفات المرفقة</div>
+    <div id="tmFiles" class="files"><div class="small text-muted">جاري التحميل...</div></div>
+    ${canEdit() ? `<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      <input type="file" id="tmFileInput" style="font-size:.8rem">
+      <button class="btn-o" id="tmUploadBtn"><i class="fas fa-upload"></i> ارفع الملف</button>
+      <span id="tmUploadMsg" style="font-size:.76rem;color:#6f7268"></span>
+    </div>` : ''}
+    <div class="sec-t">لينكات خارجية (درايف)</div>
+    <div class="links" id="tmLinks">${(t.links||[]).length? (t.links||[]).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener"><i class="fas fa-paperclip"></i> ${esc(l.label||l.url)}</a>`).join('') : '<div style="font-size:.8rem;color:#6f7268">مفيش لينكات.</div>'}</div>
     <div class="row2" style="margin-top:8px">
-      <input type="text" id="lnkLabel" placeholder="اسم الملف (مثال: البروبوزال)">
+      <input type="text" id="lnkLabel" placeholder="اسم اللينك">
       <input type="url" id="lnkUrl" placeholder="لينك درايف">
     </div>
-    <button class="btn-o" id="addLinkBtn" style="margin-top:8px"><i class="fas fa-plus"></i> ضيف ملف</button>
+    <button class="btn-o" id="addLinkBtn" style="margin-top:8px"><i class="fas fa-plus"></i> ضيف لينك</button>
 
     <div class="sec-t">اللي اتعمل في التاسك</div>
     <ul class="tl" id="tmTimeline"><li class="t">جاري التحميل...</li></ul>
@@ -513,7 +525,90 @@ async function openTask(id){
     } catch(e){ toast('مش قادر أضيف: ' + (e.message||'')); }
   };
 
+  loadFiles(id);
+  if($('tmUploadBtn')) $('tmUploadBtn').onclick = async () => {
+    const inp = $('tmFileInput');
+    const f = inp && inp.files && inp.files[0];
+    if(!f) return toast('اختار ملف الأول');
+    const msg = $('tmUploadMsg');
+    try { await uploadFileToTask(id, f, msg); toast('اترفع الملف'); openTask(id); }
+    catch(e){ toast('مش قادر أرفع: ' + (e.message||e)); if(msg) msg.textContent = 'فشل: ' + (e.message||e); }
+  };
   loadTimeline(id);
+}
+
+/* ================= المرفقات (مخزنة في قاعدة البيانات ومحمية بنفس الأعضاء) ================= */
+const CHUNK = 450 * 1024; // حجم الجزء قبل الترميز
+function readAsB64(blob){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const s = String(r.result||''); res(s.slice(s.indexOf(',')+1)); };
+    r.onerror = () => rej(new Error('فشل قراءة الملف'));
+    r.readAsDataURL(blob);
+  });
+}
+async function uploadFileToTask(taskId, file, msgEl){
+  const filesCol = db.collection('tracker').doc('tasks').collection('items').doc(taskId).collection('files');
+  const docRef = filesCol.doc();
+  const total = Math.max(1, Math.ceil(file.size / CHUNK));
+  let written = 0;
+  for(let i=0;i<total;i++){
+    const part = file.slice(i*CHUNK, (i+1)*CHUNK);
+    const b64 = await readAsB64(part);
+    await docRef.collection('parts').doc(String(i)).set({ d: b64 });
+    written++;
+    if(msgEl) msgEl.textContent = 'جاري الرفع... ' + Math.round(written/total*100) + '%';
+  }
+  await docRef.set({ name: file.name, size: file.size, type: file.type || '', chunks: total,
+    uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedBy: me.name });
+  await addEvent(taskId, { type:'file', text:'رفع ملف: ' + file.name });
+  await db.collection('tracker').doc('tasks').collection('items').doc(taskId).update({
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name });
+  if(msgEl) msgEl.textContent = '';
+}
+async function loadFiles(taskId){
+  const box = $('tmFiles');
+  if(!box) return;
+  try {
+    const snap = await db.collection('tracker').doc('tasks').collection('items').doc(taskId)
+      .collection('files').orderBy('uploadedAt','desc').get();
+    if(snap.empty){ box.innerHTML = '<div style="font-size:.8rem;color:#6f7268">مفيش ملفات مرفقة.</div>'; return; }
+    box.innerHTML = snap.docs.map(d => {
+      const f = d.data() || {};
+      const kb = f.size ? Math.round(f.size/1024) + ' ك.ب' : '';
+      return `<div class="frow"><i class="fas fa-file-lines"></i>
+        <span class="fname">${esc(f.name||'ملف')}</span>
+        <span class="fmeta">${kb} · ${esc(fmtDate(f.uploadedAt))}</span>
+        <button class="btn-o" data-dl="${esc(d.id)}" data-name="${esc(f.name||'file')}" style="padding:4px 10px;font-size:.74rem">تنزيل</button></div>`;
+    }).join('');
+    box.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => downloadTaskFile(taskId, b.dataset.dl, b.dataset.name, b));
+  } catch(e){
+    box.innerHTML = '<div style="font-size:.8rem;color:#b3402f">مشكلة في تحميل الملفات: ' + esc(e.message||'') + '</div>';
+  }
+}
+async function downloadTaskFile(taskId, fileId, name, btn){
+  const old = btn.textContent; btn.textContent = '...'; btn.disabled = true;
+  try {
+    const doc = await db.collection('tracker').doc('tasks').collection('items').doc(taskId)
+      .collection('files').doc(fileId).get();
+    const meta = doc.data() || {};
+    const n = meta.chunks || 0;
+    let b64 = '';
+    for(let i=0;i<n;i++){
+      const p = await doc.ref.collection('parts').doc(String(i)).get();
+      b64 += ((p.data()||{}).d || '');
+    }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: meta.type || 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name || meta.name || 'file';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch(e){ toast('مش قادر أنزّل: ' + (e.message||e)); }
+  btn.textContent = old; btn.disabled = false;
 }
 
 async function addEvent(taskId, data){
