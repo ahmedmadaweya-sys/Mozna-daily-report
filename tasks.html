@@ -26,6 +26,7 @@
   .bar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
   .chip{border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:.82rem; cursor:pointer; color:var(--muted)}
   .chip.on{background:var(--green); border-color:var(--green); color:#fff; font-weight:700}
+  .deptsel{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.82rem;background:#fff;color:var(--ink)}
   .search{flex:1; min-width:180px; border:1px solid var(--line); border-radius:10px; padding:8px 12px; background:#fff; font-size:.85rem}
   .btn-g{background:var(--green); color:#fff; border:none; border-radius:10px; padding:9px 16px; font-size:.85rem; font-weight:700; cursor:pointer}
   .btn-g:hover{background:#0a4620; color:#fff}
@@ -68,6 +69,30 @@
   .login p{font-size:.82rem; color:var(--muted)}
   .g-btn{margin-top:14px; width:100%; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:.9rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px}
   .g-btn:hover{background:#f7f7f7}
+  .tblwrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto}
+  table.tt{width:100%;border-collapse:collapse;min-width:720px}
+  table.tt th{background:#f7f4ea;font-size:.74rem;color:var(--green);font-weight:800;text-align:right;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.tt td{font-size:.82rem;padding:11px 14px;border-bottom:1px solid #f0ece0;vertical-align:top}
+  table.tt tr:last-child td{border-bottom:none}
+  table.tt tbody tr:nth-child(even){background:#fdfcf8}
+  table.tt tbody tr{cursor:pointer}
+  table.tt tbody tr:hover{background:#f4f8f4}
+  table.tt .c1{width:40%}
+  table.tt .c2{color:var(--gold);font-weight:700;font-size:.74rem;white-space:nowrap}
+  table.tt .c3{color:var(--muted);font-size:.78rem;white-space:nowrap}
+  table.tt .c4{white-space:nowrap}
+  table.tt .c5{color:var(--muted);font-size:.78rem;white-space:nowrap}
+  table.tt .c6{color:var(--muted);font-size:.76rem;white-space:nowrap}
+  table.tt .ttl{font-weight:700;line-height:1.5}
+  table.tt .num{color:var(--gold);font-weight:800;font-size:.74rem}
+  table.tt .sub{font-size:.73rem;color:var(--muted);margin-top:4px;line-height:1.5}
+  @media(max-width:760px){
+    table.tt{min-width:0}
+    table.tt .c2, table.tt .c6{display:none}
+    table.tt .c1{width:auto}
+    table.tt th, table.tt td{padding:9px 8px;font-size:.78rem}
+    .tblwrap{overflow-x:visible}
+  }
   .empty{text-align:center; color:var(--muted); font-size:.85rem; padding:40px 10px}
   .toast{position:fixed; inset-inline-start:50%; transform:translateX(-50%); bottom:24px; background:var(--green); color:#fff; padding:10px 18px; border-radius:10px; font-size:.83rem; opacity:0; transition:.2s; z-index:99}
   .toast.on{opacity:1}
@@ -103,7 +128,8 @@
       <button class="btn-g" id="newBtn"><i class="fas fa-plus"></i> تاسك جديد</button>
     </div>
     <div class="bar" id="chips"></div>
-    <div class="grid" id="cards"></div>
+    <div class="bar" id="filters2" style="margin-top:-6px"></div>
+    <div id="cards"></div>
     <div class="empty" id="empty" style="display:none">مفيش تاسكات مطابقة.</div>
   </div>
 </div>
@@ -158,10 +184,10 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 const STATUS = {
-  open:    { label: 'مفتوح',           cls: 's-open' },
-  doing:   { label: 'شغال عليه',        cls: 's-doing' },
-  waiting: { label: 'مستني حد',         cls: 's-waiting' },
-  done:    { label: 'مقفول',            cls: 's-done' }
+  open:    { label: 'مفتوح',    cls: 's-open',    bg:'#eef2f0', fg:'#6f7268' },
+  doing:   { label: 'شغال عليه', cls: 's-doing',   bg:'#e6f2ec', fg:'#007848' },
+  waiting: { label: 'مستني حد',  cls: 's-waiting', bg:'#fbf3d9', fg:'#8a6d10' },
+  done:    { label: 'مقفول',    cls: 's-done',    bg:'#e8efe9', fg:'#3f6b4c' }
 };
 
 let HISTORY = [];   // بتتحمّل من ملف history.json وقت الزرع
@@ -172,6 +198,7 @@ let myRole = '';        // owner / editor / viewer
 let tasks = [];         // التاسكات
 let filter = 'all';
 let query = '';
+let deptFilter = '';
 let unsubTasks = null;
 let membersCol = null;
 
@@ -357,59 +384,46 @@ function render(){
   base.forEach(t => counts[statusOf(t.status)]++);
   const viewChips = [['live','الشغال الحالي ('+live.length+')'],['history','السجل ('+hist.length+')'],['all','الكل ('+tasks.length+')']]
     .map(([k,l]) => `<div class="chip ${view===k?'on':''}" data-v="${k}">${l}</div>`).join('');
-  const statusChips = [['all','الكل'],['open','مفتوح'],['doing','شغال عليه'],['waiting','مستني حد'],['done','مقفول']]
+  const statusChips = [['all','كل الحالات'],['open','مفتوح'],['doing','شغال عليه'],['waiting','مستني حد'],['done','مقفول']]
     .map(([k,l]) => `<div class="chip ${filter===k?'on':''}" data-f="${k}">${l} (${counts[k]||0})</div>`).join('');
-  $('chips').innerHTML = viewChips + '<span style="width:12px"></span>' + statusChips;
+  const depts = Array.from(new Set(tasks.map(t => t.group || 'غير مصنف'))).sort();
+  const deptSel = `<select id="deptFilter" class="deptsel" style="width:210px;flex:0 0 auto"><option value="">كل الأقسام</option>` +
+    depts.map(d => `<option value="${esc(d)}" ${deptFilter===d?'selected':''}>${esc(d)}</option>`).join('') + `</select>`;
+  $('chips').innerHTML = viewChips + '<span style="width:1px;height:22px;background:#e6e0d0;margin:0 6px"></span>' + statusChips;
+  $('filters2').innerHTML = deptSel;
   $('chips').querySelectorAll('[data-v]').forEach(c => c.onclick = () => { view = c.dataset.v; filter='all'; render(); });
   $('chips').querySelectorAll('[data-f]').forEach(c => c.onclick = () => { filter = c.dataset.f; render(); });
+  const df = $('deptFilter'); if(df) df.onchange = () => { deptFilter = df.value; render(); };
 
   let list = base.filter(t => filter==='all' || statusOf(t.status)===filter);
+  if(deptFilter) list = list.filter(t => (t.group || 'غير مصنف') === deptFilter);
   if(query){
     const q = query.toLowerCase();
     list = list.filter(t => ((t.title||'')+' '+(t.desc||'')+' '+(t.note||'')+' '+(t.owner||'')+' '+(t.group||'')).toLowerCase().indexOf(q) > -1);
   }
   $('empty').style.display = list.length ? 'none' : 'block';
 
-  // تجميع بالأقسام في السجل والكل
-  const grouped = view !== 'live';
-  let html = '';
-  if(!grouped){
-    html = list.map(t => cardHtml(t)).join('');
-  } else {
-    const groups = {};
-    list.forEach(t => { const g = t.group || 'غير مصنف'; (groups[g] = groups[g] || []).push(t); });
-    Object.keys(groups).sort().forEach(g => {
-      html += `<div style="grid-column:1/-1;margin:14px 0 2px;display:flex;align-items:center;gap:8px">
-        <div style="font-weight:800;color:#0c5424;font-size:.9rem">${esc(g)}</div>
-        <div style="font-size:.72rem;color:#6f7268">${groups[g].length} مهمة</div>
-        <div style="flex:1;height:1px;background:#e6e0d0"></div></div>`;
-      html += groups[g].map(t => cardHtml(t)).join('');
-    });
-  }
-  $('cards').innerHTML = html;
-  $('cards').querySelectorAll('.card').forEach(c => c.onclick = () => openTask(c.dataset.id));
-}
+  const rows = list.map(t => {
+    const st = statusOf(t.status);
+    const isHist = (t.kind||'live') === 'history';
+    const late = t.late ? ' <span class="pill" style="background:#fdecea;color:#b3402f">متأخرة</span>' : '';
+    const num = (isHist && t.no) ? `<span class="num">#${esc(t.no)}</span> ` : '';
+    const dateTxt = (isHist && t.dateText) ? t.dateText : (t.due ? shortDate(t.due) : '—');
+    const sub = (!isHist && t.note) ? `<div class="sub">${esc(t.note)}</div>` : (isHist && t.desc ? `<div class="sub">${esc(t.desc.length>90 ? t.desc.slice(0,90)+'…' : t.desc)}</div>` : '');
+    return `<tr data-id="${t.id}">
+      <td class="c1">${num}<span class="ttl">${esc(t.title||'')}</span>${late}${sub}</td>
+      <td class="c2">${esc(t.group||'—')}</td>
+      <td class="c3">${esc(dateTxt)}</td>
+      <td class="c4"><span class="pill" style="background:${STATUS[st].bg};color:${STATUS[st].fg}">${STATUS[st].label}</span></td>
+      <td class="c5">${esc(t.owner||'—')}</td>
+      <td class="c6">${esc(fmtDate(t.updatedAt))}</td>
+    </tr>`;
+  }).join('');
 
-function cardHtml(t){
-  const st = statusOf(t.status);
-  const isHist = (t.kind||'live') === 'history';
-  const due = t.due ? `<span><i class="far fa-calendar"></i> ${esc(shortDate(t.due))}</span>` : '';
-  const dateTxt = isHist && t.dateText ? `<span><i class="far fa-calendar"></i> ${esc(t.dateText)}</span>` : '';
-  const late = t.late ? '<span class="badge-s" style="background:#fdecea;color:#b3402f">متأخرة</span>' : '';
-  const body = isHist
-    ? (t.desc ? `<div style="font-size:.78rem;color:#6f7268;margin-top:8px;line-height:1.6">${esc(t.desc.length>140 ? t.desc.slice(0,140)+'…' : t.desc)}</div>` : '')
-    : (t.note ? `<div style="font-size:.78rem;color:#6f7268;margin-top:8px">${esc(t.note)}</div>` : '');
-  return `<div class="card" data-id="${t.id}">
-      <div class="grp">${esc(t.group||'')}${isHist && t.no ? ' · #'+esc(t.no) : ''}</div>
-      <h3>${esc(t.title||'')}</h3>
-      <div style="display:flex;align-items:center;gap:6px;margin-top:2px"><span class="badge-s ${STATUS[st].cls}" style="display:inline-block;width:auto;flex:0 0 auto">${STATUS[st].label}</span> ${late}</div>
-      <div class="meta">
-        <span><i class="fas fa-user"></i> ${esc(t.owner||'—')}</span>
-        ${dateTxt}${due}
-        <span><i class="fas fa-clock-rotate-left"></i> ${esc(fmtDate(t.updatedAt))}</span>
-      </div>
-      ${body}
-    </div>`;
+  $('cards').innerHTML = `<div class="tblwrap"><table class="tt">
+    <thead><tr><th class="c1">المهمة</th><th class="c2">القسم</th><th class="c3">التاريخ</th><th class="c4">الحالة</th><th class="c5">صاحب الحركة</th><th class="c6">آخر تحديث</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+  $('cards').querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => openTask(r.dataset.id));
 }
 
 /* ================= نافذة التاسك ================= */
