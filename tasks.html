@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متابعة التاسكات — مزنة</title>
+<meta name="theme-color" content="#0c5424">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  :root{
+    --green:#0c5424; --green-2:#007848; --gold:#cca830; --cream:#faf7ef;
+    --ink:#2a2b26; --muted:#6f7268; --line:#e6e0d0; --red:#b3402f; --teal:#23707c;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--cream); color:var(--ink); font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; margin:0}
+  a{color:var(--teal)}
+  .top{background:#fff; border-bottom:2px solid var(--gold); box-shadow:0 2px 8px rgba(0,0,0,.06); position:sticky; top:0; z-index:20}
+  .top-in{max-width:1080px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .brand{display:flex; align-items:center; gap:8px; font-weight:800; color:var(--green)}
+  .brand .dot{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:.8rem}
+  .who{margin-inline-start:auto; display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--muted)}
+  .who img{width:26px;height:26px;border-radius:50%}
+  .wrap{max-width:1080px; margin:0 auto; padding:16px 14px 60px}
+  .bar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+  .chip{border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:.82rem; cursor:pointer; color:var(--muted)}
+  .chip.on{background:var(--green); border-color:var(--green); color:#fff; font-weight:700}
+  .search{flex:1; min-width:180px; border:1px solid var(--line); border-radius:10px; padding:8px 12px; background:#fff; font-size:.85rem}
+  .btn-g{background:var(--green); color:#fff; border:none; border-radius:10px; padding:9px 16px; font-size:.85rem; font-weight:700; cursor:pointer}
+  .btn-g:hover{background:#0a4620; color:#fff}
+  .btn-o{background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 14px; font-size:.83rem; cursor:pointer; color:var(--ink)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px}
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; cursor:pointer; transition:.15s; box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .card:hover{box-shadow:0 6px 18px rgba(12,84,36,.10); transform:translateY(-1px)}
+  .card h3{font-size:.98rem; margin:0 0 8px; line-height:1.5; font-weight:800}
+  .badge-s{font-size:.7rem; padding:3px 9px; border-radius:999px; font-weight:700}
+  .s-open{background:#eef2f0; color:var(--muted)}
+  .s-doing{background:#e6f2ec; color:var(--green-2)}
+  .s-waiting{background:#fbf3d9; color:#8a6d10}
+  .s-done{background:#e8efe9; color:#3f6b4c}
+  .meta{display:flex; gap:10px; flex-wrap:wrap; font-size:.74rem; color:var(--muted); margin-top:10px}
+  .meta i{font-size:.72rem}
+  .grp{font-size:.68rem; color:var(--gold); font-weight:800; letter-spacing:.2px}
+  .modal-c{position:fixed; inset:0; background:rgba(20,25,20,.45); display:none; z-index:50; padding:16px; overflow:auto}
+  .modal-c.on{display:block}
+  .sheet{background:#fff; max-width:760px; margin:20px auto; border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .sheet-h{background:#fff; border-bottom:2px solid var(--gold); padding:14px 16px; display:flex; align-items:center; gap:10px}
+  .sheet-h h2{font-size:1rem; margin:0; font-weight:800; color:var(--green)}
+  .sheet-b{padding:16px}
+  .close{margin-inline-start:auto; background:none; border:none; font-size:1.1rem; cursor:pointer; color:var(--muted)}
+  label{font-size:.78rem; font-weight:700; color:var(--muted); display:block; margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=url],select,textarea{width:100%; border:1px solid var(--line); border-radius:10px; padding:9px 12px; font-size:.86rem; font-family:inherit; background:#fff}
+  textarea{min-height:80px; resize:vertical}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .status-btns{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+  .status-btns button{flex:1; min-width:110px}
+  .tl{list-style:none; padding:0; margin:0}
+  .tl li{border-inline-start:3px solid var(--line); padding:0 12px 14px; position:relative}
+  .tl li:before{content:""; position:absolute; inset-inline-start:-6px; top:4px; width:9px;height:9px;border-radius:50%; background:var(--gold)}
+  .tl .t{font-size:.72rem; color:var(--muted)}
+  .tl .x{font-size:.85rem; margin-top:2px}
+  .sec-t{font-size:.8rem; font-weight:800; color:var(--green); margin:18px 0 8px; border-bottom:1px solid var(--line); padding-bottom:6px}
+  .links a{display:block; font-size:.82rem; margin-bottom:6px; word-break:break-all}
+  .login{min-height:100vh; display:grid; place-items:center; padding:20px}
+  .login .box{background:#fff; border-radius:18px; border:1px solid var(--line); padding:28px; max-width:380px; width:100%; text-align:center; box-shadow:0 10px 40px rgba(12,84,36,.10)}
+  .login h1{font-size:1.1rem; color:var(--green); font-weight:800; margin-bottom:6px}
+  .login p{font-size:.82rem; color:var(--muted)}
+  .g-btn{margin-top:14px; width:100%; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:.9rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px}
+  .g-btn:hover{background:#f7f7f7}
+  .empty{text-align:center; color:var(--muted); font-size:.85rem; padding:40px 10px}
+  .toast{position:fixed; inset-inline-start:50%; transform:translateX(-50%); bottom:24px; background:var(--green); color:#fff; padding:10px 18px; border-radius:10px; font-size:.83rem; opacity:0; transition:.2s; z-index:99}
+  .toast.on{opacity:1}
+  .err{background:#fdecea; color:var(--red); border:1px solid #f5c6c0; border-radius:10px; padding:10px; font-size:.82rem; margin-top:10px}
+  @media(max-width:520px){ .row2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="loginView" class="login">
+  <div class="box">
+    <div style="font-size:2rem;color:var(--green)"><i class="fas fa-list-check"></i></div>
+    <h1>متابعة التاسكات</h1>
+    <p>سجّل دخول بحساب جوجل المسموح له.</p>
+    <button class="g-btn" id="gBtn"><i class="fab fa-google" style="color:#db4437"></i> الدخول بحساب جوجل</button>
+    <div id="loginMsg"></div>
+  </div>
+</div>
+
+<!-- التطبيق -->
+<div id="appView" style="display:none">
+  <div class="top">
+    <div class="top-in">
+      <div class="brand"><span class="dot"><i class="fas fa-list-check"></i></span> متابعة التاسكات</div>
+      <button class="btn-o" id="membersBtn" style="display:none"><i class="fas fa-users"></i> الأعضاء</button>
+      <div class="who"><span id="whoName"></span><img id="whoPic" alt=""><button class="btn-o" id="outBtn" title="خروج"><i class="fas fa-right-from-bracket"></i></button></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="bar">
+      <input class="search" id="q" placeholder="ابحث في التاسكات...">
+      <button class="btn-g" id="newBtn"><i class="fas fa-plus"></i> تاسك جديد</button>
+    </div>
+    <div class="bar" id="chips"></div>
+    <div class="grid" id="cards"></div>
+    <div class="empty" id="empty" style="display:none">مفيش تاسكات مطابقة.</div>
+  </div>
+</div>
+
+<!-- نافذة التاسك -->
+<div class="modal-c" id="taskModal">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="tmTitle">تاسك</h2><button class="close" data-close="taskModal"><i class="fas fa-xmark"></i></button></div>
+    <div class="sheet-b" id="tmBody"></div>
+  </div>
+</div>
+
+<!-- نافذة الأعضاء -->
+<div class="modal-c" id="membersModal">
+  <div class="sheet">
+    <div class="sheet-h"><h2>الأعضاء المسموح لهم</h2><button class="close" data-close="membersModal"><i class="fas fa-xmark"></i></button></div>
+    <div class="sheet-b" id="mmBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ================= الإعداد ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBCctS6DZYYdDBqA6mV-e5smTg-7d3-tEU",
+  authDomain: "daily-report-7196f.firebaseapp.com",
+  projectId: "daily-report-7196f",
+  storageBucket: "daily-report-7196f.firebasestorage.app",
+  messagingSenderId: "760687344646",
+  appId: "1:760687344646:web:03f6739ce3649bbdec1787"
+};
+// صاحب الحساب: بيقدر يضيف ويشيل الأعضاء من شاشة «الأعضاء»
+const OWNER_EMAIL = "ahmed.madaweya@gmail.com";
+// الأعضاء بيتحفظوا في قاعدة البيانات، وبتتضاف من شاشة «الأعضاء» جوه التطبيق.
+// دي القايمة الابتدائية اللي بتتعمل أول مرة بس (لو مفيش أعضاء خالص).
+const SEED_MEMBERS = [
+  { email: "ahmed.madaweya@gmail.com", name: "أحمد معداوي", role: "owner" },
+  { email: "moussa.khalil@mozna-agri.com", name: "موسى خليل", role: "editor" }
+];
+const ROLES = {
+  owner:  { label: 'مالك (كل حاجة + إدارة الأعضاء)' },
+  editor: { label: 'محرر (يشوف ويغيّر ويعلّق)' },
+  viewer: { label: 'مشاهد (يشوف بس)' }
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const STATUS = {
+  open:    { label: 'مفتوح',           cls: 's-open' },
+  doing:   { label: 'شغال عليه',        cls: 's-doing' },
+  waiting: { label: 'مستني حد',         cls: 's-waiting' },
+  done:    { label: 'مقفول',            cls: 's-done' }
+};
+
+let me = null;          // { email, name, pic }
+let members = [];       // [{email,name,role}]
+let myRole = '';        // owner / editor / viewer
+let tasks = [];         // التاسكات
+let filter = 'all';
+let query = '';
+let unsubTasks = null;
+let membersCol = null;
+
+/* ================= أدوات ================= */
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),2200); }
+function openM(id){ $(id).classList.add('on'); }
+function closeM(id){ $(id).classList.remove('on'); }
+function fmtDate(ts){
+  if(!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  if(isNaN(d)) return '—';
+  return d.toLocaleDateString('ar-EG',{day:'2-digit',month:'short',year:'numeric'}) + ' — ' + d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+}
+function shortDate(s){ if(!s) return '—'; const d=new Date(s); return isNaN(d)? s : d.toLocaleDateString('ar-EG',{day:'2-digit',month:'short'}); }
+function isOwner(){ return me && me.email && me.email.toLowerCase() === OWNER_EMAIL; }
+function canEdit(){ return myRole === 'owner' || myRole === 'editor'; }
+
+/* ================= الدخول ================= */
+$('gBtn').onclick = async () => {
+  $('loginMsg').innerHTML = '';
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await auth.signInWithPopup(provider);
+  } catch (e) {
+    const code = (e && e.code) || '';
+    let msg = 'مشكلة في الدخول: ' + ((e && e.message) || code);
+    if (code === 'auth/popup-blocked') msg = 'المتصفح منع نافذة الدخول. افتح الصفحة تاني وجرب.';
+    if (code === 'auth/unauthorized-domain') msg = 'الدومين مش مصرح له في Firebase.';
+    $('loginMsg').innerHTML = '<div class="err">' + esc(msg) + '</div>';
+  }
+};
+$('outBtn').onclick = () => auth.signOut();
+
+auth.onAuthStateChanged(async user => {
+  if(unsubTasks){ unsubTasks(); unsubTasks = null; }
+  if(!user){
+    me = null;
+    $('appView').style.display = 'none';
+    $('loginView').style.display = 'grid';
+    return;
+  }
+  me = {
+    email: (user.email || '').toLowerCase(),
+    name: user.displayName || user.email || '',
+    pic: user.photoURL || ''
+  };
+  membersCol = db.collection('tracker').doc('members').collection('list');
+  let myDoc = null;
+  try { myDoc = await membersCol.doc(me.email).get(); } catch(e){ console.warn('member read', e); }
+
+  // أول تشغيل: لو مفيش أعضاء خالص وصاحب الحساب بيدخل، بنزرع الأعضاء الابتدائيين
+  if(!myDoc || !myDoc.exists){
+    if(me.email === OWNER_EMAIL){
+      try {
+        const any = await membersCol.limit(1).get();
+        if(any.empty){
+          for(const m of SEED_MEMBERS){
+            await membersCol.doc(m.email.toLowerCase()).set({
+              email: m.email.toLowerCase(), name: m.name, role: m.role,
+              addedAt: firebase.firestore.FieldValue.serverTimestamp(), addedBy: 'النظام'
+            });
+          }
+        }
+        myDoc = await membersCol.doc(me.email).get();
+      } catch(e){ console.warn('members seed', e); }
+    }
+  }
+  if(!myDoc || !myDoc.exists){
+    return deny('الحساب ' + me.email + ' مش مسموح له. اطلب من أحمد يضيفه من شاشة الأعضاء.');
+  }
+  myRole = (myDoc.data() || {}).role || 'viewer';
+
+  $('loginView').style.display = 'none';
+  $('appView').style.display = 'block';
+  $('whoName').textContent = me.name + ' · ' + ((ROLES[myRole]||{}).label||'').split(' ')[0];
+  if(me.pic) $('whoPic').src = me.pic; else $('whoPic').style.display = 'none';
+  $('membersBtn').style.display = (myRole === 'owner') ? 'inline-block' : 'none';
+  $('newBtn').style.display = canEdit() ? 'inline-block' : 'none';
+
+  // زرع التاسكات أول مرة لو مفيش تاسكات خالص
+  try {
+    const anyTask = await db.collection('tracker').doc('tasks').collection('items').limit(1).get();
+    if(anyTask.empty && canEdit()) await seedTasks();
+  } catch(e){ console.warn('seed', e); }
+  listenTasks();
+});
+
+function deny(msg){
+  me = null;
+  $('appView').style.display = 'none';
+  $('loginView').style.display = 'grid';
+  $('loginMsg').innerHTML = '<div class="err">' + esc(msg) + '</div><button class="btn-o" style="margin-top:10px" onclick="firebase.auth().signOut()">تسجيل خروج</button>';
+}
+
+/* ================= البيانات ================= */
+function listenTasks(){
+  if(unsubTasks) unsubTasks();
+  unsubTasks = db.collection('tracker').doc('tasks').collection('items')
+    .orderBy('updatedAt','desc')
+    .onSnapshot(snap => {
+      tasks = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      render();
+    }, err => {
+      console.error(err);
+      $('cards').innerHTML = '<div class="empty">مشكلة في تحميل التاسكات: ' + esc(err.message || '') + '</div>';
+    });
+}
+
+const SEED = [
+  { g:'تمويل وبرامج Mozna', t:'develoPPP Ventures — التقديم قبل 31 ديسمبر', s:'doing', o:'أحمد', d:'2026-12-31', n:'الموعد النهائي 31 ديسمبر.' },
+  { g:'تمويل وبرامج Mozna', t:'develoPPP — البلان والموديل والديك', s:'waiting', o:'أحمد', d:'', n:'الموديل المالي مستني أرقام أحمد.' },
+  { g:'تمويل وبرامج Mozna', t:'Seeding The Future — ملف التقديم', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'تمويل وبرامج Mozna', t:'PRIMA — ملف الجاهزية', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'تمويل وبرامج Mozna', t:'طلب أرض هيئة التنمية الصناعية', s:'waiting', o:'أحمد', d:'2026-12-21', n:'قرار مطلوب قبل 21 ديسمبر.' },
+  { g:'تمويل وبرامج Mozna', t:'اتفاقية Nabta — بند الالتزامات وآلية القبول', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'جوه الشركة', t:'مراجعة وتأمين نظام الـERP', s:'doing', o:'أحمد', d:'', n:'شغل مستمر — تحسينات وإصلاحات.' },
+  { g:'جوه الشركة', t:'استمارة بيانات الشركة', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'جوه الشركة', t:'كامب الفريق 3 أيام', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'محتوى ومشاريع', t:'اسم وحسابات أُحصُد', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'محتوى ومشاريع', t:'ورقة مفهوم التوعية الزراعية', s:'open', o:'أحمد', d:'', n:'' },
+  { g:'محتوى ومشاريع', t:'عقد كامب الأقصر', s:'waiting', o:'أحمد', d:'', n:'مستني الخمس قرارات.' },
+  { g:'Medawy وخارج الشركة', t:'دراسة جدوى Medawy بأرقام الديك', s:'waiting', o:'أحمد', d:'', n:'' },
+  { g:'Medawy وخارج الشركة', t:'bp مصر: متابعة يادو ومحمد', s:'waiting', o:'يادو', d:'', n:'رد على إيميل يادو ومتابعة محمد.' }
+];
+
+async function seedTasks(){
+  const col = db.collection('tracker').doc('tasks').collection('items');
+  const batch = db.batch();
+  for(const t of SEED){
+    const ref = col.doc();
+    batch.set(ref, {
+      group: t.g, title: t.t, status: t.s, owner: t.o, due: t.d, note: t.n,
+      links: [], createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy: me.name, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name
+    });
+    batch.set(ref.collection('events').doc(), {
+      type:'create', at: firebase.firestore.FieldValue.serverTimestamp(),
+      by: me.name, byEmail: me.email, text: 'اتعمل التاسك'
+    });
+  }
+  await batch.commit();
+}
+
+/* ================= العرض ================= */
+function statusOf(t){ return STATUS[t] ? t : 'open'; }
+
+function render(){
+  // شرائح الفلترة
+  const counts = { all: tasks.length, open:0, doing:0, waiting:0, done:0 };
+  tasks.forEach(t => counts[statusOf(t.status)]++);
+  const chips = [['all','الكل'],['open','مفتوح'],['doing','شغال عليه'],['waiting','مستني حد'],['done','مقفول']]
+    .map(([k,l]) => `<div class="chip ${filter===k?'on':''}" data-f="${k}">${l} (${counts[k]||0})</div>`).join('');
+  $('chips').innerHTML = chips;
+  $('chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { filter = c.dataset.f; render(); });
+
+  let list = tasks.filter(t => filter==='all' || statusOf(t.status)===filter);
+  if(query){
+    const q = query.toLowerCase();
+    list = list.filter(t => ((t.title||'')+' '+(t.note||'')+' '+(t.owner||'')+' '+(t.group||'')).toLowerCase().indexOf(q) > -1);
+  }
+  $('empty').style.display = list.length ? 'none' : 'block';
+  $('cards').innerHTML = list.map(t => {
+    const st = statusOf(t.status);
+    const due = t.due ? `<span><i class="far fa-calendar"></i> ${esc(shortDate(t.due))}</span>` : '';
+    return `<div class="card" data-id="${t.id}">
+      <div class="grp">${esc(t.group||'')}</div>
+      <h3>${esc(t.title||'')}</h3>
+      <span class="badge-s ${STATUS[st].cls}">${STATUS[st].label}</span>
+      <div class="meta">
+        <span><i class="fas fa-user"></i> ${esc(t.owner||'—')}</span>
+        ${due}
+        <span><i class="fas fa-clock-rotate-left"></i> ${esc(fmtDate(t.updatedAt))}</span>
+      </div>
+      ${t.note ? `<div style="font-size:.78rem;color:#6f7268;margin-top:8px">${esc(t.note)}</div>` : ''}
+    </div>`;
+  }).join('');
+  $('cards').querySelectorAll('.card').forEach(c => c.onclick = () => openTask(c.dataset.id));
+}
+
+/* ================= نافذة التاسك ================= */
+async function openTask(id){
+  const t = tasks.find(x => x.id === id);
+  if(!t) return;
+  const st = statusOf(t.status);
+  $('tmTitle').textContent = t.title || 'تاسك';
+  $('tmBody').innerHTML = `
+    <div class="grp">${esc(t.group||'')}</div>
+    <div style="margin:6px 0 10px"><span class="badge-s ${STATUS[st].cls}" id="tmStatus">${STATUS[st].label}</span>
+      <span style="font-size:.76rem;color:#6f7268;margin-inline-start:8px"><i class="fas fa-user"></i> ${esc(t.owner||'—')}${t.due?' · <i class="far fa-calendar"></i> '+esc(shortDate(t.due)):''}</span></div>
+    ${t.note?`<div style="font-size:.84rem;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px">${esc(t.note)}</div>`:''}
+
+    <div class="sec-t">غيّر الحالة</div>
+    <div class="status-btns">
+      ${Object.keys(STATUS).map(k => `<button class="btn-o ${st===k?'':''}" data-st="${k}" style="${st===k?'border-color:#0c5424;background:#e6f2ec;font-weight:700':''}">${STATUS[k].label}</button>`).join('')}
+    </div>
+
+    <div class="sec-t">الملفات (لينكات درايف)</div>
+    <div class="links" id="tmLinks">${(t.links||[]).length? (t.links||[]).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener"><i class="fas fa-paperclip"></i> ${esc(l.label||l.url)}</a>`).join('') : '<div style="font-size:.8rem;color:#6f7268">مفيش ملفات.</div>'}</div>
+    <div class="row2" style="margin-top:8px">
+      <input type="text" id="lnkLabel" placeholder="اسم الملف (مثال: البروبوزال)">
+      <input type="url" id="lnkUrl" placeholder="لينك درايف">
+    </div>
+    <button class="btn-o" id="addLinkBtn" style="margin-top:8px"><i class="fas fa-plus"></i> ضيف ملف</button>
+
+    <div class="sec-t">اللي اتعمل في التاسك</div>
+    <ul class="tl" id="tmTimeline"><li class="t">جاري التحميل...</li></ul>
+
+    <div class="sec-t">ضيف تعليق</div>
+    <textarea id="cmText" placeholder="اكتب اللي اتعمل أو ملاحظة..."></textarea>
+    <button class="btn-g" id="cmBtn" style="margin-top:8px"><i class="fas fa-paper-plane"></i> إرسال</button>
+  `;
+  openM('taskModal');
+
+  // المشاهد بيشوف بس
+  if(!canEdit()){
+    ['status-btns'].forEach(c => { const el = $('tmBody').querySelector('.'+c); if(el) el.style.display='none'; });
+    ['addLinkBtn','cmBtn','cmText','lnkLabel','lnkUrl'].forEach(id => { const el = $(id); if(el) el.style.display='none'; });
+  }
+
+  // تغيير الحالة
+  $('tmBody').querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
+    const to = b.dataset.st;
+    if(to === st) return;
+    b.disabled = true;
+    try {
+      await db.collection('tracker').doc('tasks').collection('items').doc(id).update({
+        status: to, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name
+      });
+      await addEvent(id, { type:'status', text:'الحالة اتغيرت من «'+STATUS[st].label+'» إلى «'+STATUS[to].label+'»', from: st, to: to });
+      toast('الحالة اتغيرت');
+      openTask(id);
+    } catch(e){ b.disabled = false; toast('مش قادر أغيّر الحالة: ' + (e.message||'')); }
+  });
+
+  // إضافة لينك
+  $('addLinkBtn').onclick = async () => {
+    const url = ($('lnkUrl').value||'').trim();
+    if(!url) return toast('حط لينك الأول');
+    const label = ($('lnkLabel').value||'').trim() || url;
+    const links = (t.links||[]).concat([{ label: label, url: url }]);
+    try {
+      await db.collection('tracker').doc('tasks').collection('items').doc(id).update({
+        links: links, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name
+      });
+      await addEvent(id, { type:'link', text:'ضاف ملف: ' + label + ' — ' + url });
+      toast('اتضاف الملف');
+      openTask(id);
+    } catch(e){ toast('مش قادر أضيف: ' + (e.message||'')); }
+  };
+
+  // تعليق
+  $('cmBtn').onclick = async () => {
+    const txt = ($('cmText').value||'').trim();
+    if(!txt) return toast('اكتب التعليق الأول');
+    try {
+      await addEvent(id, { type:'comment', text: txt });
+      await db.collection('tracker').doc('tasks').collection('items').doc(id).update({
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name
+      });
+      toast('اتضاف التعليق');
+      openTask(id);
+    } catch(e){ toast('مش قادر أضيف: ' + (e.message||'')); }
+  };
+
+  loadTimeline(id);
+}
+
+async function addEvent(taskId, data){
+  const col = db.collection('tracker').doc('tasks').collection('items').doc(taskId).collection('events');
+  await col.add(Object.assign({
+    at: firebase.firestore.FieldValue.serverTimestamp(),
+    by: me.name, byEmail: me.email
+  }, data));
+}
+
+async function loadTimeline(taskId){
+  const box = $('tmTimeline');
+  if(!box) return;
+  try {
+    const snap = await db.collection('tracker').doc('tasks').collection('items').doc(taskId).collection('events')
+      .orderBy('at','desc').limit(60).get();
+    if(snap.empty){ box.innerHTML = '<li><div class="x" style="color:#6f7268">مفيش حركة مسجلة بعد.</div></li>'; return; }
+    box.innerHTML = snap.docs.map(d => {
+      const e = d.data() || {};
+      const icon = e.type==='status' ? 'fa-arrows-rotate' : (e.type==='comment' ? 'fa-comment' : (e.type==='link' ? 'fa-paperclip' : 'fa-plus'));
+      return `<li><div class="t"><i class="fas ${icon}"></i> ${esc(fmtDate(e.at))} — ${esc(e.by||'')}</div><div class="x">${esc(e.text||'')}</div></li>`;
+    }).join('');
+  } catch(e){
+    box.innerHTML = '<li><div class="x" style="color:#b3402f">مشكلة في تحميل السجل: ' + esc(e.message||'') + '</div></li>';
+  }
+}
+
+/* ================= تاسك جديد ================= */
+$('newBtn').onclick = () => {
+  $('tmTitle').textContent = 'تاسك جديد';
+  $('tmBody').innerHTML = `
+    <label>عنوان التاسك</label><input type="text" id="ntTitle" placeholder="مثال: تجديد اتفاقية...">
+    <label>المجموعة</label><input type="text" id="ntGroup" placeholder="مثال: تمويل وبرامج Mozna">
+    <div class="row2">
+      <div><label>الحالة</label><select id="ntStatus">${Object.keys(STATUS).map(k=>`<option value="${k}">${STATUS[k].label}</option>`).join('')}</select></div>
+      <div><label>صاحب الحركة</label><input type="text" id="ntOwner" value="${esc(me.name)}"></div>
+    </div>
+    <div class="row2">
+      <div><label>تاريخ الاستحقاق</label><input type="date" id="ntDue"></div>
+      <div><label>لينك ملف (اختياري)</label><input type="url" id="ntLink" placeholder="لينك درايف"></div>
+    </div>
+    <label>ملاحظات</label><textarea id="ntNote" placeholder="تفاصيل مختصرة"></textarea>
+    <button class="btn-g" id="ntSave" style="margin-top:12px;width:100%"><i class="fas fa-check"></i> حفظ التاسك</button>
+  `;
+  openM('taskModal');
+  $('ntSave').onclick = async () => {
+    const title = ($('ntTitle').value||'').trim();
+    if(!title) return toast('اكتب عنوان التاسك');
+    const linkUrl = ($('ntLink').value||'').trim();
+    const data = {
+      title: title,
+      group: ($('ntGroup').value||'').trim(),
+      status: $('ntStatus').value,
+      owner: ($('ntOwner').value||'').trim(),
+      due: ($('ntDue').value||'').trim(),
+      note: ($('ntNote').value||'').trim(),
+      links: linkUrl ? [{ label: 'ملف', url: linkUrl }] : [],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy: me.name,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: me.name
+    };
+    try {
+      const ref = db.collection('tracker').doc('tasks').collection('items').doc();
+      await ref.set(data);
+      await addEvent(ref.id, { type:'create', text:'اتعمل التاسك' });
+      closeM('taskModal');
+      toast('اتحفظ التاسك');
+    } catch(e){ toast('مش قادر أحفظ: ' + (e.message||'')); }
+  };
+};
+
+/* ================= الأعضاء ================= */
+$('membersBtn').onclick = async () => {
+  await openMembers();
+};
+
+async function openMembers(){
+  $('mmBody').innerHTML = '<div style="font-size:.85rem;color:#6f7268">جاري التحميل...</div>';
+  openM('membersModal');
+  try {
+    const snap = await membersCol.orderBy('email').get();
+    members = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  } catch(e){
+    $('mmBody').innerHTML = '<div class="err">مش قادر أحمّل الأعضاء: ' + esc(e.message||'') + '</div>';
+    return;
+  }
+  const rows = members.map(m => `
+    <div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:160px">
+          <div style="font-weight:700;font-size:.88rem">${esc(m.name||'')}</div>
+          <div style="font-size:.75rem;color:#6f7268;word-break:break-all">${esc(m.email||'')}</div>
+        </div>
+        <select data-role="${esc(m.id)}" style="width:auto;font-size:.8rem">
+          ${Object.keys(ROLES).map(r=>`<option value="${r}" ${((m.role||'viewer')===r)?'selected':''}>${ROLES[r].label.split(' (')[0]}</option>`).join('')}
+        </select>
+        ${m.email===OWNER_EMAIL ? '' : `<button class="btn-o" data-del="${esc(m.id)}" style="color:#b3402f;border-color:#f0d3cf">شيل</button>`}
+      </div>
+    </div>`).join('');
+
+  $('mmBody').innerHTML = `
+    <p style="font-size:.82rem;color:#6f7268">كل واحد هنا يدخل بحساب جوجل بتاعه. المحرر يغيّر الحالة ويعلّق، المشاهد يشوف بس. أي تغيير بيتسجل باسمه ووقته.</p>
+    ${rows || '<div style="font-size:.83rem;color:#6f7268">مفيش أعضاء.</div>'}
+    <div class="sec-t">ضيف عضو جديد</div>
+    <div class="row2">
+      <input type="text" id="mmName" placeholder="الاسم">
+      <input type="text" id="mmEmail" placeholder="إيميل جوجل">
+    </div>
+    <div class="row2" style="margin-top:8px">
+      <select id="mmRole">
+        <option value="editor">محرر (يشوف ويغيّر ويعلّق)</option>
+        <option value="viewer">مشاهد (يشوف بس)</option>
+        <option value="owner">مالك (كل حاجة)</option>
+      </select>
+      <button class="btn-g" id="mmAdd"><i class="fas fa-plus"></i> ضيف</button>
+    </div>
+    <div class="err" id="mmErr" style="display:none"></div>
+  `;
+
+  $('mmBody').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.del;
+    if(String(id).toLowerCase() === OWNER_EMAIL) return toast('مش ممكن تشيل صاحب الحساب');
+    b.disabled = true;
+    try {
+      await membersCol.doc(id).delete();
+      toast('اتشال');
+      openMembers();
+    } catch(e){ b.disabled = false; toast('مش قادر: ' + (e.message||'')); }
+  });
+
+  $('mmBody').querySelectorAll('[data-role]').forEach(sel => sel.onchange = async () => {
+    const id = sel.dataset.role;
+    try {
+      await membersCol.doc(id).set({ role: sel.value, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me.name }, { merge: true });
+      toast('اتغيّرت الصلاحية');
+    } catch(e){ toast('مش قادر: ' + (e.message||'')); openMembers(); }
+  });
+
+  $('mmAdd').onclick = async () => {
+    const name = ($('mmName').value||'').trim();
+    const email = ($('mmEmail').value||'').trim().toLowerCase();
+    const role = $('mmRole').value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('إيميل غلط');
+    try {
+      await membersCol.doc(email).set({
+        email: email, name: name || email, role: role,
+        addedAt: firebase.firestore.FieldValue.serverTimestamp(), addedBy: me.name
+      }, { merge: true });
+      toast('اتضاف ' + (name||email));
+      openMembers();
+    } catch(e){ toast('مش قادر: ' + (e.message||'')); }
+  };
+}
+
+/* ================= أحداث عامة ================= */
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeM(b.dataset.close));
+document.querySelectorAll('.modal-c').forEach(m => m.addEventListener('click', e => { if(e.target === m) m.classList.remove('on'); }));
+$('q').addEventListener('input', e => { query = e.target.value.trim(); render(); });
+</script>
+</body>
+</html>
