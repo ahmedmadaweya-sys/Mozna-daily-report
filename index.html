@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-selfedit">
+    <meta name="mozna-release" content="2026-12-15-leavecal">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -104,6 +104,13 @@
         .calendar-table td { position: relative; }
         .calendar-table td.has-entries { cursor: pointer; box-shadow: inset 0 0 0 1px #d86c24; }
         .calendar-table td .cal-hol { font-size: .52rem; line-height: 1.1; color: #842029; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+        .lc-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .lc-table th { background: #343a40; color: #fff; font-size: .6rem; padding: 2px; text-align: center; }
+        .lc-table td { border: 1px solid #dee2e6; padding: 2px; vertical-align: top; height: 54px; overflow: hidden; }
+        .lc-table td.lc-weekend { background: #d1e7dd; }
+        .lc-table td.lc-holiday { background: #f8d7da; }
+        .lc-daynum { font-weight: 700; font-size: .68rem; line-height: 1.05; }
+        .lc-label { font-size: .54rem; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; hyphens: auto; }
         .cal-dot { display: inline-block; min-width: 13px; height: 13px; line-height: 13px; border-radius: 7px; background: #d86c24; color: #fff; font-size: .55rem; margin-inline-start: 2px; padding: 0 2px; }
         .hr-card { transition: box-shadow .18s ease, transform .18s ease; cursor: pointer; position: relative; border: 1px solid var(--moz-line); border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(12,84,36,.06); overflow: hidden; }
         .hr-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,84,36,.13); border-color: #cfe0d3; }
@@ -348,6 +355,7 @@
                 <a href="#" id="navRawMaterials" onclick="showSection('rawMaterials', event)"><i class="fas fa-flask"></i> المواد الخام</a>
                 <a href="#" id="navLabSettings" onclick="showSection('labSettings', event)"><i class="fas fa-vials"></i> إعدادات التحاليل</a>
                 <a href="#" id="navCalendar" onclick="showSection('calendar', event)"><i class="fas fa-calendar-alt"></i> تقويم العمل</a>
+                <a href="#" id="navMyLeaveCalendar" onclick="showSection('myLeaveCalendar', event)"><i class="fas fa-calendar-check"></i> تقويم الإجازات</a>
                 <a href="#" id="navReports" onclick="showSection('reports', event)"><i class="fas fa-chart-line"></i> التقارير</a>
                 <a href="#" id="navPermissions" onclick="showSection('permissions', event)" style="display:none;"><i class="fas fa-user-shield"></i> الصلاحيات</a>
                 <a href="#" id="navKpi" onclick="showSection('kpi', event)" style="display:none;"><i class="fas fa-chart-simple"></i> تقييم KPI</a>
@@ -480,6 +488,31 @@
                 <div id="productsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>إعدادات المنتجات والأسعار</h2><div id="productsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="productsTable"><thead><tr><th style="width:36px"></th><th>اسم المنتج</th><th>الوحدة</th><th>السعر (جنيه)</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="productsTbody"></tbody><tfoot><tr class="fw-bold"><td colspan="2">الإجمالي</td><td id="totalProductsPrice">0</td><td colspan="2"></td></tr></tfoot></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="prod_name" class="form-control" placeholder="اسم المنتج"></div><div class="col-md-3"><select id="prod_unit" class="form-control"><option>جركن 10لتر</option><option>طن</option><option>لتر</option></select></div><div class="col-md-3"><input type="number" id="prod_price" class="form-control" placeholder="السعر"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addProduct()"><i class="fas fa-plus"></i></button></div></div></div></div>
                 <div id="rawMaterialsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>المواد الخام</h2><div id="rawMaterialsActions"></div></div><div class="card shadow-sm p-3"><div class="table-responsive"><table class="table table-bordered" id="rawMaterialsTable"><thead><tr><th style="width:36px"></th><th>اسم الخامة</th><th>الحجم</th><th>الكمية المتاحة</th><th>تعديل</th><th>حذف</th></tr></thead><tbody id="rawMaterialsTbody"></tbody></table></div><div class="row g-2 mt-3"><div class="col-md-4"><input type="text" id="raw_name" class="form-control" placeholder="اسم الخامة"></div><div class="col-md-3"><select id="raw_size" class="form-control"><option>كيلو</option><option>لتر</option><option>طن</option><option>جرام</option><option>قرص</option><option>عبوة</option></select></div><div class="col-md-3"><input type="number" id="raw_qty" class="form-control" placeholder="الكمية"></div><div class="col-md-2"><button class="btn btn-success w-100" onclick="addRawMaterial()"><i class="fas fa-plus"></i></button></div></div></div></div>
                 <div id="labSettingsSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>إعدادات التحاليل والباقات</h2><div id="labSettingsActions"></div></div><ul class="nav nav-tabs mb-3" id="labTabsNav"></ul><div class="tab-content" id="labTabsContent"></div></div>
+                <div id="myLeaveCalendarSection" style="display: none;">
+                    <div class="d-flex justify-content-between mb-3"><h2>تقويم الإجازات</h2></div>
+                    <div class="card shadow-sm"><div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="myLeaveCalShift(-1)">‹ الشهر السابق</button>
+                            <b id="myLeaveCalTitle">—</b>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="myLeaveCalShift(1)">الشهر التالي ›</button>
+                        </div>
+                        <div id="myLeaveCalBox" class="small text-muted">بحسب…</div>
+                        <div id="myLeaveCalLegend" class="d-flex flex-wrap gap-2 small align-items-center mt-2"></div>
+                    </div></div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+                            <h6 class="mb-2"><i class="fas fa-flag"></i> الإجازات الرسمية <span id="myLeaveCalYear">2026</span></h6>
+                            <div id="myLeaveCalHolidays" class="small text-muted">بحسب…</div>
+                        </div></div></div>
+                        <div class="col-12 col-lg-6"><div class="card shadow-sm h-100"><div class="card-body p-0">
+                            <details>
+                                <summary class="p-3 fw-bold" style="cursor:pointer">حقوقك من قانون العمل 14 لسنة 2025</summary>
+                                <div class="px-3 pb-3 small" id="laborLawBlock"></div>
+                            </details>
+                        </div></div></div>
+                    </div>
+                </div>
+
                 <div id="calendarSection" style="display: none;"><div class="d-flex justify-content-between mb-3"><h2>تقويم العمل والإجازات</h2></div><div class="card shadow-sm p-4"><div id="calendarContainer"></div></div></div>
                 <div id="reportsSection" style="display: none;"><h2 class="mb-4">التقارير</h2><div class="row" id="reportsList"></div></div>
                 <div id="permissionsSection" style="display: none;"><h2 class="mb-4">إدارة الصلاحيات</h2><div class="card shadow-sm p-3">
@@ -1534,11 +1567,11 @@
 
         function showSection(section, evt) {
             if (section === 'workTodos' && (!currentUserData || !auth.currentUser)) return;
-            if (!['dashboard', 'workTodos'].includes(section) && currentUserData && !can('view', section)) {
+            if (!['dashboard', 'workTodos', 'myLeaveCalendar'].includes(section) && currentUserData && !can('view', section)) {
                 toastr.warning('مالكش صلاحية على الشاشة دي');
                 return;
             }
-            ['dashboard', 'workTodos', 'hr', 'users', 'departments', 'tasks', 'chat', 'occasions', 'requests', 'production', 'missions', 'leaves', 'inventory', 'visits', 'customers', 'products', 'rawMaterials', 'labSettings', 'calendar', 'reports', 'permissions', 'settings', 'kpi', 'commission'].forEach(s => {
+            ['dashboard', 'workTodos', 'myLeaveCalendar', 'hr', 'users', 'departments', 'tasks', 'chat', 'occasions', 'requests', 'production', 'missions', 'leaves', 'inventory', 'visits', 'customers', 'products', 'rawMaterials', 'labSettings', 'calendar', 'reports', 'permissions', 'settings', 'kpi', 'commission'].forEach(s => {
                 const el = document.getElementById(s + 'Section');
                 if (el) el.style.display = 'none';
             });
@@ -1548,6 +1581,7 @@
             document.querySelectorAll('.sidebar a').forEach(link => link.classList.remove('active'));
             if(evt && evt.target.closest('a')) evt.target.closest('a').classList.add('active');
             else { const navLink = document.getElementById('nav' + (section.charAt(0).toUpperCase() + section.slice(1))); if(navLink) navLink.classList.add('active'); }
+            if (section === 'myLeaveCalendar') { try { renderMyLeaveCalendar(); } catch (e) {} }
             if (section === 'permissions') loadPermissionsUI();
             if (section === 'settings') loadSettingsUI();
             if (section === 'chat') loadChat();
@@ -3602,14 +3636,14 @@
                     const st = leaveTypeStyle(win.type);
                     const pending = win.status !== 'معتمدة';
                     style = 'background:' + st.bg + ';';
-                    label = '<div style="color:' + st.fg + ';font-size:.55rem;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+                    label = '<div class="lc-label" style="color:' + st.fg + ';">'
                         + esc(win.type || 'إجازة') + (pending ? ' (معلقة)' : '') + '</div>';
                     tip.unshift('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة')
                         + ' من ' + esc(win.startDate) + ' إلى ' + esc(win.endDate));
                     if (lv.length > 1) tip.push('على اليوم ده ' + lv.length + ' إجازات');
                 } else if (hol) {
                     style += 'background:#f8d7da;';
-                    label = '<div style="color:#842029;font-size:.55rem;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(typeof hol === 'string' ? hol : 'إجازة رسمية') + '</div>';
+                    label = '<div class="lc-label" style="color:#842029;">' + esc(typeof hol === 'string' ? hol : 'إجازة رسمية') + '</div>';
                 }
                 const borderStyle = (win && win.status !== 'معتمدة') ? 'border:2px dashed ' + leaveTypeStyle(win.type).bd + ';' : '';
                 html += '<td class="text-center p-1" style="height:46px;vertical-align:top;' + style + borderStyle + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">'
@@ -3629,6 +3663,107 @@
             if (!types.length) html += '<div class="text-muted small mt-1">مفيش إجازات مسجلة للموظف في الشهر ده.</div>';
             box.className = '';
             box.innerHTML = html;
+        }
+
+        // ===== تقويم الإجازات (شاشة شخصية للقراءة فقط) =====
+        let myLeaveCalMonth = null;
+        const LABOR_LAW_BLOCK = ''
+            + '<div class="fw-bold mb-2">حقوقك من قانون العمل 14 لسنة 2025</div>'
+            + '<div class="fw-bold">الإجازة السنوية:</div><ul class="mb-2">'
+            + '<li>أول سنة خدمة: 15 يوم</li>'
+            + '<li>من السنة التانية: 21 يوم</li>'
+            + '<li>بعد 10 سنين خدمة كاملة أو فوق 50 سنة: 30 يوم</li>'
+            + '<li>أصحاب الإعاقة والأقزام: 45 يوم</li>'
+            + '<li>أقل من سنة خدمة: بنسبة المدة، بشرط 6 شهور خدمة على الأقل. أقل من 6 شهور مفيش استحقاق لسه</li>'
+            + '<li>الأعياد الرسمية والراحة الأسبوعية مش محسوبة جوه الإجازة</li>'
+            + '<li>العارضة: 7 أيام في السنة، بحد أقصى يومين في المرة، وبتتخصم من السنوي</li>'
+            + '<li>المرضية والحج لوحدهم ومش بيتخصموا من السنوي</li>'
+            + '<li>الرصيد مش بيتلغى: بيتسوى أو بيتدفع مقابله كل 3 سنين على الأكثر</li></ul>'
+            + '<div class="fw-bold">الحمل والرضاعة:</div><ul class="mb-0">'
+            + '<li>الحامل: ساعة على الأقل أقل في اليوم من الشهر السادس، وممنوع تكليفها بساعات إضافية لحد 6 شهور بعد الوضع</li>'
+            + '<li>المرضعة: فترتين في اليوم، كل واحدة نص ساعة على الأقل، وتقدر تضمهم، لحد سنتين من الوضع، ومدفوعة بالكامل</li>'
+            + '<li>إجازة الوضع: 4 شهور مدفوعة، منها 45 يوم على الأقل بعد الوضع، وبحد أقصى 3 مرات في الخدمة</li>'
+            + '<li>ممنوع فصلها أثناء إجازة الوضع</li></ul>';
+
+        function fillLaborLawBlock() {
+            const el = document.getElementById('laborLawBlock');
+            if (el && !el.innerHTML) el.innerHTML = LABOR_LAW_BLOCK;
+        }
+        function myLeaveCalShift(delta) {
+            if (!myLeaveCalMonth) myLeaveCalMonth = erpDailyTaskDate(new Date()).month;
+            const b = myLeaveCalMonth.split('-').map(Number);
+            const d = new Date(Date.UTC(b[0], b[1] - 1 + delta, 1));
+            myLeaveCalMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+            renderMyLeaveCalendar();
+        }
+        async function renderMyLeaveCalendar() {
+            fillLaborLawBlock();
+            const box = document.getElementById('myLeaveCalBox');
+            if (!box || !currentUserData) return;
+            if (!myLeaveCalMonth) myLeaveCalMonth = erpDailyTaskDate(new Date()).month;
+            const b = myLeaveCalMonth.split('-').map(Number), y = b[0], m = b[1];
+            const tEl = document.getElementById('myLeaveCalTitle'); if (tEl) tEl.innerText = m + ' / ' + y;
+            const yEl = document.getElementById('myLeaveCalYear'); if (yEl) yEl.innerText = y;
+            await ensureLeaveHolidays([y]);
+            const holidays = leaveHolidayCache[y] || {};
+            const holKeys = Object.keys(holidays).sort();
+            const holBox = document.getElementById('myLeaveCalHolidays');
+            if (holBox) holBox.innerHTML = holKeys.length
+                ? '<ul class="mb-0">' + holKeys.map(k => '<li>' + esc(k) + ' — ' + esc(typeof holidays[k] === 'string' ? holidays[k] : 'إجازة رسمية') + '</li>').join('') + '</ul>'
+                : '<div class="text-muted">مفيش إجازات رسمية مسجلة للسنة دي.</div>';
+            const mine = (allLeaves || []).filter(l => l && l.userId === currentUserData.id && l.status !== 'مرفوضة');
+            const dayLeaves = {}, usedTypes = {};
+            mine.forEach(l => {
+                const d1 = new Date(l.startDate), d2 = new Date(l.endDate);
+                if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return;
+                for (let d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
+                    const k = leaveDayKey(d);
+                    if (k.slice(0, 7) !== myLeaveCalMonth) continue;
+                    (dayLeaves[k] = dayLeaves[k] || []).push(l);
+                    usedTypes[l.type || 'إجازة'] = true;
+                }
+            });
+            const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+            const startWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+            const dNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+            let html = '<table class="lc-table"><thead><tr>' + dNames.map(d => '<th>' + d + '</th>').join('') + '</tr></thead><tbody><tr>';
+            for (let i = 0; i < startWd; i++) html += '<td style="background:#f8f9fa"></td>';
+            for (let d = 1; d <= daysInMonth; d++) {
+                const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+                const k = myLeaveCalMonth + '-' + String(d).padStart(2, '0');
+                const lv = dayLeaves[k] || [];
+                const win = leaveAgendaWinner(lv);
+                const hol = holidays[k];
+                const holName = hol ? (typeof hol === 'string' ? hol : 'إجازة رسمية') : '';
+                let cls = '', label = '', tip = [];
+                if (wd === 5 || wd === 6) cls += ' lc-weekend';
+                if (hol) { cls += ' lc-holiday'; tip.push('إجازة رسمية: ' + holName); }
+                if (win) {
+                    const st = leaveTypeStyle(win.type);
+                    const pending = win.status !== 'معتمدة';
+                    label = '<div class="lc-label" style="color:' + st.fg + '">' + esc(win.type || 'إجازة') + (pending ? ' (معلقة)' : '') + '</div>';
+                    tip.unshift('إجازة ' + (win.type || '') + (pending ? ' — بانتظار الموافقة' : ' — معتمدة') + ' من ' + win.startDate + ' إلى ' + win.endDate);
+                    if (lv.length > 1) tip.push('على اليوم ده ' + lv.length + ' إجازات');
+                } else if (hol) {
+                    label = '<div class="lc-label" style="color:#842029">' + esc(holName) + '</div>';
+                }
+                const cellStyle = win ? 'background:' + leaveTypeStyle(win.type).bg + ';' + ((win.status !== 'معتمدة') ? 'border:2px dashed ' + leaveTypeStyle(win.type).bd + ';' : '') : '';
+                html += '<td class="' + cls.trim() + '" style="' + cellStyle + '" title="' + esc(tip.join(' — ') || 'مفيش حاجة') + '">'
+                    + '<div class="lc-daynum">' + d + '</div>' + label + '</td>';
+                if (wd === 6 && d < daysInMonth) html += '</tr><tr>';
+            }
+            const lastWd = new Date(Date.UTC(y, m - 1, daysInMonth)).getUTCDay();
+            for (let i = lastWd; i < 6; i++) html += '<td style="background:#f8f9fa"></td>';
+            html += '</tr></tbody></table>';
+            box.className = '';
+            box.innerHTML = html;
+            const types = Object.keys(usedTypes);
+            const leg = document.getElementById('myLeaveCalLegend');
+            if (leg) leg.innerHTML = types.map(t => { const st = leaveTypeStyle(t); return '<span class="badge" style="background:' + st.bg + ';color:' + st.fg + ';border:1px solid ' + st.bd + '">' + esc(t) + '</span>'; }).join('')
+                + '<span class="badge" style="background:#fff;color:#41464b;border:2px dashed #6c757d">معلقة (بانتظار الموافقة)</span>'
+                + '<span class="badge" style="background:#f8d7da;color:#842029;border:1px solid #842029">إجازة رسمية</span>'
+                + '<span class="badge" style="background:#d1e7dd;color:#0f5132;border:1px solid #0c5424">راحة أسبوعية</span>'
+                + (types.length ? '' : '<span class="text-muted">مفيش إجازات ليك في الشهر ده.</span>');
         }
         async function saveHRProfile(userId) {
             const updates = {
