@@ -71,6 +71,9 @@
   .blk-none{font-size:.84rem;color:#007848;font-weight:700;line-height:1.6}
   .notebox{font-size:.84rem;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px;line-height:1.7}
   .notebox .lbl{color:#8a6d10;font-weight:800;margin-inline-end:4px}
+  .detbox{background:#f6f9f6;border:1px solid #dbe7dc;border-radius:10px;padding:10px 12px}
+  .det-list{margin:2px 0 0;padding-inline-start:18px}
+  .det-list li{font-size:.8rem;color:#39473b;line-height:1.8}
   .files{display:flex;flex-direction:column;gap:6px}
   .frow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fdfcf8;flex-wrap:wrap}
   .frow i{color:var(--gold)}
@@ -316,17 +319,31 @@ auth.onAuthStateChanged(async user => {
 async function syncSeedMeta(){
   if(!canEdit()) return;
   try {
-    const snap = await db.collection('tracker').doc('tasks').collection('items').get();
+    const items = db.collection('tracker').doc('tasks').collection('items');
+    const snap = await items.get();
     const byTitle = {};
     snap.docs.forEach(d => { const v = d.data() || {}; if((v.kind||'live') !== 'history') byTitle[v.title] = { id: d.id, v: v }; });
+    // تاسكات جديدة اتضافت للقايمة بعد ما اللوحة اتزرعت: تتضاف مرة واحدة بس، وما ترجعش لو المستخدم مسحها
+    const metaRef = db.collection('tracker').doc('tasks').collection('items').doc('__meta');
+    let added = [];
+    try { const m = await metaRef.get(); added = (m.exists && (m.data()||{}).added) || []; } catch(e){}
     for(const t of SEED){
       const hit = byTitle[t.t];
-      if(!hit) continue;
-      const upd = {};
-      if((!hit.v.links || !hit.v.links.length) && t.lk && t.lk.length) upd.links = t.lk;
-      if(!hit.v.blocked && t.b) { upd.blocked = t.b; upd.blockedDetail = t.bd || []; }
-      if(Object.keys(upd).length) await db.collection('tracker').doc('tasks').collection('items').doc(hit.id).update(upd);
+      if(hit){
+        const upd = {};
+        if((!hit.v.links || !hit.v.links.length) && t.lk && t.lk.length) upd.links = t.lk;
+        if(!hit.v.blocked && t.b) { upd.blocked = t.b; upd.blockedDetail = t.bd || []; }
+        if((!hit.v.details || !hit.v.details.length) && t.det && t.det.length) upd.details = t.det;
+        if(Object.keys(upd).length) await items.doc(hit.id).update(upd);
+        continue;
+      }
+      if(added.indexOf(t.t) > -1) continue;
+      await items.add({ kind:'live', group:t.g||'', title:t.t, status:t.s||'open', owner:t.o||'', due:t.d||'',
+        note:t.n||'', blocked:t.b||'', blockedDetail:t.bd||[], details:t.det||[], links:t.lk||[],
+        createdAt:new Date(), updatedAt:new Date() });
+      added.push(t.t);
     }
+    if(added.length) await metaRef.set({ added: added }, { merge:true });
   } catch(e){ console.warn('syncSeedMeta', e); }
 }
 
@@ -364,6 +381,7 @@ const SEED = [
   { g:"محتوى ومشاريع", t:"اسم وحسابات أُحصُد", s:"waiting", o:"أحمد", d:"", n:"", b:"اختيارك للاسم — المرشح ohsud.eg", bd:["اختيار الاسم النهائي — ohsud.eg مرشح"], lk:[] },
   { g:"محتوى ومشاريع", t:"ورقة مفهوم التوعية الزراعية", s:"waiting", o:"أحمد", d:"", n:"", b:"3 قرارات: مالك المنتج، سقف ميزانية 90 يوم، و3 قرى البداية", bd:["مين مالك المنتج؟", "سقف الميزانية لـ90 يوم", "أي 3 قرى نبدأ بيها"], lk:[{"label": "ورقة مفهوم - توعية زراعية عن الزراعة العضوية", "url": "https://drive.google.com/open?id=1OY8V23BPOBeJlkVJYAptjVFJlovmwHnH"}] },
   { g:"محتوى ومشاريع", t:"عقد كامب الأقصر", s:"waiting", o:"أحمد", d:"", n:"مستني الخمس قرارات.", b:"5 قرارات + بيانات المالك والموقع والنسب التلاتة", bd:["3 أطراف ولا طرفين؟", "مدة العقد بالسنين", "الإيجار نسبة من الإيراد الإجمالي ولا التشغيلي؟ وكام مرة بتتدفع؟", "ملكية الإنشاءات الثابتة آخر المدة", "الغرامة تفضل 10 مليون ولا تبقى نسبة؟", "بيانات المالك والموقع بالظبط والحدود", "النسب التلاتة"], lk:[{"label": "عقد مشاركة - كامب سياحي الأقصر", "url": "https://drive.google.com/open?id=1tQisGUkrCepQ2Rc5ZvLdGOT7Hc9AC01E"}, {"label": "ملاحظات مراجعة عقد المشاركة - فندق باسوان", "url": "https://drive.google.com/open?id=1Pis_S6ya9X7Q58kWBqBwXGRAb9Nse7fG"}, {"label": "Mr Moussa contract", "url": "https://drive.google.com/open?id=1iyU3n46WHXzOGvF2RSCq3nNxsdkfQTIY"}] },
+  { g:"محتوى ومشاريع", t:"وحدة BSF على مخلفات مطاعم bp", s:"waiting", o:"أحمد", d:"", n:"فنياً ينفع، والعقبة تجارية: بروتين الحشرات لسه مش معتمد علف في مصر، والفراس بيتباع بسعر كمبوست.", b:"توضيح معنى «مطاعم bp» + الكميات اليومية لكل موقع ومستوى الفرز", bd:["«مطاعم bp» يعني إيه بالظبط: كانتين موظفين، كافيهات جوه محطات، ولا مطاعم شريكة؟","الكمية اليومية لكل موقع ونوعه، ومين المالك القانوني للمخلفات","مستوى الفرز من المصدر، ومين بيتخلص منها دلوقتي وبكام للطن","استعدادهم لعقد توريد من 3 لـ5 سنين أو دفع رسم تخلص"], det:["الطن الواحد بيدي 150-185 كجم يرقات حية، بتنشف لـ50-65 كجم بروتين، + 250-350 كجم فراس، و75-83% من الكتلة بتختفي.","الاستثمار 38-90 ألف دولار لكل طن/يوم، التشغيل 40-60 دولار للطن، والإيراد 100-190 دولار للطن لو البروتين اتباع بسعر مسحوق السمك.","المشكلة تجارية مش فنية: بروتين الحشرات لسه مش خامة علف معتمدة في مصر، والفراس بيتباع بسعر الكمبوست (650-1400 جنيه للطن).","أقوى سيناريو لمزنة هو الخط المدمج: فراس BSF بيدي حوالي 550 م³ بيوجاز للطن، والغاز ده يغذي تجفيف اليرقات.","3 طلبات من bp: الكمية اليومية لكل موقع ونوعه؛ درجة الفرز وتكلفة التخلص الحالية للطن؛ الاستمرارية والاستعداد لعقد 3-5 سنين أو رسم تخلص."], lk:[{"label": "تقييم BSF على مخلفات مطاعم bp - التقرير الكامل (PDF)", "url": "https://drive.google.com/file/d/1eKvYNL9IHUdOgA-Sw8J5s7QPA6WlBbVI/view"}, {"label": "تقييم BSF على مخلفات مطاعم bp - التقرير الكامل (Word)", "url": "https://docs.google.com/document/d/110WKCbJN_UA6jvM7DY1PU0W6s4NNMx0r/edit"}] },
   { g:"Medawy وخارج الشركة", t:"دراسة جدوى Medawy بأرقام الديك", s:"waiting", o:"أحمد", d:"", n:"", b:"سعر الشراء والبيع للطن، عدد الموردين والكميات، وإيميلك", bd:["سعر الشراء للطن", "سعر البيع للطن", "عدد الموردين والكميات", "إيميله"], lk:[{"label": "Medawy Feasibility Study 2026", "url": "https://drive.google.com/open?id=1NuL85Cw81xO0KwrOoWiT_ledErDCIEGu"}, {"label": "Medawy Feasibility Model 2026", "url": "https://drive.google.com/open?id=1MiWgHwn0gCBXHBc44y2pmS91ny_4abKc"}, {"label": "Medawy Investor Deck 2026 v2", "url": "https://drive.google.com/open?id=1QSX_4sN78tVRWY07z6ohs50fzRhg8D22"}] },
   { g:"Medawy وخارج الشركة", t:"bp مصر: متابعة يادو ومحمد", s:"waiting", o:"يادو", d:"", n:"رد على إيميل يادو ومتابعة محمد.", b:"رد يادو ومحمد من bp + إنك تبعت البروبوزال وملاحظات الزيارة", bd:["رد يادو ومحمد من bp", "إرسال البروبوزال وملاحظات الزيارة"], lk:[] }
 ];
@@ -477,6 +495,7 @@ async function openTask(id){
     ${(t.kind||'live')==='history' && t.desc?`<div style="font-size:.85rem;line-height:1.8;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px">${esc(t.desc)}</div>`:''}
     ${t.dateText?`<div style="font-size:.76rem;color:#6f7268;margin-bottom:6px"><i class="far fa-calendar"></i> ${esc(t.dateText)}${t.late?' · <span style="color:#b3402f">متأخرة</span>':''}</div>`:''}
 
+    ${(t.details||[]).length ? `<div class="sec-t">التفاصيل</div><div class="detbox"><ul class="det-list">${(t.details||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
     <div class="sec-t">واقف على إيه</div>
     ${blkHas ? `<div class="blkbox">${blkShort ? `<div class="blk-short"><i class="fas fa-hand"></i> <span class="blk-lbl">واقف على:</span>${esc(blkShort)}</div>` : ''}
       ${blkDet.length ? '<ul class="blk-list">' + blkDet.map(x=>`<li>${esc(x)}</li>`).join('') + '</ul>' : ''}</div>`
