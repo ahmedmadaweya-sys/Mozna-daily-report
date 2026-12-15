@@ -92,6 +92,8 @@
   .react-add:hover{filter:none;transform:scale(1.15)}
   .vidbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;font-weight:800;font-size:.9rem;border-radius:12px;padding:12px 14px;border:2px solid var(--gold)}
   .vidbtn:hover{background:#0a4620;color:#fff}
+  .srcbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;background:#fff;color:var(--green);text-decoration:none;font-weight:700;font-size:.84rem;border-radius:10px;padding:9px 12px;border:1px solid var(--line)}
+  .srcbtn:hover{border-color:var(--green)}
   .chat-fab{position:fixed; inset-inline-end:18px; bottom:18px; width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;border:0;font-size:1.15rem;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;z-index:60}
   .chat-panel{position:fixed; inset-inline-end:18px; bottom:18px; width:min(390px,calc(100vw - 20px)); height:min(580px,calc(100vh - 30px)); background:#fff;border:1px solid var(--line);border-radius:14px; box-shadow:0 18px 44px rgba(0,0,0,.22); display:none; flex-direction:column; z-index:70; overflow:hidden}
   .chat-panel.on{display:flex}
@@ -694,6 +696,7 @@ async function openTask(id){
     </div>` : ''}
     <div class="sec-t">فيديو الحلقة</div>
     ${t.finalLink ? `<a class="vidbtn" href="${esc(t.finalLink)}" target="_blank" rel="noopener"><i class="fas fa-circle-play"></i> افتح الفيديو النهائي — النسخة الكاملة</a>` : '<div class="small text-muted" style="margin-bottom:6px">لسه مفيش فيديو نهائي.</div>'}
+    ${t.srcLink ? `<a class="srcbtn" href="${esc(t.srcLink)}" target="_blank" rel="noopener"><i class="fab fa-google-drive"></i> فولدر المواد المصدر على درايف</a>` : '<div class="small text-muted" style="margin-top:6px">مفيش فولدر مواد مصدر.</div>'}
     ${canEdit() ? `<div class="row2" style="margin-top:8px">
       <input type="url" id="tmSrcLink" placeholder="لينك المادة المصدر (درايف)" value="${esc(t.srcLink||'')}">
       <input type="url" id="tmFinalLink" placeholder="لينك الفيديو النهائي (درايف)" value="${esc(t.finalLink||'')}">
