@@ -596,6 +596,8 @@ function render(){
   const df = $('deptFilter'); if(df) df.onchange = () => { deptFilter = df.value; render(); };
 
   let list = base.filter(t => filter==='all' || statusOf(t.status)===filter);
+  const epNo = t => { const m = String(t.title||'').match(/^حلقة\s*(\d+)/); return m ? parseInt(m[1],10) : null; };
+  list.sort((a,b) => { const x=epNo(a), y=epNo(b); if(x!==null && y!==null) return x-y; if(x!==null) return -1; if(y!==null) return 1; return 0; });
   if(deptFilter) list = list.filter(t => (t.group || 'غير مصنف') === deptFilter);
   if(query){
     const q = query.toLowerCase();
@@ -609,7 +611,7 @@ function render(){
     const late = t.late ? ' <span class="pill" style="background:#fdecea;color:#b3402f">متأخرة</span>' : '';
     const num = (isHist && t.no) ? `<span class="num">#${esc(t.no)}</span> ` : '';
     const dateTxt = (isHist && t.dateText) ? t.dateText : (t.due ? shortDate(t.due) : '—');
-    const sub = (!isHist && t.note) ? `<div class="sub">${esc(t.note)}</div>` : (isHist && t.desc ? `<div class="sub">${esc(t.desc.length>90 ? t.desc.slice(0,90)+'…' : t.desc)}</div>` : '');
+    const sub = (!isHist && t.note) ? `<div class="sub">${esc(t.note.length>95 ? t.note.slice(0,95)+'…' : t.note)}</div>` : (isHist && t.desc ? `<div class="sub">${esc(t.desc.length>90 ? t.desc.slice(0,90)+'…' : t.desc)}</div>` : '');
     const vidLine = t.finalLink ? `<span class="pill" style="background:#eaf3ec;color:#0c5424;margin-inline-start:6px"><i class="fas fa-circle-play"></i> فيديو جاهز</span>` : '';
     const blockedLine = t.blocked ? `<div class="blk"><i class="fas fa-hand"></i> واقف على: ${esc(t.blocked.length>95 ? t.blocked.slice(0,95)+'…' : t.blocked)}</div>` : '';
     return `<tr data-id="${t.id}">
