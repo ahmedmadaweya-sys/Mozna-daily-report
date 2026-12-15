@@ -402,7 +402,7 @@ function cardHtml(t){
   return `<div class="card" data-id="${t.id}">
       <div class="grp">${esc(t.group||'')}${isHist && t.no ? ' · #'+esc(t.no) : ''}</div>
       <h3>${esc(t.title||'')}</h3>
-      <span class="badge-s ${STATUS[st].cls}">${STATUS[st].label}</span> ${late}
+      <div style="display:flex;align-items:center;gap:6px;margin-top:2px"><span class="badge-s ${STATUS[st].cls}" style="display:inline-block;width:auto;flex:0 0 auto">${STATUS[st].label}</span> ${late}</div>
       <div class="meta">
         <span><i class="fas fa-user"></i> ${esc(t.owner||'—')}</span>
         ${dateTxt}${due}
