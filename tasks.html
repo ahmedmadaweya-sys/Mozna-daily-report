@@ -67,6 +67,10 @@
   .blk-short{font-size:.84rem;color:#7a6210;font-weight:700;line-height:1.6}
   .blk-list{margin:8px 0 0;padding-inline-start:18px}
   .blk-list li{font-size:.8rem;color:#6f7268;line-height:1.7}
+  .blk-lbl{color:#5d4a06;font-weight:800;margin-inline-end:4px}
+  .blk-none{font-size:.84rem;color:#007848;font-weight:700;line-height:1.6}
+  .notebox{font-size:.84rem;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px;line-height:1.7}
+  .notebox .lbl{color:#8a6d10;font-weight:800;margin-inline-end:4px}
   .files{display:flex;flex-direction:column;gap:6px}
   .frow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fdfcf8;flex-wrap:wrap}
   .frow i{color:var(--gold)}
@@ -462,6 +466,9 @@ async function openTask(id){
   const t = tasks.find(x => x.id === id);
   if(!t) return;
   const st = statusOf(t.status);
+  const blkShort = (t.blocked||'').trim();
+  const blkDet = (t.blockedDetail||[]).filter(x => x && String(x).trim());
+  const blkHas = !!blkShort || blkDet.length > 0;
   $('tmTitle').textContent = t.title || 'تاسك';
   $('tmBody').innerHTML = `
     <div class="grp">${esc(t.group||'')}</div>
@@ -469,11 +476,12 @@ async function openTask(id){
       <span style="font-size:.76rem;color:#6f7268;margin-inline-start:8px"><i class="fas fa-user"></i> ${esc(t.owner||'—')}${t.due?' · <i class="far fa-calendar"></i> '+esc(shortDate(t.due)):''}</span></div>
     ${(t.kind||'live')==='history' && t.desc?`<div style="font-size:.85rem;line-height:1.8;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px">${esc(t.desc)}</div>`:''}
     ${t.dateText?`<div style="font-size:.76rem;color:#6f7268;margin-bottom:6px"><i class="far fa-calendar"></i> ${esc(t.dateText)}${t.late?' · <span style="color:#b3402f">متأخرة</span>':''}</div>`:''}
-    ${t.note?`<div style="font-size:.84rem;background:#faf7ef;border:1px solid #e6e0d0;border-radius:10px;padding:10px;margin-bottom:6px">${esc(t.note)}</div>`:''}
 
     <div class="sec-t">واقف على إيه</div>
-    <div class="blkbox">${t.blocked ? `<div class="blk-short"><i class="fas fa-hand"></i> ${esc(t.blocked)}</div>` : '<div class="blk-short" style="color:#007848"><i class="fas fa-check"></i> مش واقف على حاجة</div>'}
-      ${(t.blockedDetail||[]).length ? '<ul class="blk-list">' + (t.blockedDetail||[]).map(x=>`<li>${esc(x)}</li>`).join('') + '</ul>' : ''}</div>
+    ${blkHas ? `<div class="blkbox">${blkShort ? `<div class="blk-short"><i class="fas fa-hand"></i> <span class="blk-lbl">واقف على:</span>${esc(blkShort)}</div>` : ''}
+      ${blkDet.length ? '<ul class="blk-list">' + blkDet.map(x=>`<li>${esc(x)}</li>`).join('') + '</ul>' : ''}</div>`
+      : '<div class="blk-none"><i class="fas fa-check"></i> مش واقف على حاجة</div>'}
+    ${(t.note && t.note.trim() && t.note.trim() !== (t.blocked||'').trim()) ? `<div class="notebox"><span class="lbl">ملاحظة:</span>${esc(t.note)}</div>`:''}
 
     <div class="sec-t">غيّر الحالة</div>
     <div class="status-btns">
