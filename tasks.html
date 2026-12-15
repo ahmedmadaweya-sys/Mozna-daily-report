@@ -190,20 +190,28 @@ function isOwner(){ return me && me.email && me.email.toLowerCase() === OWNER_EM
 function canEdit(){ return myRole === 'owner' || myRole === 'editor'; }
 
 /* ================= الدخول ================= */
+function loginError(e){
+  const code = (e && e.code) || '';
+  let msg = 'مشكلة في الدخول: ' + ((e && e.message) || code);
+  if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') msg = 'المتصفح منع نافذة الدخول. جرب تاني أو استخدم متصفح تاني.';
+  if (code === 'auth/unauthorized-domain') msg = 'الدومين مش مصرح له في Firebase.';
+  if (code === 'auth/network-request-failed') msg = 'مشكلة في الشبكة، جرب تاني.';
+  $('loginMsg').innerHTML = '<div class="err">' + esc(msg) + '</div>';
+}
+// الدخول بالتحويل (بيشتغل على الموبايل زي الديسكتوب)
 $('gBtn').onclick = async () => {
   $('loginMsg').innerHTML = '';
   try {
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    await auth.signInWithPopup(provider);
+    await auth.signInWithRedirect(provider);
   } catch (e) {
-    const code = (e && e.code) || '';
-    let msg = 'مشكلة في الدخول: ' + ((e && e.message) || code);
-    if (code === 'auth/popup-blocked') msg = 'المتصفح منع نافذة الدخول. افتح الصفحة تاني وجرب.';
-    if (code === 'auth/unauthorized-domain') msg = 'الدومين مش مصرح له في Firebase.';
-    $('loginMsg').innerHTML = '<div class="err">' + esc(msg) + '</div>';
+    // لو المتصفح رفض التحويل، بنجرب النافذة المنبثقة
+    try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+    catch (e2) { loginError(e2); }
   }
 };
+auth.getRedirectResult().catch(e => { if(e && e.code) loginError(e); });
 $('outBtn').onclick = () => auth.signOut();
 
 auth.onAuthStateChanged(async user => {
