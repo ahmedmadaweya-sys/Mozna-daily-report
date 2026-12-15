@@ -303,6 +303,14 @@ let membersCol = null;
 
 /* ================= أدوات ================= */
 const $ = id => document.getElementById(id);
+const DEPT_LATIN = {
+  'أُحصُد':'Ohsud',
+  'جوه الشركة':'In-house',
+  'محتوى ومشاريع':'Content & Projects',
+  'تمويل وبرامج Mozna':'Funding & Mozna programs',
+  'Medawy وخارج الشركة':'Medawy & external'
+};
+function deptLabel(d){ return LANG === 'ar' ? d : (DEPT_LATIN[d] || d); }
 function niceName(name, email){
   const n = (name||'').trim();
   if(n && n.indexOf('@') === -1) return n;
@@ -586,10 +594,10 @@ function render(){
     .map(([k,l]) => `<div class="chip ${filter===k?'on':''}" data-f="${k}">${l} (${counts[k]||0})</div>`).join('');
   const depts = Array.from(new Set(tasks.map(t => t.group || 'غير مصنف'))).sort();
   const deptSel = `<select id="deptFilter" class="deptsel" style="width:210px;flex:0 0 auto"><option value="">كل الأقسام</option>` +
-    depts.map(d => `<option value="${esc(d)}" ${deptFilter===d?'selected':''}>${esc(d)}</option>`).join('') + `</select>`;
+    depts.map(d => `<option value="${esc(d)}" ${deptFilter===d?'selected':''}>${esc(deptLabel(d))}</option>`).join('') + `</select>`;
   $('chips').innerHTML = viewChips + '<span style="width:1px;height:22px;background:#e6e0d0;margin:0 6px"></span>' + statusChips;
   const histN = tasks.filter(t => (t.kind||'live') === 'history').length;
-  const hint = (view !== 'history' && histN) ? `<div class="archhint" id="archHint"><i class="fas fa-box-archive"></i> الأرشيف: ${histN} تاسك مكتمل في تبويب «السجل»</div>` : '';
+  const hint = (view !== 'history' && histN) ? `<div class="archhint" id="archHint"><i class="fas fa-box-archive"></i> ${esc(t('الأرشيف'))}: ${histN} ${esc(t('تاسك مكتمل في تبويب «السجل»'))}</div>` : '';
   $('filters2').innerHTML = deptSel + hint;
   $('chips').querySelectorAll('[data-v]').forEach(c => c.onclick = () => { view = c.dataset.v; filter='all'; render(); });
   $('chips').querySelectorAll('[data-f]').forEach(c => c.onclick = () => { filter = c.dataset.f; render(); });
@@ -616,7 +624,7 @@ function render(){
     const blockedLine = t.blocked ? `<div class="blk"><i class="fas fa-hand"></i> واقف على: ${esc(t.blocked.length>95 ? t.blocked.slice(0,95)+'…' : t.blocked)}</div>` : '';
     return `<tr data-id="${t.id}">
       <td class="c1">${num}<span class="ttl">${esc(t.title||'')}</span>${late}${vidLine}${blockedLine}${sub}</td>
-      <td class="c2">${esc(t.group||'—')}</td>
+      <td class="c2">${esc(t.group ? deptLabel(t.group) : '—')}</td>
       <td class="c3">${esc(dateTxt)}</td>
       <td class="c4"><span class="pill" style="background:${STATUS[st].bg};color:${STATUS[st].fg}">${STATUS[st].label}</span></td>
       <td class="c5">${esc(t.owner||'—')}</td>
@@ -927,6 +935,7 @@ const LANGS = [
 ];
 const TR = {
  en: {
+  'الأرشيف':'Archive', 'تاسك مكتمل في تبويب «السجل»':'completed tasks in the History tab',
   'الأرشيف:':'Archive:', 'في تبويب «السجل»':'in the History tab',
   'مالك':'Owner', 'محرر':'Editor', 'مشاهد':'Viewer', 'مساعد':'Assistant', 
   'متابعة التاسكات':'Task tracker','الأعضاء':'Members','الشات':'Chat','خروج':'Sign out','تسجيل خروج':'Sign out',
@@ -948,6 +957,7 @@ const TR = {
   'أو':'or'
  },
  fr: {
+  'الأرشيف':'Archives', 'تاسك مكتمل في تبويب «السجل»':'tâches terminées dans l’onglet Historique',
   'الأرشيف:':'Archives :', 'في تبويب «السجل»':'in the History tab',
   'مالك':'Propriétaire', 'محرر':'Éditeur', 'مشاهد':'Lecteur', 'مساعد':'Assistant', 
   'متابعة التاسكات':'Suivi des tâches','الأعضاء':'Membres','الشات':'Discussion','خروج':'Déconnexion','تسجيل خروج':'Déconnexion',
@@ -968,6 +978,7 @@ const TR = {
   'مشاهد (يشوف بس)':'Lecteur (voir seulement)','مساعد (يقرا كل حاجة ويكتب في الشات بس)':'Assistant (lit tout, écrit dans la discussion)','أو':'ou'
  },
  de: {
+  'الأرشيف':'Archiv', 'تاسك مكتمل في تبويب «السجل»':'abgeschlossene Aufgaben im Verlauf',
   'الأرشيف:':'Archiv:', 'في تبويب «السجل»':'in the History tab',
   'مالك':'Eigentümer', 'محرر':'Bearbeiter', 'مشاهد':'Betrachter', 'مساعد':'Assistent', 
   'متابعة التاسكات':'Aufgabenübersicht','الأعضاء':'Mitglieder','الشات':'Chat','خروج':'Abmelden','تسجيل خروج':'Abmelden',
@@ -988,6 +999,7 @@ const TR = {
   'مشاهد (يشوف بس)':'Betrachter (nur sehen)','مساعد (يقرا كل حاجة ويكتب في الشات بس)':'Assistent (liest alles, schreibt im Chat)','أو':'oder'
  },
  es: {
+  'الأرشيف':'Archivo', 'تاسك مكتمل في تبويب «السجل»':'tareas completadas en la pestaña Historial',
   'الأرشيف:':'Archivo:', 'في تبويب «السجل»':'in the History tab',
   'مالك':'Propietario', 'محرر':'Editor', 'مشاهد':'Lector', 'مساعد':'Asistente', 
   'متابعة التاسكات':'Seguimiento de tareas','الأعضاء':'Miembros','الشات':'Chat','خروج':'Salir','تسجيل خروج':'Salir',
@@ -1008,6 +1020,7 @@ const TR = {
   'مشاهد (يشوف بس)':'Lector (solo ver)','مساعد (يقرا كل حاجة ويكتب في الشات بس)':'Asistente (lee todo, escribe en el chat)','أو':'o'
  },
  tr: {
+  'الأرشيف':'Arşiv', 'تاسك مكتمل في تبويب «السجل»':'Geçmiş sekmesinde tamamlanan görevler',
   'الأرشيف:':'Arşiv:', 'في تبويب «السجل»':'in the History tab',
   'مالك':'Sahip', 'محرر':'Editör', 'مشاهد':'İzleyici', 'مساعد':'Asistan', 
   'متابعة التاسكات':'Görev takibi','الأعضاء':'Üyeler','الشات':'Sohbet','خروج':'Çıkış','تسجيل خروج':'Çıkış',
