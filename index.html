@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-util">
+    <meta name="mozna-release" content="2026-12-15-util2">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -409,7 +409,7 @@
                     <div id="dailyTasksCard" class="card shadow-sm mb-4 border-success"><div class="card-body text-center"><h5><i class="fas fa-list-check text-success"></i> المهام اليومية (KPI Engine)</h5><button onclick="openDailyTasksModal()" class="btn btn-success btn-lg w-50 mb-3">تسجيل مهام اليوم</button><div id="dailyTasksList" class="text-start mt-2"></div></div></div>
                     <div id="utilizationCard" class="card shadow-sm mb-4 border-warning"><div class="card-body">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                            <h5 class="mb-0"><i class="fas fa-chart-bar text-warning"></i> الإشغال والاستغلال</h5>
+                            <h5 class="mb-0"><i class="fas fa-chart-bar text-warning"></i> حصيلة وقتك</h5>
                             <div class="d-flex flex-wrap gap-2 align-items-center">
                                 <select id="utilPerson" class="form-select form-select-sm d-none" style="width:auto" onchange="utilUserId=this.value;loadUtilization()"></select>
                                 <div class="btn-group btn-group-sm" role="group">
@@ -422,7 +422,6 @@
                             </div>
                         </div>
                         <div class="row g-2" id="utilNumbers"></div>
-                        <div class="small text-muted mt-2" id="utilBasis"></div>
                         <div class="small mt-1" id="utilNote"></div>
                     </div></div>
                     <div class="row mb-4" id="adminDashboardCards"></div>
@@ -2683,10 +2682,11 @@
             ];
         }
 
-        // ===== الإشغال والاستغلال =====
-        // المتاح = (من الحضور للانصراف) ناقص الاستراحة المسجلة، ولو مفيش استراحة مسجلة بنستخدم استراحة الإعدادات
-        // الفعلي = اتحاد فترات المهام (المتداخلة بتتحسب مرة واحدة)، والمهام من غير وقت مش داخلة
-        let utilPeriod = 'day', utilMonthSel = null, utilUserId = null;
+        // ===== حصيلة وقتك =====
+        // المطلوب = 7 ساعات (8 ساعات شغل − ساعة استراحة) × أيام العمل في الفترة، ناقص الإجازات الرسمية والإجازات المسجلة
+        // الفعلي = اتحاد فترات المهام (المتداخلة بتتحسب مرة واحدة)
+        let utilPeriod = 'day', utilMonthSel = null, utilUserId = null, leavesLoaded = false;
+        const UTIL_STD_MIN = 420;
 
         function utilUnionMinutes(intervals) {
             const list = (intervals || []).filter(x => Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > x.start)
@@ -2701,25 +2701,10 @@
             return total;
         }
 
-        function utilDayAttendance(monthData, dayKey) {
-            const dayNum = Number(dayKey.slice(-2));
-            const data = monthData && monthData[dayNum];
-            if (!data) return null;
-            const rows = Object.values(data.sessions || {});
-            if (!rows.length && (data.checkInAt || data.checkIn)) rows.push(data);
-            const spans = [];
-            rows.forEach(row => {
-                const start = attendanceStart(row, dayKey);
-                const end = Number.isSafeInteger(row.checkOutAt) ? row.checkOutAt
-                    : (row.checkOut ? cairoWorkInstant(dayKey, String(row.checkOut)) : NaN);
-                if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
-                const brk = Object.values(row.breaks || {}).reduce((s, b) => s + ((Number.isSafeInteger(b.startAt) && Number.isSafeInteger(b.endAt)) ? Math.max(0, (b.endAt - b.startAt) / 60000) : 0), 0);
-                spans.push({ start, end, breakMin: brk });
-            });
-            return spans.length ? spans : null;
-        }
+        function utilWeekday(dayKey) { return new Date(dayKey + 'T12:00:00Z').getUTCDay(); }
+        function utilIsWorkingDay(dayKey) { const wd = utilWeekday(dayKey); return wd !== 5 && wd !== 6; }
 
-        function utilDayFacts(tasksRaw, monthData, dayKey) {
+        function utilDayActual(tasksRaw, dayKey) {
             const rows = dailyRowsAt(tasksRaw || {}, dayKey);
             const intervals = [];
             let untimed = 0;
@@ -2729,21 +2714,14 @@
                 if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) { untimed++; return; }
                 intervals.push({ start: s, end: e });
             });
-            const fact = { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(utilUnionMinutes(intervals)), availableMin: null, basis: '', state: '', inText: '', outText: '', breakMin: null };
-            const spans = utilDayAttendance(monthData, dayKey);
-            if (!spans) { fact.state = 'no_attendance'; return fact; }
-            let avail = 0, recorded = 0;
-            spans.forEach(sp => { avail += (sp.end - sp.start) / 60000; recorded += sp.breakMin; });
-            const first = spans.reduce((a, b) => (b.start < a.start ? b : a), spans[0]);
-            const last = spans.reduce((a, b) => (b.end > a.end ? b : a), spans[0]);
-            fact.inText = cairoTime(first.start);
-            fact.outText = cairoTime(last.end);
-            fact.breakMin = Math.round(recorded);
-            if (recorded > 0) { avail -= recorded; fact.basis = 'break_recorded'; }
-            else { avail -= breakAllowanceMinutes(); fact.basis = 'break_assumed'; }
-            if (avail <= 0) { fact.state = 'bad_attendance'; return fact; }
-            fact.availableMin = Math.round(avail);
-            return fact;
+            return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(utilUnionMinutes(intervals)) };
+        }
+
+        function utilExpectedMin(dayKey, holidays, leaveDays) {
+            if (!utilIsWorkingDay(dayKey)) return 0;
+            if (holidays && holidays[dayKey]) return 0;
+            if (leaveDays && leaveDays.has(dayKey)) return 0;
+            return UTIL_STD_MIN;
         }
 
         function utilDaysFor(period, monthKey) {
@@ -2766,19 +2744,6 @@
             return days;
         }
 
-        function utilAggregate(facts) {
-            const ok = (facts || []).filter(f => f.state === '');
-            const availableMin = ok.reduce((s, f) => s + f.availableMin, 0);
-            const actualMin = ok.reduce((s, f) => s + f.actualMin, 0);
-            return {
-                days: (facts || []).length, computed: ok.length, skipped: (facts || []).length - ok.length,
-                availableMin, actualMin, diffMin: actualMin - availableMin,
-                untimed: (facts || []).reduce((s, f) => s + f.untimed, 0),
-                assumed: ok.filter(f => f.basis === 'break_assumed').length,
-                pct: availableMin > 0 ? (actualMin / availableMin) * 100 : null
-            };
-        }
-
         function utilHours(min) { return (Number(min || 0) / 60).toFixed(2) + ' ساعة'; }
         function utilPeriodLabel() {
             if (utilPeriod === 'day') return 'النهاردة';
@@ -2791,56 +2756,70 @@
                 + '</div><div class="fw-bold ' + (cls || '') + '">' + value + '</div></div></div>';
         }
 
-        function utilRender(facts, user) {
+        async function utilLoadSources(days, uid) {
+            const years = [...new Set(days.map(d => d.slice(0, 4)))];
+            const holidays = {};
+            let holidaysMissing = [];
+            for (const y of years) {
+                let val = null;
+                try { const s = await db.ref('settings/calendar/' + y).once('value'); val = s.val(); } catch (e) { val = null; }
+                if (!val || !Object.keys(val).length) holidaysMissing.push(y);
+                else Object.assign(holidays, val);
+            }
+            const leaveDays = new Set();
+            if (leavesLoaded) {
+                (allLeaves || []).forEach(l => {
+                    if (!l || l.userId !== uid || l.status !== 'معتمدة') return;
+                    const d1 = new Date(l.startDate), d2 = new Date(l.endDate);
+                    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return;
+                    for (let d = new Date(d1); d <= d2; d.setDate(d.getDate() + 1)) {
+                        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                        leaveDays.add(k);
+                    }
+                });
+            }
+            return { holidays, holidaysMissing, leaveDays };
+        }
+
+        function utilRender(facts, user, src) {
             const box = document.getElementById('utilNumbers');
-            const basis = document.getElementById('utilBasis');
             const note = document.getElementById('utilNote');
             if (!box) return;
-            const agg = utilAggregate(facts);
-            const who = user && user.name ? esc(user.name) : '';
+            const totalActual = facts.reduce((s, f) => s + f.actualMin, 0);
+            const totalExpected = facts.reduce((s, f) => s + f.expectedMin, 0);
+            const untimed = facts.reduce((s, f) => s + f.untimed, 0);
+            const notes = [];
             let html = '';
-            if (utilPeriod === 'day') {
-                const f = facts[0] || { state: 'no_attendance', actualMin: 0, untimed: 0, basis: '' };
-                if (f.state !== '') {
-                    html = utilTile('الساعات المتاحة (المطلوبة)', 'مش معروفة', 'text-muted')
-                        + utilTile('الساعات الفعلية', utilHours(f.actualMin))
-                        + utilTile('الفرق', '—', 'text-muted')
-                        + utilTile('نسبة الاستغلال', 'مش محسوبة', 'text-muted');
-                    note.innerHTML = '<span class="text-danger">مفيش حضور وانصراف كامل مسجل لليوم ده، فالمتاح مش معروف والنسبة مش محسوبة. الفعلي اللي فوق من المهام المسجلة بس.</span>';
-                } else {
-                    const diff = f.actualMin - f.availableMin;
-                    html = utilTile('الساعات المتاحة (المطلوبة)', utilHours(f.availableMin))
-                        + utilTile('الساعات الفعلية', utilHours(f.actualMin))
-                        + utilTile('الفرق', (diff < 0 ? '-' : '+') + utilHours(Math.abs(diff)), diff < 0 ? 'text-danger' : 'text-success')
-                        + utilTile('نسبة الاستغلال', (f.actualMin / f.availableMin * 100).toFixed(1) + '%');
-                    note.innerHTML = (f.untimed
-                        ? '<span class="text-warning">' + esc(f.untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة في الفعلي.</span>'
-                        : '<span class="text-muted">كل المهام المسجلة ليها وقت بداية ونهاية.</span>');
-                }
+            const blocked = (src.holidaysMissing && src.holidaysMissing.length);
+            if (blocked) {
+                html = utilTile('الساعات المطلوبة', 'مش معروفة', 'text-muted')
+                    + utilTile('الساعات الفعلية', utilHours(totalActual))
+                    + utilTile('الفرق', '—', 'text-muted')
+                    + utilTile('نسبة الاستغلال', 'مش محسوبة', 'text-muted');
+                notes.push('<span class="text-danger">مفيش إجازات رسمية مسجلة في التقويم لسنة ' + esc(src.holidaysMissing.join(' و ')) + '، فمش بحسب النسبة عشان الأيام دي هتتحسب غلط. ضيفها من شاشة التقويم.</span>');
+            } else if (!leavesLoaded) {
+                html = utilTile('الساعات المطلوبة', 'مش معروفة', 'text-muted')
+                    + utilTile('الساعات الفعلية', utilHours(totalActual))
+                    + utilTile('الفرق', '—', 'text-muted')
+                    + utilTile('نسبة الاستغلال', 'مش محسوبة', 'text-muted');
+                notes.push('<span class="text-danger">سجلات الإجازات لسه ما وصلتش، فمش بحسب النسبة.</span>');
+            } else if (totalExpected === 0) {
+                html = utilTile('الساعات المطلوبة', 'صفر', 'text-muted')
+                    + utilTile('الساعات الفعلية', utilHours(totalActual))
+                    + utilTile('الفرق', '—', 'text-muted')
+                    + utilTile('نسبة الاستغلال', '—', 'text-muted');
+                notes.push('<span class="text-muted">' + esc(utilPeriodLabel()) + ' مفيش فيه أيام عمل مطلوبة (راحة أسبوعية أو إجازات).</span>');
             } else {
-                if (!agg.computed) {
-                    html = utilTile('الساعات المتاحة (المطلوبة)', 'مش معروفة', 'text-muted')
-                        + utilTile('الساعات الفعلية', utilHours(agg.actualMin))
-                        + utilTile('الفرق', '—', 'text-muted')
-                        + utilTile('نسبة الاستغلال', 'مش محسوبة', 'text-muted');
-                    note.innerHTML = '<span class="text-danger">مفيش أي يوم فيه حضور وانصراف كامل في ' + esc(utilPeriodLabel()) + ' (' + esc(agg.days) + ' يوم)، فمفيش نسبة تتقال.</span>';
-                } else {
-                    html = utilTile('الساعات المتاحة (المطلوبة)', utilHours(agg.availableMin))
-                        + utilTile('الساعات الفعلية', utilHours(agg.actualMin))
-                        + utilTile('الفرق', (agg.diffMin < 0 ? '-' : '+') + utilHours(Math.abs(agg.diffMin)), agg.diffMin < 0 ? 'text-danger' : 'text-success')
-                        + utilTile('نسبة الاستغلال', agg.pct === null ? '—' : agg.pct.toFixed(1) + '%');
-                    note.innerHTML = '<span class="text-muted">محسوب على ' + esc(agg.computed) + ' يوم من ' + esc(agg.days)
-                        + (agg.skipped ? '، و' + esc(agg.skipped) + ' يوم مش محسوب (مفيش حضور وانصراف كامل)' : '')
-                        + (agg.untimed ? '، و' + esc(agg.untimed) + ' مهمة من غير وقت مش داخلة في الفعلي' : '')
-                        + (agg.assumed ? '، و' + esc(agg.assumed) + ' يوم بلا استراحة مسجلة فاتحسب باست��احة الإعدادات' : '') + '.</span>';
-                }
+                const diff = totalActual - totalExpected;
+                html = utilTile('الساعات المطلوبة', utilHours(totalExpected))
+                    + utilTile('الساعات الفعلية', utilHours(totalActual))
+                    + utilTile('الفرق', (diff < 0 ? '-' : '+') + utilHours(Math.abs(diff)), diff < 0 ? 'text-danger' : 'text-success')
+                    + utilTile('نسبة الاستغلال', (totalActual / totalExpected * 100).toFixed(1) + '%');
             }
+            if (untimed) notes.push('<span class="text-warning">' + esc(untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة في الفعلي.</span>');
+            if (leavesLoaded && !(allLeaves || []).length) notes.push('<span class="text-muted">مفيش أي إجازات مسجلة في النظام، فالمطلوب محسوب على كل أيام العمل.</span>');
             box.innerHTML = html;
-            if (basis) {
-                basis.innerHTML = '<b>' + (who ? who + ' — ' : '') + esc(utilPeriodLabel()) + '.</b> '
-                    + 'المتاح = من وقت الحضور لوقت الانصراف ناقص الاستراحة. الفعلي = اتحاد فترات المهام (المهمتين المتداخلتين بتتحسب مرة واحدة). '
-                    + 'الأسبوعي والشهري مجموع المتاح والفعلي وبعدين قسمة واحدة، مش متوسط نسب يومية.';
-            }
+            if (note) note.innerHTML = notes.join(' ');
         }
 
         async function loadUtilization() {
@@ -2852,18 +2831,17 @@
             const months = [...new Set(days.map(d => d.slice(0, 7)))];
             box.innerHTML = '<div class="col-12 small text-muted">بحسب…</div>';
             try {
+                const src = await utilLoadSources(days, uid);
                 const tasksSnap = await db.ref('dailyTasks/' + uid).once('value');
                 const tasksRaw = tasksSnap.val() || {};
-                const monthData = {};
-                for (const m of months) {
-                    let val = {};
-                    try { const s = await db.ref('attendance/' + uid + '/' + m).once('value'); val = s.val() || {}; } catch (e) { val = {}; }
-                    monthData[m] = val;
-                }
-                const facts = days.map(d => utilDayFacts(tasksRaw, monthData[d.slice(0, 7)], d));
-                utilRender(facts, user);
+                const facts = days.map(d => {
+                    const f = utilDayActual(tasksRaw, d);
+                    f.expectedMin = utilExpectedMin(d, src.holidays, src.leaveDays);
+                    return f;
+                });
+                utilRender(facts, user, src);
             } catch (e) {
-                box.innerHTML = '<div class="col-12"><div class="alert alert-warning small mb-0">مش قادر أجيب بيانات الإشغال: ' + esc((e && (e.message || e.code)) || 'خطأ') + '</div></div>';
+                box.innerHTML = '<div class="col-12"><div class="alert alert-warning small mb-0">مش قادر أجيب بيانات الوقت: ' + esc((e && (e.message || e.code)) || 'خطأ') + '</div></div>';
             }
         }
 
@@ -2897,7 +2875,7 @@
         function openUtilSample() {
             if (!currentUserData || currentUserData.role !== 'admin') return;
             const month = utilMonthSel || erpDailyTaskDate(new Date()).month;
-            document.getElementById('detailsModalTitle').innerText = 'عينة عشوائية لمراجعة حساب الاستغلال';
+            document.getElementById('detailsModalTitle').innerText = 'عينة عشوائية لمراجعة حساب الوقت';
             document.getElementById('detailsModalBody').innerHTML =
                 '<div class="row g-2 align-items-end mb-3">'
                 + '<div class="col-6 col-md-4"><label class="form-label small">الشهر</label><input type="month" id="utilSampleMonth" class="form-control form-control-sm" value="' + esc(month) + '"></div>'
@@ -2917,16 +2895,17 @@
             const days = utilDaysFor('month', month);
             const pool = [];
             for (const u of (allUsers || [])) {
-                let raw = {}, att = {};
+                let raw = {};
                 try { const s = await db.ref('dailyTasks/' + u.id).once('value'); raw = s.val() || {}; } catch (e) { continue; }
-                try { const s = await db.ref('attendance/' + u.id + '/' + month).once('value'); att = s.val() || {}; } catch (e) { att = {}; }
+                const src = await utilLoadSources(days, u.id);
                 days.forEach(dayKey => {
-                    const f = utilDayFacts(raw, att, dayKey);
+                    const f = utilDayActual(raw, dayKey);
+                    const exp = utilExpectedMin(dayKey, src.holidays, src.leaveDays);
                     dailyRowsAt(raw, dayKey).forEach(r => {
                         const s = cairoWorkInstant(dayKey, String(r.startTime || ''));
                         const e = cairoWorkInstant(dayKey, String(r.endTime || ''));
                         if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return;
-                        pool.push({ name: u.name || u.id, dayKey, from: r.startTime, to: r.endTime, minutes: (e - s) / 60000, dayAvailable: f.availableMin, dayActual: f.actualMin, state: f.state, inText: f.inText, outText: f.outText, breakMin: f.breakMin, basis: f.basis });
+                        pool.push({ name: u.name || u.id, dayKey, from: r.startTime, to: r.endTime, minutes: (e - s) / 60000, expected: exp, dayActual: f.actualMin });
                     });
                 });
             }
@@ -2938,18 +2917,15 @@
                 pick.push(copy[i]);
             }
             const rows = pick.map(t => {
-                const noAtt = t.dayAvailable === null;
-                const pct = noAtt ? 'مش محسوبة' : (t.dayActual / t.dayAvailable * 100).toFixed(1) + '%';
-                const brk = t.breakMin === null ? '—' : (t.breakMin > 0 ? t.breakMin + ' دقيقة' : (t.basis === 'break_assumed' ? 'مفيش مسجلة (استخدمت ' + breakAllowanceMinutes() + ' دقيقة من الإعدادات)' : '0'));
-                return '<tr' + (noAtt ? ' class="table-warning"' : '') + '><td>' + esc(t.name) + '</td><td>' + esc(t.dayKey) + '</td><td>' + esc(t.from) + '</td><td>' + esc(t.to)
-                    + '</td><td>' + utilHours(t.minutes) + '</td><td>' + (noAtt ? 'مفيش مسجل' : esc(t.inText)) + '</td><td>' + (noAtt ? 'مفيش مسجل' : esc(t.outText))
-                    + '</td><td>' + brk + '</td><td>' + (noAtt ? 'مش معروف' : utilHours(t.dayAvailable)) + '</td><td>' + utilHours(t.dayActual) + '</td><td>' + pct + '</td></tr>';
+                const noExp = !t.expected;
+                const pct = noExp ? 'مش محسوبة' : (t.dayActual / t.expected * 100).toFixed(1) + '%';
+                return '<tr' + (noExp ? ' class="table-warning"' : '') + '><td>' + esc(t.name) + '</td><td>' + esc(t.dayKey) + '</td><td>' + esc(t.from) + '</td><td>' + esc(t.to)
+                    + '</td><td>' + utilHours(t.minutes) + '</td><td>' + (noExp ? 'راحة / إجازة' : utilHours(t.expected)) + '</td><td>' + utilHours(t.dayActual) + '</td><td>' + pct + '</td></tr>';
             }).join('');
-            out.innerHTML = '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>الموظف</th><th>اليوم</th><th>من</th><th>إلى</th><th>مدة المهمة</th><th>حضور</th><th>انصراف</th><th>الاستراحة</th><th>متاح اليوم</th><th>فعلي اليوم (اتحاد)</th><th>نسبة اليوم</th></tr></thead><tbody>'
+            out.innerHTML = '<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>الموظف</th><th>اليوم</th><th>من</th><th>إلى</th><th>مدة المهمة</th><th>المطلوب في اليوم</th><th>فعلي اليوم (اتحاد)</th><th>نسبة اليوم</th></tr></thead><tbody>'
                 + rows + '</tbody></table></div>'
-                + '<div class="text-muted">العينة ' + esc(pick.length) + ' من إجمالي ' + esc(pool.length) + ' مهمة بأوقات في الشهر ده. مدة المهمة = إلى ناقص من. الصفوف الصفراء أيامها ناقصة حضور أو انصراف، فالنسبة فيها مش محسوبة.</div>';
+                + '<div class="text-muted">العينة ' + esc(pick.length) + ' من إجمالي ' + esc(pool.length) + ' مهمة بأوقات في الشهر ده. مدة المهمة = إلى ناقص من. الصفوف الصفراء أيام راحة أو إجازة، فمفيش نسبة فيها.</div>';
         }
-
         const oldWorkPageMessage='الصفحة قديمة، اعمل تحديث وكرر. اللي كتبته محفوظ في التبويب ده.';
         const timePermissionError=e=>String(e?.code||'').toUpperCase().includes('PERMISSION_DENIED');
         async function workWriteMessage(e,fallback){
@@ -5042,7 +5018,7 @@
                 let html = `
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <button class="btn btn-secondary" onclick="changeCalendarYear(-1)"><i class="fas fa-chevron-right"></i> السنة السابقة</button>
-                        <h3 class="fw-bold text-primary">${year}</h3>
+                        <h3 class="fw-bold text-primary">${year}${(currentUserData && currentUserData.role === 'admin') ? ` <button class="btn btn-sm btn-outline-danger ms-2" onclick="seedEgyptHolidays(${year})">تحميل إجازات مصر الرسمية</button>` : ''}</h3>
                         <button class="btn btn-secondary" onclick="changeCalendarYear(1)">السنة التالية <i class="fas fa-chevron-left"></i></button>
                     </div>
                     <div class="row">
@@ -5217,6 +5193,46 @@
                 try { sendNotification(u.id, text, { type: 'calendar', kind: kind, link: 'calendar' }); } catch (e) {}
             });
         }
+
+        // إجازات مصر الرسمية 2026 (رئاسة الجمهورية: presidency.eg — العطلات الرسمية لعام 2026)
+        const EGYPT_HOLIDAYS = {
+            '2026': [
+                ['2026-01-07', 'عيد الميلاد المجيد'],
+                ['2026-01-29', 'ثورة 25 يناير وعيد الشرطة'],
+                ['2026-03-19', 'عيد الفطر المبارك'],
+                ['2026-03-20', 'عيد الفطر المبارك'],
+                ['2026-03-21', 'عيد الفطر المبارك'],
+                ['2026-03-22', 'عيد الفطر المبارك'],
+                ['2026-03-23', 'عيد الفطر المبارك'],
+                ['2026-04-13', 'شم النسيم'],
+                ['2026-04-25', 'عيد تحرير سيناء'],
+                ['2026-05-07', 'عيد العمال'],
+                ['2026-05-26', 'وقفة عيد الأضحى'],
+                ['2026-05-27', 'عيد الأضحى المبارك'],
+                ['2026-05-28', 'عيد الأضحى المبارك'],
+                ['2026-05-29', 'عيد الأضحى المبارك'],
+                ['2026-05-30', 'عيد الأضحى المبارك'],
+                ['2026-05-31', 'عيد الأضحى المبارك'],
+                ['2026-06-18', 'رأس السنة الهجرية'],
+                ['2026-07-02', 'ثورة 30 يونيو'],
+                ['2026-07-23', 'ثورة 23 يوليو'],
+                ['2026-08-27', 'المولد النبوي الشريف'],
+                ['2026-10-06', 'عيد القوات المسلحة']
+            ]
+        };
+        async function seedEgyptHolidays(year) {
+            if (!currentUserData || currentUserData.role !== 'admin') return;
+            const list = EGYPT_HOLIDAYS[String(year)];
+            if (!list) return toastr.warning('مفيش لستة جاهزة للسنة دي، ضيف الأيام من التقويم.');
+            if (!confirm('هيتم إضافة ' + list.length + ' يوم إجازة رسمية لسنة ' + year + ' في التقويم. تكمل؟')) return;
+            const updates = {};
+            list.forEach(pair => { updates[pair[0]] = pair[1]; });
+            try {
+                await db.ref('settings/calendar/' + year).update(updates);
+                toastr.success('اتضافت ' + list.length + ' إجازة رسمية لسنة ' + year);
+                loadCalendar();
+            } catch (e) { toastr.error('مشكلة في الحفظ: ' + ((e && (e.code || e.message)) || 'خطأ')); }
+        }
         function toggleHoliday(dateStr, year) {
             const ref = db.ref(`settings/calendar/${year}/${dateStr}`);
             ref.transaction(val => { return val ? null : true; }).then(() => {
@@ -5369,7 +5385,7 @@
             db.ref('tasks').on('value', snap => { allTasks = []; snap.forEach(child => { const t = child.val(); t.id = child.key; allTasks.push(t); }); renderTasks(); loadAdminStats(); });
             db.ref('requests').on('value', snap => { allRequests = []; snap.forEach(child => { const r = child.val(); r.id = child.key; allRequests.push(r); }); renderRequests(); });
             db.ref('missions').on('value', snap => { allMissions = []; snap.forEach(child => { const m = child.val(); m.id = child.key; allMissions.push(m); }); renderMissions(); });
-            db.ref('leaves').on('value', snap => { allLeaves = []; snap.forEach(child => { const l = child.val(); l.id = child.key; allLeaves.push(l); }); renderLeaves(); });
+            db.ref('leaves').on('value', snap => { allLeaves = []; snap.forEach(child => { const l = child.val(); l.id = child.key; allLeaves.push(l); }); leavesLoaded = true; renderLeaves(); });
             db.ref('customers').on('value', snap => { allCustomers = []; snap.forEach(child => { const c = child.val(); c.id = child.key; allCustomers.push(c); }); renderCustomers(); loadAdminStats(); });
             db.ref('inventory').on('value', snap => { allInventory = []; snap.forEach(child => { const i = child.val(); i.id = child.key; allInventory.push(i); }); renderInventory(); loadAdminStats(); });
             db.ref('production').on('value', snap => { allProduction = []; snap.forEach(child => { const p = child.val(); p.id = child.key; allProduction.push(p); }); renderProduction(); loadAdminStats(); });
