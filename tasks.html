@@ -90,6 +90,8 @@
   .react-add:hover{color:var(--green)}
   .react i{font-size:.72rem}
   .react-add:hover{filter:none;transform:scale(1.15)}
+  .vidbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;font-weight:800;font-size:.9rem;border-radius:12px;padding:12px 14px;border:2px solid var(--gold)}
+  .vidbtn:hover{background:#0a4620;color:#fff}
   .chat-fab{position:fixed; inset-inline-end:18px; bottom:18px; width:52px;height:52px;border-radius:50%;background:var(--green);color:#fff;border:0;font-size:1.15rem;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;z-index:60}
   .chat-panel{position:fixed; inset-inline-end:18px; bottom:18px; width:min(390px,calc(100vw - 20px)); height:min(580px,calc(100vh - 30px)); background:#fff;border:1px solid var(--line);border-radius:14px; box-shadow:0 18px 44px rgba(0,0,0,.22); display:none; flex-direction:column; z-index:70; overflow:hidden}
   .chat-panel.on{display:flex}
@@ -503,7 +505,8 @@ function listenTasks(){
   unsubTasks = db.collection('tracker').doc('tasks').collection('items')
     .orderBy('updatedAt','desc')
     .onSnapshot(snap => {
-      tasks = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      tasks = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
+        .filter(t => t && t.title && String(t.title).trim() && String(t.id).indexOf('__') !== 0);
       render();
     }, err => {
       console.error(err);
@@ -607,9 +610,10 @@ function render(){
     const num = (isHist && t.no) ? `<span class="num">#${esc(t.no)}</span> ` : '';
     const dateTxt = (isHist && t.dateText) ? t.dateText : (t.due ? shortDate(t.due) : '—');
     const sub = (!isHist && t.note) ? `<div class="sub">${esc(t.note)}</div>` : (isHist && t.desc ? `<div class="sub">${esc(t.desc.length>90 ? t.desc.slice(0,90)+'…' : t.desc)}</div>` : '');
+    const vidLine = t.finalLink ? `<span class="pill" style="background:#eaf3ec;color:#0c5424;margin-inline-start:6px"><i class="fas fa-circle-play"></i> فيديو جاهز</span>` : '';
     const blockedLine = t.blocked ? `<div class="blk"><i class="fas fa-hand"></i> واقف على: ${esc(t.blocked.length>95 ? t.blocked.slice(0,95)+'…' : t.blocked)}</div>` : '';
     return `<tr data-id="${t.id}">
-      <td class="c1">${num}<span class="ttl">${esc(t.title||'')}</span>${late}${blockedLine}${sub}</td>
+      <td class="c1">${num}<span class="ttl">${esc(t.title||'')}</span>${late}${vidLine}${blockedLine}${sub}</td>
       <td class="c2">${esc(t.group||'—')}</td>
       <td class="c3">${esc(dateTxt)}</td>
       <td class="c4"><span class="pill" style="background:${STATUS[st].bg};color:${STATUS[st].fg}">${STATUS[st].label}</span></td>
@@ -634,7 +638,24 @@ async function openTask(id){
   const blkDet = (t.blockedDetail||[]).filter(x => x && String(x).trim());
   const blkHas = !!blkShort || blkDet.length > 0;
   $('tmTitle').textContent = t.title || 'تاسك';
-  setTimeout(() => { const cb = $('tmChatBtn'); if(cb) cb.onclick = () => { chatOpen(t.id, t.title || 'تاسك'); }; }, 0);
+  setTimeout(() => {
+    const cb = $('tmChatBtn'); if(cb) cb.onclick = () => { chatOpen(t.id, t.title || 'تاسك'); };
+    const sb = $('tmSaveLinks');
+    if(sb) sb.onclick = async () => {
+      const msg = $('tmLinksMsg');
+      sb.disabled = true; if(msg) msg.textContent = 'بيتحفظ...';
+      try {
+        await db.collection('tracker').doc('tasks').collection('items').doc(t.id).update({
+          srcLink: ($('tmSrcLink').value||'').trim(),
+          finalLink: ($('tmFinalLink').value||'').trim(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: me ? me.name : ''
+        });
+        if(msg) msg.textContent = 'اتحفظ.';
+      } catch(e){ if(msg) msg.textContent = 'ماحفظش: ' + (e.message||''); }
+      finally { sb.disabled = false; }
+    };
+  }, 0);
   $('tmBody').innerHTML = `
     <div class="grp">${esc(t.group||'')}</div>
     <div style="margin:6px 0 10px"><span class="badge-s ${STATUS[st].cls}" id="tmStatus">${STATUS[st].label}</span>
@@ -661,6 +682,15 @@ async function openTask(id){
       <button class="btn-o" id="tmUploadBtn"><i class="fas fa-upload"></i> ارفع الملف</button>
       <span id="tmUploadMsg" style="font-size:.76rem;color:#6f7268"></span>
     </div>` : ''}
+    <div class="sec-t">فيديو الحلقة</div>
+    ${t.finalLink ? `<a class="vidbtn" href="${esc(t.finalLink)}" target="_blank" rel="noopener"><i class="fas fa-circle-play"></i> افتح الفيديو النهائي — النسخة الكاملة</a>` : '<div class="small text-muted" style="margin-bottom:6px">لسه مفيش فيديو نهائي.</div>'}
+    ${canEdit() ? `<div class="row2" style="margin-top:8px">
+      <input type="url" id="tmSrcLink" placeholder="لينك المادة المصدر (درايف)" value="${esc(t.srcLink||'')}">
+      <input type="url" id="tmFinalLink" placeholder="لينك الفيديو النهائي (درايف)" value="${esc(t.finalLink||'')}">
+    </div>
+    <button class="btn-o" id="tmSaveLinks" style="margin-top:8px"><i class="fas fa-floppy-disk"></i> حفظ لينكات الحلقة</button>
+    <span id="tmLinksMsg" style="font-size:.75rem;color:#6f7268;margin-inline-start:8px"></span>` : ''}
+
     <div class="sec-t">شات التاسك</div>
     <button class="btn-o" id="tmChatBtn"><i class="fas fa-comments"></i> اسأل عن التاسك ده</button>
     <div class="sec-t">ملفات على درايف</div>
