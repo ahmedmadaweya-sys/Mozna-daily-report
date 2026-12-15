@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-15-leave">
+    <meta name="mozna-release" content="2026-12-15-selfedit">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -7973,11 +7973,19 @@
         async function confirmEdit() {
             const t = currentEdit.type; const id = currentEdit.id; let upd = {};
             let __payrollChange = null;
+            let __profileChanges = [];
             if (t === 'users') { 
                 if (currentUserData.role !== 'admin' && id !== currentUserData.id) { toastr.warning('تقدر تعدّل بياناتك انت بس'); return; }
                 const bEl = document.getElementById('newBirthDate');
                 upd = { name: document.getElementById('newName').value, phone: document.getElementById('newPhone').value, hireDate: document.getElementById('newHireDate').value, jobTitle: document.getElementById('newJobTitle').value };
                 if (bEl) upd.birthDate = String(bEl.value || '');
+                const __oldRec = (allUsers || []).find(u => u && u.id === id) || {};
+                [['hireDate', 'تاريخ التعيين'], ['birthDate', 'تاريخ الميلاد']].forEach(pair => {
+                    const nv = String(upd[pair[0]] === undefined ? (__oldRec[pair[0]] || '') : (upd[pair[0]] || ''));
+                    const ov = String(__oldRec[pair[0]] || '');
+                    if (nv !== ov) __profileChanges.push({ field: pair[0], label: pair[1], from: ov, to: nv,
+                        by: (currentUserData || {}).id || '', byName: (currentUserData || {}).name || '', at: Date.now() });
+                });
                 if (currentUserData.role === 'admin') {
                     const depSelEl = document.getElementById('newDepartments');
                     if (depSelEl) upd.departments = Array.from(depSelEl.selectedOptions || []).map(o => o.value).filter(Boolean);
@@ -8032,6 +8040,19 @@
             Promise.all(__ops).then(async () => {
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).hide();
                 toastr.success('تم حفظ التعديلات');
+                if (__profileChanges.length && t === 'users') {
+                    try {
+                        const at = Date.now();
+                        await Promise.all(__profileChanges.map((c, i) => db.ref('profileAudit/' + id + '/' + at + '_' + i).set(c)));
+                        if (id === (currentUserData || {}).id) {
+                            const mine = __profileChanges.find(c => c.field === 'hireDate');
+                            if (mine) currentUserData.hireDate = mine.to;
+                            const bm = __profileChanges.find(c => c.field === 'birthDate');
+                            if (bm) currentUserData.birthDate = bm.to;
+                        }
+                        try { loadLeaveBalanceUI(); } catch (e) {}
+                    } catch (e) { console.error('[mozna] فشل تسجيل تغيير تاريخ', e && (e.code || e.message)); }
+                }
                 if (__payrollChange && t === 'users') {
                     const uNow = (allUsers || []).find(u => u && u.id === id) || {};
                     const mk = new Date().toLocaleDateString('en-CA').slice(0, 7);
