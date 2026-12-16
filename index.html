@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-16-leavebal4">
+    <meta name="mozna-release" content="2026-12-16-leavebal5">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -2978,8 +2978,10 @@
             const hire = utilHireDateOf(uid);
             let expected = 0, actual = 0;
             days.forEach(d => {
+                const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire);
+                if (!ex) return;   // نفس القاعدة: الأيام اللي مش أيام عمل مش داخلة في الحساب
                 actual += utilDayActual(raw, d).actualMin;
-                expected += utilExpectedMin(d, src.holidays, src.leaveDays, hire);
+                expected += ex;
             });
             return { monthKey, expected, actual, shortfall: Math.max(0, expected - actual), blocked: !!(src.holidaysMissing && src.holidaysMissing.length), leavesMissing: !leavesLoaded };
         }
@@ -3095,15 +3097,19 @@
                 try { const t = await db.ref('dailyTasks/' + uid).once('value'); tasksRaw = t.val() || {}; } catch (e) { tasksRaw = {}; }
                 const hire = user.hireDate;
                 const tally = (list) => {
-                    let actual = 0, expected = 0, untimed = 0, badDays = [];
+                    let actual = 0, expected = 0, untimed = 0, badDays = [], skipped = 0;
                     list.forEach(d => {
+                        const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire);
                         const f = utilDayActual(tasksRaw, d);
+                        // الأيام اللي مش أيام عمل (جمعة/سبت، إجازة رسمية، إجازة معتمدة، قبل التعيين)
+                        // مش داخلة في الحساب خالص — لا مطلوب ولا فعلي
+                        if (!ex) { if (f.actualMin) skipped += f.actualMin; return; }
                         actual += f.actualMin;
+                        expected += ex;
                         untimed += f.untimed;
                         if (f.untimed) badDays.push(d.slice(-2) + '/' + d.slice(5, 7));
-                        expected += utilExpectedMin(d, src.holidays, src.leaveDays, hire);
                     });
-                    return { actual, expected, untimed, badDays };
+                    return { actual, expected, untimed, badDays, skipped };
                 };
                 const t = tally([today.key]), w = tally(weekDays), m = tally(monthDays);
                 const pct = (x) => (x.expected > 0 ? (x.actual / x.expected) * 100 : null);
