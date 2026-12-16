@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-16-leavebal1">
+    <meta name="mozna-release" content="2026-12-16-leavebal2">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -2894,8 +2894,11 @@
         }
         function dailyRowsAt(raw,key) {
             const month=key.slice(0,7), day=Number(key.slice(-2));
+            // فايربيز بيرجع الشهر مصفوفة لما مفاتيح الأيام تبقى متتالية من 1، فالاندكس بيبقى day-1
+            const mNode = raw?.[month];
+            const dayNode = Array.isArray(mNode) ? mNode[day-1] : (mNode ? mNode[day] : null);
             return [
-                ...Object.values(raw?.[month]?.[day] || {}).filter(t=>t?.startTime),
+                ...Object.values(dayNode || {}).filter(t=>t?.startTime),
                 ...Object.values(raw?.[key] || {}).filter(t=>t?.startTime),
                 ...Object.values(raw?._verified || {}).map(verifiedDailyRow).filter(t=>t?.dateStr===key)
             ];
@@ -2936,11 +2939,17 @@
             return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(utilUnionMinutes(intervals)) };
         }
 
-        function utilExpectedMin(dayKey, holidays, leaveDays) {
+        function utilExpectedMin(dayKey, holidays, leaveDays, hireDate) {
             if (!utilIsWorkingDay(dayKey)) return 0;
             if (holidays && holidays[dayKey]) return 0;
             if (leaveDays && leaveDays.has(dayKey)) return 0;
+            // مفيش ساعات مطلوبة قبل تاريخ التعيين
+            if (hireDate && String(dayKey) < String(hireDate).slice(0, 10)) return 0;
             return UTIL_STD_MIN;
+        }
+        function utilHireDateOf(uid) {
+            const u = (allUsers || []).find(x => x && x.id === uid);
+            return (u && u.hireDate) || '';
         }
 
         function utilDaysFor(period, monthKey) {
@@ -2971,7 +2980,8 @@
             let raw = {};
             try { const snap = await db.ref('dailyTasks/' + uid).once('value'); raw = snap.val() || {}; } catch (e) { raw = {}; }
             let expected = 0, actual = 0;
-            days.forEach(d => { const f = utilDayActual(raw, d); expected += utilExpectedMin(d, src.holidays, src.leaveDays); actual += f.actualMin; });
+            const _hire = utilHireDateOf(uid);
+            days.forEach(d => { const f = utilDayActual(raw, d); expected += utilExpectedMin(d, src.holidays, src.leaveDays, _hire); actual += f.actualMin; });
             return { monthKey, expected, actual, shortfall: Math.max(0, expected - actual), blocked: !!(src.holidaysMissing && src.holidaysMissing.length), leavesMissing: !leavesLoaded };
         }
 
@@ -3072,7 +3082,11 @@
                     + utilTile('نسبة الاستغلال', (totalActual / totalExpected * 100).toFixed(1) + '%');
             }
             if (src.holidaysFallback && src.holidaysFallback.length) notes.push('<span class="text-muted">التقويم مفيهوش إجازات رسمية لسنة ' + esc(src.holidaysFallback.join(' و ')) + '، فبحسب بلستة إجازات مصر الرسمية المدمجة. ضيفها من شاشة التقويم لو عندك اختلاف.</span>');
-            if (untimed) notes.push('<span class="text-warning">' + esc(untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة في الفعلي.</span>');
+            if (untimed) {
+                const badDays = facts.filter(f => f.untimed > 0).map(f => f.key.slice(-2) + '/' + f.key.slice(5, 7));
+                notes.push('<span class="text-warning">' + esc(untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة في الفعلي'
+                    + (badDays.length ? ' (أيام: ' + esc(badDays.join('، ')) + ')' : '') + ' — صلّح وقت البداية والنهاية في المهمة عشان تتحسب.</span>');
+            }
             if (leavesLoaded && !(allLeaves || []).length) notes.push('<span class="text-muted">مفيش أي إجازات مسجلة في النظام، فالمطلوب محسوب على كل أيام العمل.</span>');
             box.innerHTML = html;
             if (note) note.innerHTML = notes.join(' ');
@@ -3102,7 +3116,7 @@
                 const tasksRaw = tasksSnap.val() || {};
                 const facts = days.map(d => {
                     const f = utilDayActual(tasksRaw, d);
-                    f.expectedMin = utilExpectedMin(d, src.holidays, src.leaveDays);
+                    f.expectedMin = utilExpectedMin(d, src.holidays, src.leaveDays, user.hireDate);
                     return f;
                 });
                 const monthKey = utilMonthSel || erpDailyTaskDate(new Date()).month;
@@ -3169,7 +3183,7 @@
                 const src = await utilLoadSources(days, u.id);
                 days.forEach(dayKey => {
                     const f = utilDayActual(raw, dayKey);
-                    const exp = utilExpectedMin(dayKey, src.holidays, src.leaveDays);
+                    const exp = utilExpectedMin(dayKey, src.holidays, src.leaveDays, u.hireDate);
                     dailyRowsAt(raw, dayKey).forEach(r => {
                         const s = cairoWorkInstant(dayKey, String(r.startTime || ''));
                         const e = cairoWorkInstant(dayKey, String(r.endTime || ''));
