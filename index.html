@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-16-leavebal2">
+    <meta name="mozna-release" content="2026-12-16-leavebal3">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -2939,17 +2939,84 @@
             return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(utilUnionMinutes(intervals)) };
         }
 
-        function utilExpectedMin(dayKey, holidays, leaveDays, hireDate) {
+        // شيفت الموظف نفسه (8/9/10) — والساعات الصافية = مدة الشيفت ناقص ساعة الاستراحة
+        function utilShiftOf(user) {
+            const sh = userShift(user || {});
+            const toMin = t => { const p = String(t || '00:00').split(':').map(Number); return (p[0] || 0) * 60 + (p[1] || 0); };
+            const start = (sh && sh.start) || '08:00', end = (sh && sh.end) || '16:00';
+            const net = toMin(end) - toMin(start) - 60;
+            const set = !!(user && user.shiftIndex !== undefined && user.shiftIndex !== null && user.shiftIndex !== '');
+            return { start: start, end: end, net: (net > 0 ? net : UTIL_STD_MIN), unset: !set };
+        }
+        // الساعات المطلوبة ليوم واحد: بلوك الشيفت الصافي، والنهاردة بتتراكم من بداية الشيفت بعد الحضور لحد دلوقتي
+        function utilExpectedMin(dayKey, holidays, leaveDays, hireDate, ctx) {
             if (!utilIsWorkingDay(dayKey)) return 0;
             if (holidays && holidays[dayKey]) return 0;
             if (leaveDays && leaveDays.has(dayKey)) return 0;
             // مفيش ساعات مطلوبة قبل تاريخ التعيين
             if (hireDate && String(dayKey) < String(hireDate).slice(0, 10)) return 0;
-            return UTIL_STD_MIN;
+            const net = (ctx && ctx.netMin) || UTIL_STD_MIN;
+            if (ctx && ctx.todayKey === dayKey) {
+                // قبل تسجيل الحضور النهاردة مفيش ساعات مطلوبة، وبعدها بتتراكم من بداية الشيفت
+                if (!Number.isFinite(ctx.shiftStartMs)) return 0;
+                return Math.max(0, Math.min(net, Math.round((ctx.nowMs - ctx.shiftStartMs) / 60000)));
+            }
+            return net;
         }
         function utilHireDateOf(uid) {
             const u = (allUsers || []).find(x => x && x.id === uid);
             return (u && u.hireDate) || '';
+        }
+        function utilUserOf(uid) {
+            return (allUsers || []).find(x => x && x.id === uid) || { id: uid };
+        }
+        // الحضور والانصراف: بنقرا شهر/شهور الفترة مرة واحدة
+        async function utilAttMonths(uid, days) {
+            const months = [...new Set(days.map(d => d.slice(0, 7)))];
+            const map = {};
+            for (const m of months) {
+                map[m] = {};
+                try {
+                    // بنقرا بالمفاتيح نفسها (forEach) مش بالـ val، عشان فايربيز بيرجع الشهر مصفوفة
+                    // لما الأيام تبقى متتالية، والاندكس ساعتها بيبقى مش رقم اليوم
+                    const snap = await db.ref('attendance/' + uid + '/' + m).once('value');
+                    snap.forEach(daySnap => { map[m][daySnap.key] = daySnap.val() || {}; });
+                } catch (e) {}
+            }
+            return map;
+        }
+        function utilAttDay(attMap, dayKey, nowMs) {
+            const m = attMap[dayKey.slice(0, 7)] || {};
+            const bucket = m[String(Number(dayKey.slice(-2)))] || null;
+            let minutes = 0, openStart = null, closed = 0;
+            if (bucket && bucket.sessions) {
+                Object.values(bucket.sessions).forEach(row => {
+                    if (!row) return;
+                    // جلسة مقفولة: بالشكل الجديد (checkOutAt) أو القديم (checkOut نصي + duration)
+                    const hasOut = Number.isSafeInteger(row.checkOutAt) || !!row.checkOut;
+                    if (hasOut) {
+                        minutes += attendanceHours(row, dayKey, num(bucket.breakDeduction)) * 60;
+                        closed++;
+                        return;
+                    }
+                    const start = attendanceStart(row, dayKey);
+                    if (!Number.isFinite(start)) { minutes += num(row.duration) * 60; return; }
+                    const brk = Object.values(row.breaks || {}).reduce((sum, b) => sum + (Number.isSafeInteger(b.endAt)
+                        ? Math.max(0, (b.endAt - b.startAt) / 60000 - num(b.allowance))
+                        : Math.max(0, (nowMs - b.startAt) / 60000 - num(b.allowance))), 0);
+                    minutes += Math.max(0, (nowMs - start) / 60000 - brk);
+                    openStart = start;
+                });
+            }
+            return { minutes: Math.round(minutes), openStart: openStart, closed: closed };
+        }
+        // سياق اليوم: النهاردة بتتراكم من بداية شيفت الموظف، وبس لو سجّل حضور
+        function utilDayCtx(user, attDay, nowMs) {
+            const shift = utilShiftOf(user);
+            const todayKey = erpDailyTaskDate(new Date(nowMs)).key;
+            const hasOpen = attDay && Number.isFinite(attDay.openStart);
+            const shiftStartMs = hasOpen ? cairoWorkInstant(todayKey, shift.start) : NaN;
+            return { todayKey: todayKey, nowMs: nowMs, netMin: shift.net, shiftStartMs: shiftStartMs, shift: shift };
         }
 
         function utilDaysFor(period, monthKey) {
@@ -2977,12 +3044,18 @@
         async function utilMonthFacts(uid, monthKey) {
             const days = utilDaysFor('month', monthKey);
             const src = await utilLoadSources(days, uid);
-            let raw = {};
-            try { const snap = await db.ref('dailyTasks/' + uid).once('value'); raw = snap.val() || {}; } catch (e) { raw = {}; }
+            const attMap = await utilAttMonths(uid, days);
+            const nowMs = Date.now(), user = utilUserOf(uid), hire = utilHireDateOf(uid);
+            const todayKey = erpDailyTaskDate(new Date(nowMs)).key;
+            const todayAtt = utilAttDay(attMap, todayKey, nowMs);
+            const ctx = utilDayCtx(user, todayAtt, nowMs);
             let expected = 0, actual = 0;
-            const _hire = utilHireDateOf(uid);
-            days.forEach(d => { const f = utilDayActual(raw, d); expected += utilExpectedMin(d, src.holidays, src.leaveDays, _hire); actual += f.actualMin; });
-            return { monthKey, expected, actual, shortfall: Math.max(0, expected - actual), blocked: !!(src.holidaysMissing && src.holidaysMissing.length), leavesMissing: !leavesLoaded };
+            days.forEach(d => {
+                const att = (d === todayKey) ? todayAtt : utilAttDay(attMap, d, nowMs);
+                expected += utilExpectedMin(d, src.holidays, src.leaveDays, hire, ctx);
+                actual += att.minutes;
+            });
+            return { monthKey, expected, actual, shortfall: Math.max(0, expected - actual), blocked: !!(src.holidaysMissing && src.holidaysMissing.length), leavesMissing: !leavesLoaded, shiftUnset: ctx.shift.unset };
         }
 
         async function loadShortfalls() {
@@ -3053,6 +3126,8 @@
             const totalActual = facts.reduce((s, f) => s + f.actualMin, 0);
             const totalExpected = facts.reduce((s, f) => s + f.expectedMin, 0);
             const untimed = facts.reduce((s, f) => s + f.untimed, 0);
+            const taskTotal = facts.reduce((s, f) => s + (f.taskMin || 0), 0);
+            const shift = utilShiftOf(user);
             const notes = [];
             let html = '';
             const blocked = (src.holidaysMissing && src.holidaysMissing.length);
@@ -3073,7 +3148,7 @@
                     + utilTile('الساعات الفعلية', utilHours(totalActual))
                     + utilTile('الفرق', '—', 'text-muted')
                     + utilTile('نسبة الاستغلال', '—', 'text-muted');
-                notes.push('<span class="text-muted">' + esc(utilPeriodLabel()) + ' مفيش فيه أيام عمل مطلوبة (راحة أسبوعية أو إجازات).</span>');
+                notes.push('<span class="text-muted">' + esc(utilPeriodLabel()) + ' مفيش ساعات مطلوبة لحد دلوقتي: يا إما راحة أسبوعية أو إجازة، يا إما لسه ما سجلتش حضور النهاردة.</span>');
             } else {
                 const diff = totalActual - totalExpected;
                 html = utilTile('الساعات المطلوبة', utilHours(totalExpected))
@@ -3082,10 +3157,12 @@
                     + utilTile('نسبة الاستغلال', (totalActual / totalExpected * 100).toFixed(1) + '%');
             }
             if (src.holidaysFallback && src.holidaysFallback.length) notes.push('<span class="text-muted">التقويم مفيهوش إجازات رسمية لسنة ' + esc(src.holidaysFallback.join(' و ')) + '، فبحسب بلستة إجازات مصر الرسمية المدمجة. ضيفها من شاشة التقويم لو عندك اختلاف.</span>');
+            if (shift.unset) notes.push('<span class="text-warning">الشيفت مش متسجل في الملف، فالحساب ماشي على ' + esc(formatTime(shift.start) + ' - ' + formatTime(shift.end)) + ' لحد ما الإدارة تسجله من ملف الموظف.</span>');
+            notes.push('<span class="text-muted">الساعات الفعلية من تسجيل الحضور والانصراف. وقت المهام المسجل في الفترة: ' + utilHours(taskTotal) + ' (معلومة إضافية، مش داخل النسبة).</span>');
             if (untimed) {
                 const badDays = facts.filter(f => f.untimed > 0).map(f => f.key.slice(-2) + '/' + f.key.slice(5, 7));
-                notes.push('<span class="text-warning">' + esc(untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة في الفعلي'
-                    + (badDays.length ? ' (أيام: ' + esc(badDays.join('، ')) + ')' : '') + ' — صلّح وقت البداية والنهاية في المهمة عشان تتحسب.</span>');
+                notes.push('<span class="text-warning">' + esc(untimed) + ' مهمة من غير وقت بداية أو نهاية'
+                    + (badDays.length ? ' (أيام: ' + esc(badDays.join('، ')) + ')' : '') + ' — صلّح وقتها لو محتاج وقت المهام يبان صح.</span>');
             }
             if (leavesLoaded && !(allLeaves || []).length) notes.push('<span class="text-muted">مفيش أي إجازات مسجلة في النظام، فالمطلوب محسوب على كل أيام العمل.</span>');
             box.innerHTML = html;
@@ -3108,16 +3185,23 @@
             const uid = utilUserId || currentUserData.id;
             const user = (allUsers || []).find(u => u.id === uid) || currentUserData;
             const days = utilDaysFor(utilPeriod, utilMonthSel);
-            const months = [...new Set(days.map(d => d.slice(0, 7)))];
             box.innerHTML = '<div class="col-12 small text-muted">بحسب…</div>';
             try {
                 const src = await utilLoadSources(days, uid);
-                const tasksSnap = await db.ref('dailyTasks/' + uid).once('value');
-                const tasksRaw = tasksSnap.val() || {};
+                const attMap = await utilAttMonths(uid, days);
+                const nowMs = Date.now();
+                const todayKey = erpDailyTaskDate(new Date(nowMs)).key;
+                const todayAtt = utilAttDay(attMap, todayKey, nowMs);
+                const ctx = utilDayCtx(user, todayAtt, nowMs);
+                // وقت المهام بيتحسب كسطر معلومة إضافي بس — النسبة بقت من الحضور والانصراف
+                let tasksRaw = {};
+                try { const t = await db.ref('dailyTasks/' + uid).once('value'); tasksRaw = t.val() || {}; } catch (e) { tasksRaw = {}; }
                 const facts = days.map(d => {
-                    const f = utilDayActual(tasksRaw, d);
-                    f.expectedMin = utilExpectedMin(d, src.holidays, src.leaveDays, user.hireDate);
-                    return f;
+                    const att = (d === todayKey) ? todayAtt : utilAttDay(attMap, d, nowMs);
+                    const t = utilDayActual(tasksRaw, d);
+                    return { key: d, actualMin: att.minutes, attClosed: att.closed, openStart: att.openStart,
+                        tasks: t.tasks, untimed: t.untimed, taskMin: t.actualMin,
+                        expectedMin: utilExpectedMin(d, src.holidays, src.leaveDays, user.hireDate, ctx) };
                 });
                 const monthKey = utilMonthSel || erpDailyTaskDate(new Date()).month;
                 let monthShort = null;
