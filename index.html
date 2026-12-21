@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-21-attrep2">
+    <meta name="mozna-release" content="2026-12-21-attrep3">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -2580,11 +2580,14 @@
         // لأن اليوم 7 ساعات صافي = 8 حضور − ساعة بريك.
         const BREAK_WINDOW_START = 12 * 60 + 30, BREAK_WINDOW_END = 13 * 60 + 30;
         function cairoMinuteOfDay(ms){ const p = cairoParts(ms); return Number(p.hour) * 60 + Number(p.minute); }
-        function breakWindowOverlapMin(startMs, endMs){
+        function breakWindowOverlapMin(startMs, endMs, prof){
             if(!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
+            const P = prof || profileForUid(null);
+            if(!P.breakEnabled) return 0;
+            const W = profileBreakWindow(P);
             const a = cairoMinuteOfDay(startMs), b = cairoMinuteOfDay(endMs);
             if(b < a) return 0;
-            return Math.max(0, Math.min(b, BREAK_WINDOW_END) - Math.max(a, BREAK_WINDOW_START));
+            return Math.max(0, Math.min(b, W.end) - Math.max(a, W.start));
         }
         function attendanceSessionWindow(row, dayKey){
             if(!row || typeof row !== 'object') return null;
@@ -2601,16 +2604,16 @@
             if(end <= start) return null;
             return { start: start, end: end };
         }
-        function attendanceHours(row,dayKey,previousDeduction=0){
+        function attendanceHours(row,dayKey,previousDeduction=0,prof=null){
             const w = attendanceSessionWindow(row, dayKey);
             if(!w) return num(row.duration);
             const start = w.start, end = w.end;
-            const win = breakWindowOverlapMin(start, end);
-            const breaks = Object.values(row.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-Math.max(num(b.allowance),breakWindowOverlapMin(b.startAt,b.endAt))):0),0);
+            const win = breakWindowOverlapMin(start, end, prof);
+            const breaks = Object.values(row.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-Math.max(num(b.allowance),breakWindowOverlapMin(b.startAt,b.endAt,prof))):0),0);
             const old = win > 0 ? 0 : (Number.isSafeInteger(row.checkInAt) ? 0 : num(previousDeduction));
             return round2(Math.max(0, (end-start)/3600000 - (win + breaks + old)/60));
         }
-        function attendanceDayHours(data,key){
+        function attendanceDayHours(data,key,prof=null){
             const ses = Object.values(data?.sessions || {}).filter(r => r && typeof r === 'object');
             let total = 0, closed = 0;
             ses.forEach(r => {
@@ -2618,8 +2621,8 @@
                 if(!w) return;
                 const start = w.start, end = w.end;
                 closed++;
-                const win = breakWindowOverlapMin(start, end);
-                const brk = Object.values(r.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-Math.max(num(b.allowance),breakWindowOverlapMin(b.startAt,b.endAt))):0),0);
+                const win = breakWindowOverlapMin(start, end, prof);
+                const brk = Object.values(r.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-Math.max(num(b.allowance),breakWindowOverlapMin(b.startAt,b.endAt,prof))):0),0);
                 const old = win > 0 ? 0 : (Number.isSafeInteger(r.checkInAt) ? 0 : num(data.breakDeduction));
                 total += Math.max(0, (end-start)/60000 - win - brk - old);
             });
@@ -2982,9 +2985,31 @@
         }
 
         function utilWeekday(dayKey) { return new Date(dayKey + 'T12:00:00Z').getUTCDay(); }
-        function utilIsWorkingDay(dayKey) { const wd = utilWeekday(dayKey); return wd !== 5 && wd !== 6; }
+        // ===== بروفايل شيفت لكل موظف: أيام العمل + ساعات اليوم + البريك =====
+        const DEFAULT_WORK_PROFILE = { days: [0, 1, 2, 3, 4], hoursPerDay: 7, breakEnabled: true, breakStart: '12:30', breakEnd: '13:30' };
+        function workProfileOf(u) {
+            const p = (u && u.workProfile && typeof u.workProfile === 'object') ? u.workProfile : {};
+            const days = (Array.isArray(p.days) && p.days.length) ? p.days.map(Number) : DEFAULT_WORK_PROFILE.days.slice();
+            const hours = Number(p.hoursPerDay) > 0 ? Number(p.hoursPerDay) : DEFAULT_WORK_PROFILE.hoursPerDay;
+            const be = (p.breakEnabled === undefined || p.breakEnabled === null) ? DEFAULT_WORK_PROFILE.breakEnabled : !!p.breakEnabled;
+            return { days: days, hoursPerDay: hours, breakEnabled: be,
+                     breakStart: String(p.breakStart || DEFAULT_WORK_PROFILE.breakStart),
+                     breakEnd: String(p.breakEnd || DEFAULT_WORK_PROFILE.breakEnd) };
+        }
+        function profileForUid(uid) {
+            if (!uid) return workProfileOf(currentUserData || {});
+            const u = (allUsers || []).find(x => x && x.id === uid);
+            return workProfileOf(u || currentUserData || {});
+        }
+        function profileIsWorkday(prof, dayKey) { return (prof.days || []).indexOf(utilWeekday(dayKey)) >= 0; }
+        function profileBreakWindow(prof) {
+            const toMin = t => { const b = String(t || '').split(':'); const h = parseInt(b[0], 10), m = parseInt(b[1] || '0', 10); return (isNaN(h) || isNaN(m)) ? null : h * 60 + m; };
+            const a = toMin(prof.breakStart), z = toMin(prof.breakEnd);
+            return { start: a === null ? 750 : a, end: z === null ? 810 : z };
+        }
+        function utilIsWorkingDay(dayKey) { return profileIsWorkday(profileForUid(null), dayKey); }
 
-        function utilUnionBreakMinutes(intervals) {
+        function utilUnionBreakMinutes(intervals, prof) {
             const list = (intervals || []).filter(x => Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > x.start)
                 .sort((a, b) => a.start - b.start);
             const merged = [];
@@ -2993,9 +3018,9 @@
                 if (last && x.start <= last.end) { if (x.end > last.end) last.end = x.end; }
                 else merged.push({ start: x.start, end: x.end });
             });
-            return merged.reduce((sum, m) => sum + breakWindowOverlapMin(m.start, m.end), 0);
+            return merged.reduce((sum, m) => sum + breakWindowOverlapMin(m.start, m.end, prof), 0);
         }
-        function utilDayActual(tasksRaw, dayKey) {
+        function utilDayActual(tasksRaw, dayKey, prof) {
             const rows = dailyRowsAt(tasksRaw || {}, dayKey);
             const intervals = [];
             let untimed = 0;
@@ -3006,18 +3031,19 @@
                 intervals.push({ start: s, end: e });
             });
             const gross = utilUnionMinutes(intervals);
-            const brk = utilUnionBreakMinutes(intervals);
+            const brk = utilUnionBreakMinutes(intervals, prof);
             return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(Math.max(0, gross - brk)), grossMin: Math.round(gross), breakMin: Math.round(brk) };
         }
 
         // المطلوب = عدد أيام العمل × 7 ساعات صافية، من أول الشهر/الأسبوع لحد النهاردة (النهاردة يوم عمل كامل)
-        function utilExpectedMin(dayKey, holidays, leaveDays, hireDate) {
-            if (!utilIsWorkingDay(dayKey)) return 0;
+        function utilExpectedMin(dayKey, holidays, leaveDays, hireDate, uid) {
+            const prof = profileForUid(uid);
+            if (!profileIsWorkday(prof, dayKey)) return 0;
             if (holidays && holidays[dayKey]) return 0;
             if (leaveDays && leaveDays.has(dayKey)) return 0;
             // مفيش ساعات مطلوبة قبل تاريخ التعيين
             if (hireDate && String(dayKey) < String(hireDate).slice(0, 10)) return 0;
-            return UTIL_STD_MIN;
+            return Math.round(prof.hoursPerDay * 60);
         }
         function utilHireDateOf(uid) {
             const u = (allUsers || []).find(x => x && x.id === uid);
@@ -3186,7 +3212,7 @@
             const hire = utilHireDateOf(uid);
             let expected = 0, actual = 0;
             days.forEach(d => {
-                const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire);
+                const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire, uid);
                 if (!ex) return;   // نفس القاعدة: الأيام اللي مش أيام عمل مش داخلة في الحساب
                 actual += utilDayActual(raw, d).actualMin;
                 expected += ex;
@@ -3314,8 +3340,8 @@
                 const tally = (list) => {
                     let actual = 0, expected = 0, untimed = 0, badDays = [], skipped = 0, missingPair = 0, pend = [];
                     list.forEach(d => {
-                        const f = utilDayActual(tasksRaw, d);
-                        const normal = utilExpectedMin(d, src.holidays, src.leaveDays, hire) > 0;
+                        const f = utilDayActual(tasksRaw, d, profileForUid(uid));
+                        const normal = utilExpectedMin(d, src.holidays, src.leaveDays, hire, uid) > 0;
                         const isPending = pendingHol.indexOf(d) >= 0;
                         // يوم إجازة بيتحسب يوم عمل بس لو الإدارة وافقت على الشغل فيه
                         if (!normal && !approvedHol[d]) {
@@ -8355,7 +8381,10 @@
                 const kpiFieldHtml = isAdminEditor
                     ? `<select id="newKpiRole" class="form-control">${kpiRoleOptionsHtml}</select><div class="d-flex justify-content-between align-items-center mt-1 gap-2"><div class="small text-muted">من قايمة مناصب KPI المسجلة.</div><button type="button" class="btn btn-sm btn-outline-primary" onclick="addKpiRoleFromEmployeeFile()"><i class="fas fa-plus"></i> منصب جديد</button></div>`
                     : `<input type="text" class="form-control" value="${esc((kpiRoleList[data.kpiRole] || {}).label || 'غير محدد')}" readonly style="background:#e9ecef"><div class="small text-muted">بيتحدد من الإدارة.</div>`;
-                const payModelOpts = [['kpi', '60% متغير (KPI) + 40% ثابت (انضباط)'], ['fixed', 'راتب ثابت فقط'], ['fixed_commission', 'راتب ثابت + عمولة'], ['fixed_pending', 'راتب ثابت — طريقة حساب المبيعات لسه مش محددة']]
+                const wp = workProfileOf(data);
+        const WP_DAY_LABELS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const wpDaysHtml = WP_DAY_LABELS.map((lab, i) => `<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="wpDay${i}" ${wp.days.indexOf(i) > -1 ? 'checked' : ''}><label class="form-check-label small" for="wpDay${i}">${lab}</label></div>`).join('');
+        const payModelOpts = [['kpi', '60% متغير (KPI) + 40% ثابت (انضباط)'], ['fixed', 'راتب ثابت فقط'], ['fixed_commission', 'راتب ثابت + عمولة'], ['fixed_pending', 'راتب ثابت — طريقة حساب المبيعات لسه مش محددة']]
                     .map(o => '<option value="' + o[0] + '" ' + ((data.payModel || 'kpi') === o[0] ? 'selected' : '') + '>' + esc(o[1]) + '</option>').join('');
                 body.innerHTML = `
                     <div class="text-center mb-3">
@@ -8378,7 +8407,8 @@
                         <div class="col-md-6"><label class="form-label small fw-bold">الأقسام</label>${deptFieldHtml}</div>
                         <div class="col-md-6"><label class="form-label small fw-bold">منصب KPI</label>${kpiFieldHtml}</div>
                     </div>
-                    <h6 class="text-primary bg-light p-2 rounded">بيانات الأجر</h6>
+                    ${isAdminEditor ? `<h6 class="text-primary bg-light p-2 rounded">بروفايل الشيفت</h6><div class="row g-2 mb-3"><div class="col-12"><label class="form-label small fw-bold">أيام العمل</label><div class="d-flex flex-wrap gap-3">${wpDaysHtml}</div><div class="small text-muted">القاعدة العامة: الأحد–الخميس.</div></div><div class="col-md-4"><label class="form-label small fw-bold">ساعات اليوم المطلوبة</label><input type="number" step="0.5" min="1" max="16" id="newHoursPerDay" class="form-control" value="${wp.hoursPerDay}"><div class="small text-muted">الافتراضي 7 ساعات صافي.</div></div><div class="col-md-4"><label class="form-label small fw-bold">البريك</label><div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="newBreakEnabled" ${wp.breakEnabled ? 'checked' : ''}><label class="form-check-label small" for="newBreakEnabled">فيه بريك بيتخصم من الساعات</label></div></div><div class="col-md-2"><label class="form-label small fw-bold">من</label><input type="time" id="newBreakStart" class="form-control" value="${esc(wp.breakStart)}"></div><div class="col-md-2"><label class="form-label small fw-bold">إلى</label><input type="time" id="newBreakEnd" class="form-control" value="${esc(wp.breakEnd)}"></div></div>` : ''}
+        <h6 class="text-primary bg-light p-2 rounded">بيانات الأجر</h6>
                     <div class="row g-2 mb-3">
                         <div class="col-md-4"><label class="form-label small fw-bold">الراتب الأساسي ${isAdminEditor ? '' : '(يُعدّل من الإدارة فقط)'}</label><input type="number" id="newSalary" class="form-control" value="${getSalary(data)}" ${isAdminEditor ? '' : 'readonly disabled'} style="${isAdminEditor ? '' : 'background:#e9ecef; cursor:not-allowed;'}"></div>
                         <div class="col-md-4"><label class="form-label small fw-bold">نموذج الأجر</label><select id="newPayModel" class="form-control">${payModelOpts}</select></div>
@@ -8447,7 +8477,18 @@
                         by: (currentUserData || {}).id || '', byName: (currentUserData || {}).name || '', at: Date.now() });
                 });
                 if (currentUserData.role === 'admin') {
-                    const depSelEl = document.getElementById('newDepartments');
+                    const wpEl = document.getElementById('newHoursPerDay');
+                if (wpEl) {
+                    const wpDays = [0, 1, 2, 3, 4, 5, 6].filter(i => { const el = document.getElementById('wpDay' + i); return el && el.checked; });
+                    upd.workProfile = {
+                        days: wpDays.length ? wpDays : [0, 1, 2, 3, 4],
+                        hoursPerDay: num(wpEl.value) || 7,
+                        breakEnabled: !!((document.getElementById('newBreakEnabled') || {}).checked),
+                        breakStart: ((document.getElementById('newBreakStart') || {}).value || '12:30'),
+                        breakEnd: ((document.getElementById('newBreakEnd') || {}).value || '13:30')
+                    };
+                }
+                const depSelEl = document.getElementById('newDepartments');
                     if (depSelEl) upd.departments = Array.from(depSelEl.selectedOptions || []).map(o => o.value).filter(Boolean);
                     const kpiSelEl = document.getElementById('newKpiRole');
                     if (kpiSelEl) upd.kpiRole = kpiSelEl.value || '';
@@ -8850,7 +8891,7 @@
                     const node = Array.isArray(val) ? val[day] : (val[String(day)] || val[d] || null);
                     if (!node) return;
                     const t = attendanceDayTimes(node);
-                    out[d] = { net: attendanceDayHours(node, d), raw: attendanceDayRawHours(node, d), first: t.first, last: t.last, open: t.open };
+                    out[d] = { net: attendanceDayHours(node, d, profileForUid(uid)), raw: attendanceDayRawHours(node, d), first: t.first, last: t.last, open: t.open };
                 });
             }
             return out;
@@ -8877,10 +8918,10 @@
             let expected = 0, attMin = 0, taskMin = 0, worked = 0, missing = 0, earlyDays = 0, earlyMin = 0;
             const perDay = [];
             days.forEach(d => {
-                const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire);
+                const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire, uid);
                 const rec = att[d] || null;
                 const aMin = rec ? rec.net * 60 : 0;
-                const tMin = utilDayActual(raw, d).actualMin;
+                const tMin = utilDayActual(raw, d, profileForUid(uid)).actualMin;
                 const c = !!closed[d];
                 if (aMin > 0) worked++;
                 if (ex) {
