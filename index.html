@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-21-attrep1">
+    <meta name="mozna-release" content="2026-12-21-attrep2">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -3323,8 +3323,8 @@
                             skipped += f.actualMin;
                             return;
                         }
-                        // اليوم مش بيتحسب غير بحضور وانصراف
-                        if (!closed[d]) { missingPair++; return; }
+                        // المطلوب لكل يوم عمل مستحق، والبصمة مش شرط لحساب اليوم
+                        if (!closed[d]) missingPair++;
                         actual += f.actualMin;
                         expected += UTIL_STD_MIN;
                         untimed += f.untimed;
@@ -8874,7 +8874,7 @@
             try { const t = await db.ref('dailyTasks/' + uid).once('value'); raw = t.val() || {}; } catch (e) { raw = {}; }
             const closed = await utilClosedDays(uid, days);
             const att = await hrsAttendanceMap(uid, days);
-            let expected = 0, attMin = 0, taskMin = 0, utilExp = 0, worked = 0, missing = 0, earlyDays = 0, earlyMin = 0;
+            let expected = 0, attMin = 0, taskMin = 0, worked = 0, missing = 0, earlyDays = 0, earlyMin = 0;
             const perDay = [];
             days.forEach(d => {
                 const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire);
@@ -8884,9 +8884,8 @@
                 const c = !!closed[d];
                 if (aMin > 0) worked++;
                 if (ex) {
-                    expected += ex; attMin += aMin;
+                    expected += ex; attMin += aMin; taskMin += tMin;
                     if (!aMin) missing++;
-                    if (c) { utilExp += ex; taskMin += tMin; }
                 }
                 let early = 0;
                 if (ex && rec && rec.last) {
@@ -8895,7 +8894,7 @@
                 }
                 perDay.push({ d: d, ex: ex, aMin: aMin, rawMin: rec ? rec.raw * 60 : 0, tMin: tMin, closed: c, first: rec ? rec.first : '', last: rec ? rec.last : '', open: rec ? rec.open : false, early: early });
             });
-            return { uid: uid, name: user.name || uid, expected: expected, attMin: attMin, taskMin: taskMin, utilExp: utilExp, worked: worked, missing: missing, earlyDays: earlyDays, earlyMin: earlyMin, perDay: perDay, holidaysMissing: (src.holidaysMissing || []) };
+            return { uid: uid, name: user.name || uid, expected: expected, attMin: attMin, taskMin: taskMin, utilExp: expected, worked: worked, missing: missing, earlyDays: earlyDays, earlyMin: earlyMin, perDay: perDay, holidaysMissing: (src.holidaysMissing || []) };
         }
         async function loadHoursReport() {
             const box = document.getElementById('hoursReportBox');
