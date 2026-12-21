@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-16-leavebal6">
+    <meta name="mozna-release" content="2026-12-21-attrep1">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -634,7 +634,24 @@
     <div class="modal fade" id="dtReportModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5 class="modal-title">تقرير المهام اليومية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>اختر الشهر</label><input type="month" id="dtReportMonth" class="form-control"></div><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="dtSelectAll" onchange="toggleAllDtUsers(this)"><label class="form-check-label" for="dtSelectAll">تحديد الكل</label></div><hr><div id="dtUsersList" style="max-height: 300px; overflow-y: auto;"></div></div><div class="modal-footer"><button class="btn btn-success" onclick="exportMultiUserDailyTasks()"><i class="fas fa-file-excel"></i> تصدير المحدد</button></div></div></div></div>
 
     <!-- Attendance Report Modal -->
-    <div class="modal fade" id="attendanceReportModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title"><i class="fas fa-clock"></i> تقرير الحضور والانصراف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="fw-bold">اختر الموظفين:</label><div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-outline-success" onclick="attReportSelectAll(true)"><i class="fas fa-check-double"></i> تحديد الكل</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="attReportSelectAll(false)"><i class="fas fa-xmark"></i> إلغاء التحديد</button><span class="small text-muted align-self-center" id="reportEmpCount">0 محدد</span></div><select id="reportEmployees" class="form-select" multiple size="8" style="height:auto;" onchange="updateAttReportCount()"></select><small class="text-muted">على الموبايل اضغط على الأسماء واحدة واحدة، أو استخدم «تحديد الكل».</small></div><div class="mb-3"><label class="fw-bold">من تاريخ:</label><input type="date" id="reportStartDate" class="form-control"></div><div class="mb-3"><label class="fw-bold">إلى تاريخ:</label><input type="date" id="reportEndDate" class="form-control"></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="summary" checked id="rtSummary"><label class="form-check-label" for="rtSummary">ملخص شهري (إجمالي ساعات لكل موظف)</label></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="detailed" id="rtDetailed"><label class="form-check-label" for="rtDetailed">تفصيلي (كل جلسة حضور وانصراف)</label></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-success" onclick="generateAttendanceReport()"><i class="fas fa-file-excel"></i> تصدير Excel</button></div></div></div></div>
+    <div class="modal fade" id="attendanceReportModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title"><i class="fas fa-clock"></i> تقرير الحضور والانصراف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="fw-bold">اختر الموظفين:</label><div class="d-flex flex-wrap gap-2 mb-2"><button type="button" class="btn btn-sm btn-outline-success" onclick="attReportSelectAll(true)"><i class="fas fa-check-double"></i> تحديد الكل</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="attReportSelectAll(false)"><i class="fas fa-xmark"></i> إلغاء التحديد</button><span class="small text-muted align-self-center" id="reportEmpCount">0 محدد</span></div><select id="reportEmployees" class="form-select" multiple size="8" style="height:auto;" onchange="updateAttReportCount()"></select><small class="text-muted">على الموبايل اضغط على الأسماء واحدة واحدة، أو استخدم «تحديد الكل».</small></div><div class="mb-3"><label class="fw-bold">من تاريخ:</label><input type="date" id="reportStartDate" class="form-control"></div><div class="mb-3"><label class="fw-bold">إلى تاريخ:</label><input type="date" id="reportEndDate" class="form-control"></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="summary" checked id="rtSummary"><label class="form-check-label" for="rtSummary">ملخص شهري (إجمالي ساعات لكل موظف)</label></div><div class="form-check mb-3"><input class="form-check-input" type="radio" name="reportType" value="detailed" id="rtDetailed"><label class="form-check-label" for="rtDetailed">تفصيلي (كل جلسة حضور وانصراف)</label></div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-success" onclick="generateAttendanceReport()"><i class="fas fa-file-excel"></i> تصدير Excel</button></div></div></div>
+<div class="modal fade" id="hoursReportModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content">
+<div class="modal-header bg-primary text-white"><h5 class="modal-title"><i class="fas fa-hourglass-half"></i> تقرير الساعات والنسب</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body">
+<div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+<div><label class="form-label small fw-bold mb-1">الفترة</label><div class="btn-group d-block" role="group">
+<button type="button" class="btn btn-sm btn-outline-primary" id="hrsBtnDay" onclick="setHrsPeriod('day')">يومي</button>
+<button type="button" class="btn btn-sm btn-outline-primary" id="hrsBtnWeek" onclick="setHrsPeriod('week')">أسبوعي</button>
+<button type="button" class="btn btn-sm btn-outline-primary" id="hrsBtnMonth" onclick="setHrsPeriod('month')">شهري</button>
+</div></div>
+<div id="hrsMonthWrap" class="d-none"><label class="form-label small fw-bold mb-1">الشهر</label><input type="month" id="hrsMonth" class="form-control form-control-sm" onchange="loadHoursReport()"></div>
+<div id="hrsPersonWrap" class="d-none"><label class="form-label small fw-bold mb-1">الموظف</label><select id="hrsPerson" class="form-select form-select-sm" onchange="loadHoursReport()"></select></div>
+</div>
+<div id="hoursReportBox"><div class="text-muted small">بحسب…</div></div>
+<div id="hoursReportNote" class="small text-muted mt-2"></div>
+</div>
+<div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button><button class="btn btn-success" onclick="exportHoursExcel()"><i class="fas fa-file-excel"></i> تحميل Excel</button></div>
+</div></div></div></div>
 
     <!-- Lab Item Edit Modal -->
     <div class="modal fade" id="labEditModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title" id="labEditTitle"><i class="fas fa-edit"></i> تعديل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="labEditBody"></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-primary" onclick="saveLabItemEdit()"><i class="fas fa-save"></i> حفظ التعديلات</button></div></div></div></div>
@@ -2559,16 +2576,54 @@
             if(row.checkInISO) return Date.parse(row.checkInISO);
             return cairoWorkInstant(dayKey,row.checkIn || '');
         }
+        // ساعة البريك الرسمية (12:30–13:30) بتتخصم من أي وجود فعلي جواها،
+        // لأن اليوم 7 ساعات صافي = 8 حضور − ساعة بريك.
+        const BREAK_WINDOW_START = 12 * 60 + 30, BREAK_WINDOW_END = 13 * 60 + 30;
+        function cairoMinuteOfDay(ms){ const p = cairoParts(ms); return Number(p.hour) * 60 + Number(p.minute); }
+        function breakWindowOverlapMin(startMs, endMs){
+            if(!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
+            const a = cairoMinuteOfDay(startMs), b = cairoMinuteOfDay(endMs);
+            if(b < a) return 0;
+            return Math.max(0, Math.min(b, BREAK_WINDOW_END) - Math.max(a, BREAK_WINDOW_START));
+        }
+        function attendanceSessionWindow(row, dayKey){
+            if(!row || typeof row !== 'object') return null;
+            const start = attendanceStart(row, dayKey);
+            let end = Number.isSafeInteger(row.checkOutAt) ? row.checkOutAt : null;
+            if(!Number.isFinite(start) || !end){
+                const a = cairoWorkInstant(dayKey, String(row.checkIn || ''));
+                let b = cairoWorkInstant(dayKey, String(row.checkOut || ''));
+                if(!Number.isFinite(a) || !Number.isFinite(b)) return null;
+                if(b < a) b += 86400000;
+                if(b <= a) return null;
+                return { start: a, end: b };
+            }
+            if(end <= start) return null;
+            return { start: start, end: end };
+        }
         function attendanceHours(row,dayKey,previousDeduction=0){
-            if(!Number.isSafeInteger(row.checkOutAt)) return num(row.duration);
-            const start=attendanceStart(row,dayKey);
-            if(!Number.isFinite(start)) return 0;
-            const breaks=Object.values(row.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-num(b.allowance)):0),0);
-            const old=Number.isSafeInteger(row.checkInAt)?0:num(previousDeduction);
-            return round2(Math.max(0, (row.checkOutAt-start)/3600000 - (breaks+old)/60));
+            const w = attendanceSessionWindow(row, dayKey);
+            if(!w) return num(row.duration);
+            const start = w.start, end = w.end;
+            const win = breakWindowOverlapMin(start, end);
+            const breaks = Object.values(row.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-Math.max(num(b.allowance),breakWindowOverlapMin(b.startAt,b.endAt))):0),0);
+            const old = win > 0 ? 0 : (Number.isSafeInteger(row.checkInAt) ? 0 : num(previousDeduction));
+            return round2(Math.max(0, (end-start)/3600000 - (win + breaks + old)/60));
         }
         function attendanceDayHours(data,key){
-            return num(data?.totalHours)+Object.values(data?.sessions || {}).filter(r=>Number.isSafeInteger(r.checkOutAt)).reduce((s,r)=>s+attendanceHours(r,key,data.breakDeduction),0);
+            const ses = Object.values(data?.sessions || {}).filter(r => r && typeof r === 'object');
+            let total = 0, closed = 0;
+            ses.forEach(r => {
+                const w = attendanceSessionWindow(r, key);
+                if(!w) return;
+                const start = w.start, end = w.end;
+                closed++;
+                const win = breakWindowOverlapMin(start, end);
+                const brk = Object.values(r.breaks || {}).reduce((sum,b)=>sum+(Number.isSafeInteger(b.endAt)?Math.max(0,(b.endAt-b.startAt)/60000-Math.max(num(b.allowance),breakWindowOverlapMin(b.startAt,b.endAt))):0),0);
+                const old = win > 0 ? 0 : (Number.isSafeInteger(r.checkInAt) ? 0 : num(data.breakDeduction));
+                total += Math.max(0, (end-start)/60000 - win - brk - old);
+            });
+            return closed ? round2(total / 60) : 0;
         }
         function attendanceDateKey(month,day){return `${month}-${String(day).padStart(2,'0')}`;}
         function attendanceRefFor(uid,day){return db.ref(`attendance/${uid}/${day.month}/${day.day}`);}
@@ -2899,7 +2954,7 @@
             const month=key.slice(0,7), day=Number(key.slice(-2));
             // فايربيز بيرجع الشهر مصفوفة لما مفاتيح الأيام تبقى متتالية من 1، فالاندكس بيبقى day-1
             const mNode = raw?.[month];
-            const dayNode = Array.isArray(mNode) ? mNode[day-1] : (mNode ? mNode[day] : null);
+            const dayNode = Array.isArray(mNode) ? mNode[day] : (mNode ? (mNode[day] || mNode[key]) : null);
             return [
                 ...Object.values(dayNode || {}).filter(t=>t?.startTime),
                 ...Object.values(raw?.[key] || {}).filter(t=>t?.startTime),
@@ -2929,6 +2984,17 @@
         function utilWeekday(dayKey) { return new Date(dayKey + 'T12:00:00Z').getUTCDay(); }
         function utilIsWorkingDay(dayKey) { const wd = utilWeekday(dayKey); return wd !== 5 && wd !== 6; }
 
+        function utilUnionBreakMinutes(intervals) {
+            const list = (intervals || []).filter(x => Number.isFinite(x.start) && Number.isFinite(x.end) && x.end > x.start)
+                .sort((a, b) => a.start - b.start);
+            const merged = [];
+            list.forEach(x => {
+                const last = merged[merged.length - 1];
+                if (last && x.start <= last.end) { if (x.end > last.end) last.end = x.end; }
+                else merged.push({ start: x.start, end: x.end });
+            });
+            return merged.reduce((sum, m) => sum + breakWindowOverlapMin(m.start, m.end), 0);
+        }
         function utilDayActual(tasksRaw, dayKey) {
             const rows = dailyRowsAt(tasksRaw || {}, dayKey);
             const intervals = [];
@@ -2939,7 +3005,9 @@
                 if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) { untimed++; return; }
                 intervals.push({ start: s, end: e });
             });
-            return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(utilUnionMinutes(intervals)) };
+            const gross = utilUnionMinutes(intervals);
+            const brk = utilUnionBreakMinutes(intervals);
+            return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(Math.max(0, gross - brk)), grossMin: Math.round(gross), breakMin: Math.round(brk) };
         }
 
         // المطلوب = عدد أيام العمل × 7 ساعات صافية، من أول الشهر/الأسبوع لحد النهاردة (النهاردة يوم عمل كامل)
@@ -8528,6 +8596,7 @@
                 <div class="col-md-4 mb-3"><div class="card text-white bg-secondary shadow-sm h-100 quick-link" onclick="exportToExcel('requestsTable', 'تقرير_المشتريات')"><div class="card-body text-center"><i class="fas fa-cart-plus fa-3x mb-2"></i><h5>تقرير المشتريات</h5></div></div></div>
                 <div class="col-md-4 mb-3"><div class="card text-white bg-danger shadow-sm h-100 quick-link" onclick="exportToExcel('missionsTable', 'تقرير_المأموريات')"><div class="card-body text-center"><i class="fas fa-plane-departure fa-3x mb-2"></i><h5>تقرير المأموريات</h5></div></div></div>
                 <div class="col-md-4 mb-3"><div class="card text-white bg-dark shadow-sm h-100 quick-link" onclick="openDailyTasksReportModal()"><div class="card-body text-center"><i class="fas fa-list-check fa-3x mb-2"></i><h5>تقرير المهام اليومية</h5></div></div></div>
+                <div class="col-md-4 mb-3"><div class="card text-white bg-primary shadow-sm h-100 quick-link" onclick="openHoursReportModal()"><div class="card-body text-center"><i class="fas fa-hourglass-half fa-3x mb-2"></i><h5>تقرير الساعات والنسب</h5><div class="small mt-1">حضور + مهام + النسبة — يومي وأسبوعي وشهري</div></div></div></div>
             `;
             document.getElementById('reportsList').innerHTML = html;
         }
@@ -8698,7 +8767,8 @@
                             });
                         });
                     });
-                    if (rows.length) {
+                    if (!rows.length) rows = [{ 'التاريخ': '', 'الحضور': '', 'موقع الحضور': '', 'تحذير الحضور': '', 'الانصراف': '', 'موقع الانصراف': '', 'تحذير الانصراف': '', 'المدة (ساعة)': 0, 'ملاحظة': 'مفيش تسجيل دخول من بداية الشهر' }];
+                    {
                         const ws = XLSX.utils.json_to_sheet(rows);
                         const sheetName = (u.name.substring(0, 28) || 'موظف').replace(/[\\/?*\[\]:]/g, '_');
                         XLSX.utils.book_append_sheet(wb, ws, sheetName);
@@ -8713,6 +8783,205 @@
         }
 
 
+
+
+
+        // ============== تقرير الساعات والنسب (حضور + مهام + النسبة) ==============
+        // القاعدة: اليوم 7 ساعات صافي = 8 حضور − ساعة بريك (12:30–13:30). البريك بيتخصم من أي وجود
+        // جوه النافذة دي، ومن ساعات المهام كمان لو المهمة بتغطيها.
+        let hrsPeriod = 'month', hrsCache = null;
+        function openHoursReportModal() {
+            const sel = document.getElementById('hrsPerson');
+            const isAdmin = !!(currentUserData && currentUserData.role === 'admin');
+            const wrap = document.getElementById('hrsPersonWrap');
+            if (sel) {
+                sel.innerHTML = '';
+                if (isAdmin) {
+                    sel.appendChild(new Option('كل الموظفين', ''));
+                    activeUsers().forEach(u => { if (u.role && u.role !== 'admin') sel.appendChild(new Option(u.name || u.id, u.id)); });
+                }
+                wrap.classList.toggle('d-none', !isAdmin);
+            }
+            const mi = document.getElementById('hrsMonth');
+            if (mi && !mi.value) mi.value = erpDailyTaskDate(new Date()).month;
+            setHrsPeriod('month');
+            showModalSafe(document.getElementById('hoursReportModal'));
+        }
+        function setHrsPeriod(p) {
+            hrsPeriod = p;
+            ['day', 'week', 'month'].forEach(k => {
+                const b = document.getElementById('hrsBtn' + k.charAt(0).toUpperCase() + k.slice(1));
+                if (b) { b.classList.toggle('active', k === p); b.classList.toggle('btn-primary', k === p); b.classList.toggle('btn-outline-primary', k !== p); }
+            });
+            const mw = document.getElementById('hrsMonthWrap');
+            if (mw) mw.classList.toggle('d-none', p !== 'month');
+            loadHoursReport();
+        }
+        function attendanceDayRawHours(data, key) {
+            const ses = Object.values(data?.sessions || {}).filter(r => r && typeof r === 'object');
+            let total = 0, closed = 0;
+            ses.forEach(r => {
+                const w = attendanceSessionWindow(r, key);
+                if (!w) return;
+                closed++; total += (w.end - w.start) / 60000;
+            });
+            return closed ? round2(total / 60) : 0;
+        }
+        function attendanceDayTimes(data) {
+            const ses = Object.values(data?.sessions || {}).filter(r => r && typeof r === 'object');
+            let first = '', last = '', open = false;
+            ses.forEach(r => {
+                const a = attendanceIn(r), z = attendanceOut(r);
+                if (a && (!first || a < first)) first = a;
+                if (z && (!last || z > last)) last = z;
+                if (!z && (r.checkIn || r.checkInAt || r.checkInISO)) open = true;
+            });
+            return { first: first, last: last, open: open };
+        }
+        async function hrsAttendanceMap(uid, days) {
+            const months = [...new Set(days.map(d => d.slice(0, 7)))];
+            const out = {};
+            for (const m of months) {
+                let val = null;
+                try { const s = await db.ref('attendance/' + uid + '/' + m).once('value'); val = s.val(); } catch (e) { val = null; }
+                if (!val) continue;
+                days.filter(d => d.slice(0, 7) === m).forEach(d => {
+                    const day = Number(d.slice(-2));
+                    const node = Array.isArray(val) ? val[day] : (val[String(day)] || val[d] || null);
+                    if (!node) return;
+                    const t = attendanceDayTimes(node);
+                    out[d] = { net: attendanceDayHours(node, d), raw: attendanceDayRawHours(node, d), first: t.first, last: t.last, open: t.open };
+                });
+            }
+            return out;
+        }
+        function shiftEndMinutes(u) {
+            const sh = userShift(u);
+            const b = String(sh.end || '16:00').split(':').map(Number);
+            return (b[0] || 16) * 60 + (b[1] || 0);
+        }
+        function timeToMin(t) {
+            const bits = String(t || '').split(':');
+            const h = parseInt(bits[0], 10), m = parseInt(bits[1], 10);
+            return (isNaN(h) || isNaN(m)) ? null : h * 60 + m;
+        }
+        async function hrsUserFacts(uid, days) {
+            const src = await utilLoadSources(days, uid);
+            const hire = utilHireDateOf(uid);
+            const user = utilUserOf(uid);
+            const shiftEnd = shiftEndMinutes(user);
+            let raw = {};
+            try { const t = await db.ref('dailyTasks/' + uid).once('value'); raw = t.val() || {}; } catch (e) { raw = {}; }
+            const closed = await utilClosedDays(uid, days);
+            const att = await hrsAttendanceMap(uid, days);
+            let expected = 0, attMin = 0, taskMin = 0, utilExp = 0, worked = 0, missing = 0, earlyDays = 0, earlyMin = 0;
+            const perDay = [];
+            days.forEach(d => {
+                const ex = utilExpectedMin(d, src.holidays, src.leaveDays, hire);
+                const rec = att[d] || null;
+                const aMin = rec ? rec.net * 60 : 0;
+                const tMin = utilDayActual(raw, d).actualMin;
+                const c = !!closed[d];
+                if (aMin > 0) worked++;
+                if (ex) {
+                    expected += ex; attMin += aMin;
+                    if (!aMin) missing++;
+                    if (c) { utilExp += ex; taskMin += tMin; }
+                }
+                let early = 0;
+                if (ex && rec && rec.last) {
+                    const lm = timeToMin(rec.last);
+                    if (lm !== null && shiftEnd > lm) { early = shiftEnd - lm; earlyDays++; earlyMin += early; }
+                }
+                perDay.push({ d: d, ex: ex, aMin: aMin, rawMin: rec ? rec.raw * 60 : 0, tMin: tMin, closed: c, first: rec ? rec.first : '', last: rec ? rec.last : '', open: rec ? rec.open : false, early: early });
+            });
+            return { uid: uid, name: user.name || uid, expected: expected, attMin: attMin, taskMin: taskMin, utilExp: utilExp, worked: worked, missing: missing, earlyDays: earlyDays, earlyMin: earlyMin, perDay: perDay, holidaysMissing: (src.holidaysMissing || []) };
+        }
+        async function loadHoursReport() {
+            const box = document.getElementById('hoursReportBox');
+            if (!box || !currentUserData) return;
+            box.innerHTML = '<div class="text-muted small">بحسب…</div>';
+            const noteEl = document.getElementById('hoursReportNote');
+            if (noteEl) noteEl.innerHTML = '';
+            try {
+                const mi = document.getElementById('hrsMonth');
+                const monthKey = (mi && mi.value) || erpDailyTaskDate(new Date()).month;
+                const days = utilDaysFor(hrsPeriod, hrsPeriod === 'month' ? monthKey : null);
+                const sel = document.getElementById('hrsPerson');
+                const only = (sel && sel.value) || null;
+                const isAdmin = !!(currentUserData && currentUserData.role === 'admin');
+                let people = isAdmin ? activeUsers().filter(u => u.role && u.role !== 'admin') : [currentUserData];
+                if (only) people = people.filter(u => u.id === only);
+                if (!people.length) people = [currentUserData];
+                const rows = [];
+                for (const u of people) { rows.push(await hrsUserFacts(u.id, days)); }
+                hrsCache = { days: days, rows: rows, monthKey: monthKey };
+                const pct = (n, d) => d > 0 ? (n / d * 100) : null;
+                const fmtPct = v => v === null ? '—' : v.toFixed(1) + '%';
+                const cls = v => v === null ? 'text-muted' : (v >= 100 ? 'text-success' : (v >= 80 ? 'text-warning' : 'text-danger'));
+                rows.sort((a, b) => ((pct(b.attMin, b.expected) || 0) - (pct(a.attMin, a.expected) || 0)));
+                let html = '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr>'
+                    + '<th>الموظف</th><th>أيام حضور</th><th>خروج قبل نهاية الشيفت</th><th>المطلوب (ساعة)</th><th>ساعات الحضور الصافي</th><th>نسبة الحضور</th><th>ساعات المهام</th><th>نسبة المهام</th></tr></thead><tbody>';
+                rows.forEach(r => {
+                    const ap = pct(r.attMin, r.expected), tp = pct(r.taskMin, r.utilExp);
+                    const earlyTxt = r.earlyDays ? (r.earlyDays + ' يوم / ' + Math.round(r.earlyMin) + ' دقيقة') : '—';
+                    html += '<tr><td>' + esc(r.name) + '</td><td>' + r.worked + '</td><td class="text-danger">' + earlyTxt + '</td><td>' + (r.expected / 60).toFixed(2) + '</td><td>' + (r.attMin / 60).toFixed(2) + '</td>'
+                        + '<td class="fw-bold ' + cls(ap) + '">' + fmtPct(ap) + '</td><td>' + (r.taskMin / 60).toFixed(2) + '</td><td class="fw-bold ' + cls(tp) + '">' + fmtPct(tp) + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+                box.innerHTML = html;
+                const notes = [];
+                notes.push('الساعات بقت صافي: البريك الرسمي 12:30–13:30 بيتخصم من أي وجود جواه، ومن ساعات المهام كمان لو المهمة بتغطيه.');
+                notes.push('المطلوب 7 ساعات لكل يوم عمل (الأحد–الخميس) بعد استبعاد الإجازات الرسمية والإجازات المعتمدة وما قبل تاريخ التعيين.');
+                const noLogin = rows.filter(r => r.worked === 0);
+                if (noLogin.length) notes.push('مفيش تسجيل دخول من بداية الفترة: ' + noLogin.map(r => r.name).join('، ') + ' — قيمهم صفر.');
+                const miss = rows.reduce((s, r) => s + r.missing, 0);
+                if (miss) notes.push(miss + ' يوم عمل من غير حضور مسجل، داخلة في المطلوب ومش داخلة في الحضور.');
+                if (rows.some(r => r.holidaysMissing.length)) notes.push('في سنة مفيهاش إجازات رسمية مسجلة في التقويم، فالمطلوب فيها مش مظبوط.');
+                if (noteEl) noteEl.innerHTML = notes.map(n => '<div>• ' + esc(n) + '</div>').join('');
+            } catch (e) {
+                box.innerHTML = '<div class="alert alert-warning small mb-0">مش قادر أجيب البيانات: ' + esc((e && (e.message || e.code)) || 'خطأ') + '</div>';
+            }
+        }
+        function hrsWeekStart(dk) {
+            const d = new Date(dk + 'T12:00:00Z'); const wd = d.getUTCDay();
+            return new Date(d.getTime() - ((wd - 6 + 7) % 7) * 86400000).toISOString().slice(0, 10);
+        }
+        function exportHoursExcel() {
+            if (!hrsCache || !hrsCache.rows || !hrsCache.rows.length) return toastr.warning('افتح التقرير الأول');
+            const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const dayName = dk => AR_DAYS[new Date(dk + 'T12:00:00Z').getUTCDay()];
+            const wb = XLSX.utils.book_new();
+            const summary = [['الموظف', 'أيام حضور', 'خروج قبل نهاية الشيفت (دقيقة)', 'المطلوب (ساعة)', 'ساعات الحضور الصافي', 'نسبة الحضور %', 'ساعات المهام', 'نسبة المهام %', 'ملاحظة']];
+            hrsCache.rows.forEach(r => {
+                const ap = r.expected > 0 ? (r.attMin / r.expected * 100) : 0;
+                const tp = r.utilExp > 0 ? (r.taskMin / r.utilExp * 100) : 0;
+                summary.push([r.name, r.worked, Math.round(r.earlyMin), +(r.expected / 60).toFixed(2), +(r.attMin / 60).toFixed(2), +ap.toFixed(1), +(r.taskMin / 60).toFixed(2), +tp.toFixed(1), r.worked === 0 ? 'مفيش تسجيل دخول من بداية الشهر' : '']);
+            });
+            const ws0 = XLSX.utils.aoa_to_sheet(summary);
+            ws0['!cols'] = [{ wch: 24 }, { wch: 11 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 30 }];
+            XLSX.utils.book_append_sheet(wb, ws0, 'ملخص الشهر');
+            const used = ['ملخص الشهر'];
+            hrsCache.rows.forEach(r => {
+                const aoa = [['كشف الحضور — ' + r.name], [], ['التاريخ', 'اليوم', 'الحضور', 'الانصراف', 'الساعات الخام', 'ساعات العمل الصافي', 'ملاحظة']];
+                r.perDay.forEach(x => {
+                    const wd = new Date(x.d + 'T12:00:00Z').getUTCDay();
+                    let note = '';
+                    if (!x.first && !x.rawMin) note = (wd === 4 || wd === 5) ? 'راحة أسبوعية — مفيش تسجيل' : 'مفيش تسجيل';
+                    else if (x.open) note = 'مسجل حضور من غير انصراف';
+                    aoa.push([x.d, dayName(x.d), x.first || '', x.last || '', +(x.rawMin / 60).toFixed(2), +(x.aMin / 60).toFixed(2), note]);
+                });
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                ws['!cols'] = [{ wch: 13 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 13 }, { wch: 16 }, { wch: 28 }];
+                let name = String(r.name || 'موظف').replace(/[\\/?*\[\]:]/g, '_').slice(0, 28) || 'موظف';
+                const base = name; let i = 2;
+                while (used.indexOf(name) >= 0) { name = (base + ' ' + i).slice(0, 31); i++; }
+                used.push(name);
+                XLSX.utils.book_append_sheet(wb, ws, name);
+            });
+            XLSX.writeFile(wb, 'Mozna_attendance_' + hrsCache.monthKey + '.xlsx');
+            toastr.success('تم تحميل الملف');
+        }
 
         /* ================= منتقي تاريخ موحّد (شبكة سنين + شهور + أيام) ================= */
         (function () {
