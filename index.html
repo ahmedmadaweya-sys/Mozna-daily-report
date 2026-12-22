@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-22-unionfix">
+    <meta name="mozna-release" content="2026-12-22-dtattach">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -606,7 +606,7 @@
     <div class="modal fade" id="excelImportModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title" id="excelImportTitle">استيراد من إكسل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="excelImportBody"></div><div class="modal-footer" id="excelImportFooter"></div></div></div></div>
     <div class="modal fade" id="taskChatModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white"><h5 class="modal-title" id="taskChatTitle">تفاصيل المهمة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="taskChatInfo" class="mb-3"></div><hr><div class="d-flex justify-content-between align-items-center"><h6 class="mb-0">المرفقات</h6><label class="btn btn-sm btn-outline-primary mb-0"><i class="fas fa-paperclip"></i> إرفاق ملف<input type="file" id="taskFileInput" multiple hidden onchange="uploadTaskFiles(this)"></label></div><div class="small text-muted mt-1" id="taskFilesHint"></div><div id="taskFilesList" class="mt-2"></div><hr><h6>التعليقات</h6><div class="chat-box mb-3" id="taskChatHistory"></div><textarea id="taskChatInput" class="form-control mb-2" placeholder="اكتب «استلمت» أو تفاصيل أو سؤال..."></textarea></div><div class="modal-footer" id="taskChatFooter"></div></div></div></div>
     <div class="modal fade" id="detailsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-white"><h5 class="modal-title" id="detailsModalTitle">التفاصيل</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="detailsModalBody"></div><div class="modal-footer" id="detailsModalFooter"></div></div></div></div>
-    <div class="modal fade" id="dailyTasksModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title"><i class="fas fa-list-check"></i> مهام يومية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>تاريخ اليوم</label><input type="text" id="dtDate" class="form-control" readonly></div><div class="row mb-2"><div class="col-6"><label>من الساعة</label><input type="time" id="dtStart" class="form-control"></div><div class="col-6"><label>إلى الساعة</label><input type="time" id="dtEnd" class="form-control"></div></div><div class="mb-3"><label>تفاصيل المهمة</label><textarea id="dtDetails" class="form-control" rows="2"></textarea></div><button onclick="saveDailyTask()" class="btn btn-success w-100 mb-3"><i class="fas fa-plus"></i> إضافة المهمة</button><hr><h6>المهام المسجلة اليوم:</h6><div id="todayTasksList" class="text-start"></div></div></div></div></div>
+    <div class="modal fade" id="dailyTasksModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-success text-white"><h5 class="modal-title"><i class="fas fa-list-check"></i> مهام يومية</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label>تاريخ اليوم</label><input type="text" id="dtDate" class="form-control" readonly></div><div class="row mb-2"><div class="col-6"><label>من الساعة</label><input type="time" id="dtStart" class="form-control"></div><div class="col-6"><label>إلى الساعة</label><input type="time" id="dtEnd" class="form-control"></div></div><div class="mb-3"><label>تفاصيل المهمة</label><textarea id="dtDetails" class="form-control" rows="2"></textarea></div><div class="mb-3"><div class="d-flex justify-content-between align-items-center"><label class="mb-0">مرفقات المهمة</label><label class="btn btn-sm btn-outline-secondary mb-0"><i class="fas fa-paperclip"></i> إرفاق ملف<input type="file" id="dtFileInput" multiple hidden onchange="stageDailyFiles(this)"></label></div><div class="small text-muted mt-1" id="dtFilesHint">Excel (xlsx/xls) أو PDF أو صورة (jpg/png) أو PowerPoint (pptx/ppt) — بحد أقصى 1 ميجا للملف و5 ملفات للمهمة.</div><div id="dtFilesPending" class="mt-2"></div></div><button onclick="saveDailyTask()" class="btn btn-success w-100 mb-3"><i class="fas fa-plus"></i> إضافة المهمة</button><hr><h6>المهام المسجلة اليوم:</h6><div id="todayTasksList" class="text-start"></div></div></div></div></div>
     
     <!-- HR Employee Profile Modal -->
     <div class="modal fade" id="hrProfileModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-dark text-white"><h5 class="modal-title" id="hrProfileTitle">ملف الموظف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="hrProfileBody"></div></div></div></div>
@@ -2947,21 +2947,25 @@
             if(endAt<=startAt) throw new Error('وقت النهاية لازم يكون بعد وقت البداية.');
             return {startAt,endAt};
         }
-        function verifiedDailyRow(row) {
+        function verifiedDailyRow(row, id) {
             if(!row || !Number.isSafeInteger(row.startAt) || !Number.isSafeInteger(row.endAt) || row.endAt<=row.startAt) return null;
             const start=erpDailyTaskDate(row.startAt), end=erpDailyTaskDate(row.endAt);
             if(start.key!==end.key) return null;
-            return {dateStr:start.key,startTime:cairoTime(row.startAt),endTime:cairoTime(row.endAt),hours:(row.endAt-row.startAt)/3600000,details:row.details};
+            const out={dateStr:start.key,startTime:cairoTime(row.startAt),endTime:cairoTime(row.endAt),hours:(row.endAt-row.startAt)/3600000,details:row.details};
+            if(id) out.id=id;
+            if(row.files) out.files=row.files;
+            return out;
         }
         function dailyRowsAt(raw,key) {
             const month=key.slice(0,7), day=Number(key.slice(-2));
             // فايربيز بيرجع الشهر مصفوفة لما مفاتيح الأيام تبقى متتالية من 1، فالاندكس بيبقى day-1
             const mNode = raw?.[month];
             const dayNode = Array.isArray(mNode) ? mNode[day] : (mNode ? (mNode[day] || mNode[key]) : null);
+            const withId = node => Object.entries(node || {}).filter(([,t])=>t?.startTime).map(([id,t])=>Object.assign({id},t));
             return [
-                ...Object.values(dayNode || {}).filter(t=>t?.startTime),
-                ...Object.values(raw?.[key] || {}).filter(t=>t?.startTime),
-                ...Object.values(raw?._verified || {}).map(verifiedDailyRow).filter(t=>t?.dateStr===key)
+                ...withId(dayNode),
+                ...withId(raw?.[key]),
+                ...Object.entries(raw?._verified || {}).map(([id,row])=>verifiedDailyRow(row,id)).filter(t=>t?.dateStr===key)
             ];
         }
 
@@ -3533,16 +3537,104 @@
             const listener=ref.on('value', snap=>{
                 if(dailyTaskWatchKey!==watchKey) return;
                 const rows=dailyRowsAt(snap.val(),day.key).sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
-                const html=rows.map(t=>`<div class="card mb-2 p-2 bg-light"><b><bdi>${esc(t.startTime)} - ${esc(t.endTime)}</bdi></b><p class="mb-0 small text-break" dir="auto">${esc(t.details || '')}</p></div>`).join('');
+                const html=rows.map(t=>`<div class="card mb-2 p-2 bg-light"><b><bdi>${esc(t.startTime)} - ${esc(t.endTime)}</bdi></b><p class="mb-0 small text-break" dir="auto">${esc(t.details || '')}</p>${dailyTaskFilesHtml(t)}</div>`).join('');
                 ['dailyTasksList','todayTasksList'].forEach(id=>{document.getElementById(id).innerHTML=html || '<p class="text-muted text-center small">لا توجد مهام مسجلة اليوم</p>';});
             });
             dailyTaskWatch={ref,listener};
+        }
+        // ================= مرفقات المهام اليومية =================
+        // مفيش Cloud Storage على المشروع (تفعيله محتاج Blaze)، فالملف بيتخزن base64 في قاعدة البيانات.
+        // الميتاداتا بتتحفظ جوه صف المهمة نفسه: dailyTasks/<uid>/_verified/<taskId>/files
+        // والملف نفسه في dailyTaskFileData/<fileId> عشان قايمة مهام اليوم تفضل خفيفة.
+        const DT_FILE_MAX_BYTES = 1024 * 1024;
+        const DT_FILE_MAX_COUNT = 5;
+        const DT_FILE_EXTS = ['xlsx', 'xls', 'pdf', 'jpg', 'jpeg', 'png', 'pptx', 'ppt'];
+        const DT_FILE_TYPES_AR = 'Excel (xlsx/xls) أو PDF أو صورة (jpg/png) أو PowerPoint (pptx/ppt)';
+        let dailyTaskPendingFiles = [];
+        function dailyFileExt(name) { const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+        function dailyFileSize(b) {
+            const n = Number(b) || 0;
+            if (n >= 1048576) return round2(n / 1048576) + ' ميجا';
+            if (n >= 1024) return Math.round(n / 1024) + ' كيلو';
+            return n + ' بايت';
+        }
+        function dailyTaskFileList(t) {
+            const f = t && t.files;
+            const list = Array.isArray(f) ? f : (f && typeof f === 'object' ? Object.values(f) : []);
+            return list.filter(x => x && x.id);
+        }
+        function dailyTaskFilesHtml(t) {
+            const list = dailyTaskFileList(t);
+            if (!list.length) return '';
+            return '<div class="mt-1 d-flex flex-wrap gap-1">' + list.map(f =>
+                '<button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadDailyTaskFile(\'' + esc(f.id) + '\')" title="فتح أو تحميل المرفق">'
+                + '<i class="fas fa-paperclip"></i> ' + esc(f.name || 'ملف') + ' <span class="text-muted" style="font-size:.7rem">(' + esc(dailyFileSize(f.size)) + ')</span></button>'
+            ).join('') + '</div>';
+        }
+        function renderDailyPendingFiles() {
+            const box = document.getElementById('dtFilesPending');
+            if (!box) return;
+            box.innerHTML = dailyTaskPendingFiles.map((f, i) =>
+                '<div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1">'
+                + '<div class="small text-truncate"><i class="fas fa-paperclip text-muted"></i> ' + esc(f.name) + ' <span class="text-muted">(' + esc(dailyFileSize(f.size)) + ')</span></div>'
+                + '<button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDailyPendingFile(' + i + ')">شيل</button></div>'
+            ).join('');
+        }
+        function stageDailyFiles(input) {
+            const files = Array.from(input.files || []);
+            input.value = '';
+            files.forEach(f => {
+                if (dailyTaskPendingFiles.length >= DT_FILE_MAX_COUNT) { toastr.warning('بحد أقصى ' + DT_FILE_MAX_COUNT + ' ملفات للمهمة'); return; }
+                if (DT_FILE_EXTS.indexOf(dailyFileExt(f.name)) < 0) { toastr.error('نوع الملف مش مسموح: ' + (f.name || '') + ' — المسموح ' + DT_FILE_TYPES_AR); return; }
+                if (f.size > DT_FILE_MAX_BYTES) { toastr.error('الملف أكبر من 1 ميجا: ' + (f.name || '') + ' (' + dailyFileSize(f.size) + ')'); return; }
+                if (dailyTaskPendingFiles.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified)) return;
+                dailyTaskPendingFiles.push(f);
+            });
+            renderDailyPendingFiles();
+        }
+        function removeDailyPendingFile(i) { dailyTaskPendingFiles.splice(i, 1); renderDailyPendingFiles(); }
+        function clearDailyPendingFiles() { dailyTaskPendingFiles = []; renderDailyPendingFiles(); }
+        async function downloadDailyTaskFile(fileId) {
+            try {
+                toastr.info('جاري تحميل الملف…');
+                const snap = await withTimeout(db.ref('dailyTaskFileData/' + fileId).once('value'), 20000, 'dailyTaskFileData');
+                const v = snap ? snap.val() : null;
+                if (!v || !v.b64) return toastr.error('الملف مش موجود');
+                const a = document.createElement('a');
+                a.href = v.b64;
+                a.download = v.name || 'file';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } catch (err) {
+                console.error('[mozna] فشل تحميل مرفق المهمة', err && (err.code || err.message));
+                toastr.error('مشكلة في التحميل: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+            }
+        }
+        // بيرجع الميتاداتا اللي بتتحفظ جوه صف المهمة + اللي اتكتب فعلاً (عشان يتشال لو الصف فشل)
+        async function uploadDailyTaskFiles(uid, files) {
+            const metas = [], written = [];
+            for (const f of files) {
+                try {
+                    const fileId = db.ref('dailyTaskFileData').push().key;
+                    toastr.info('جاري رفع ' + f.name + '…');
+                    const dataUrl = await uploadFile(f);
+                    await db.ref('dailyTaskFileData/' + fileId).set({ b64: dataUrl, name: f.name, mime: f.type || '', size: f.size || 0, by: uid, byName: (currentUserData && currentUserData.name) || '', at: firebase.database.ServerValue.TIMESTAMP });
+                    written.push(fileId);
+                    metas.push({ id: fileId, name: f.name, mime: f.type || '', size: f.size || 0 });
+                } catch (err) {
+                    console.error('[mozna] فشل رفع مرفق المهمة', f && f.name, err && (err.code || err.message));
+                    toastr.error('المهمة هتتسجل، بس الملف «' + (f.name || '') + '» مترفعش: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
+                }
+            }
+            return { metas, written };
         }
         let dailyTaskSaving=false;
         function openDailyTasksModal() {
             if(!currentUserData) return;
             const user=currentUserData.id;
             restoreWorkDraft('daily',dailyDraftFields);
+            clearDailyPendingFiles();
             showModalSafe(document.getElementById('dailyTasksModal'));
             readErpServerTime().then(at=>{if(currentUserData?.id===user) loadDailyTasks(erpDailyTaskDate(at));}).catch(e=>toastr.error(e.message));
         }
@@ -3558,8 +3650,14 @@
                 const dateInput=document.getElementById('dtDate'), shown=dateInput.dataset.day;
                 if(shown!==erpDailyTaskDate(now).key){loadDailyTasks(erpDailyTaskDate(now)); throw new Error(shown>erpDailyTaskDate(now).key?futureWorkError(now):'تاريخ اليوم اتغيّر. راجع التاريخ والوقت واضغط إضافة تاني.');}
                 const time=checkedWorkTimes(shown,startTime,endTime,now);
-                await db.ref(`dailyTasks/${uid}/_verified`).push({...time, details, recordedAt:firebase.database.ServerValue.TIMESTAMP});
-                if(currentUserData?.id===uid){toastr.success('تم إضافة المهمة'); workDraftStore('daily','clear'); dailyDraftFields.forEach(id=>document.getElementById(id).value='');}
+                const staged=dailyTaskPendingFiles.slice();
+                const uploads=staged.length?await uploadDailyTaskFiles(uid,staged):{metas:[],written:[]};
+                if(currentUserData?.id!==uid){for(const id of uploads.written){db.ref('dailyTaskFileData/'+id).remove().catch(()=>{});} return;}
+                const payload={...time, details, recordedAt:firebase.database.ServerValue.TIMESTAMP};
+                if(uploads.metas.length) payload.files=uploads.metas;
+                try { await db.ref(`dailyTasks/${uid}/_verified`).push(payload); }
+                catch(err){ for(const id of uploads.written){db.ref('dailyTaskFileData/'+id).remove().catch(()=>{});} throw err; }
+                if(currentUserData?.id===uid){toastr.success(uploads.metas.length?'تم إضافة المهمة والمرفقات':'تم إضافة المهمة'); workDraftStore('daily','clear'); dailyDraftFields.forEach(id=>document.getElementById(id).value=''); clearDailyPendingFiles();}
             } catch (e) { toastr.error(await workWriteMessage(e,'السيرفر رفض تسجيل الوقت. راجع الوقت وجرّب تاني.')); }
             finally {dailyTaskSaving=false;}
         }
@@ -3869,11 +3967,11 @@
             });
             allRows.push(...Object.values(rawDT._verified || {}).map(verifiedDailyRow).filter(Boolean));
             allRows.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
-            let dtHtml = `<div class="d-flex justify-content-end mb-2"><button class="btn btn-success btn-sm me-2" onclick="exportUserDailyTasksExcel('${userId}')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-danger btn-sm" onclick="exportUserDailyTasksPDF('${userId}')"><i class="fas fa-file-pdf"></i> PDF</button></div><table class="table table-bordered"><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>التفاصيل</th></tr></thead><tbody>`;
+            let dtHtml = `<div class="d-flex justify-content-end mb-2"><button class="btn btn-success btn-sm me-2" onclick="exportUserDailyTasksExcel('${userId}')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-danger btn-sm" onclick="exportUserDailyTasksPDF('${userId}')"><i class="fas fa-file-pdf"></i> PDF</button></div><table class="table table-bordered"><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>التفاصيل</th><th>مرفقات</th></tr></thead><tbody>`;
             allRows.forEach(r => {
-                dtHtml += `<tr><td>${esc(r.dateStr)}</td><td>${esc(r.startTime)}</td><td>${esc(r.endTime)}</td><td>${esc(r.details || '')}</td></tr>`;
+                dtHtml += `<tr><td>${esc(r.dateStr)}</td><td>${esc(r.startTime)}</td><td>${esc(r.endTime)}</td><td>${esc(r.details || '')}</td><td>${dailyTaskFilesHtml(r)||'<span class="text-muted">—</span>'}</td></tr>`;
             });
-            if (allRows.length === 0) dtHtml += `<tr><td colspan="4" class="text-center text-muted">لا توجد مهام مسجلة</td></tr>`;
+            if (allRows.length === 0) dtHtml += `<tr><td colspan="5" class="text-center text-muted">لا توجد مهام مسجلة</td></tr>`;
             dtHtml += '</tbody></table>';
             document.getElementById('hrDailyTasks').innerHTML = dtHtml;
 
