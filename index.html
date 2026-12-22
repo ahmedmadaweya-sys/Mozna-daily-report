@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-21-attrep3">
+    <meta name="mozna-release" content="2026-12-22-payrollfix">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -3023,16 +3023,17 @@
         function utilDayActual(tasksRaw, dayKey, prof) {
             const rows = dailyRowsAt(tasksRaw || {}, dayKey);
             const intervals = [];
-            let untimed = 0;
+            let untimed = 0, reversed = 0, missingTime = 0;
             rows.forEach(r => {
                 const s = cairoWorkInstant(dayKey, String(r.startTime || ''));
                 const e = cairoWorkInstant(dayKey, String(r.endTime || ''));
-                if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) { untimed++; return; }
+                if (!Number.isFinite(s) || !Number.isFinite(e)) { untimed++; missingTime++; return; }
+                if (e <= s) { untimed++; reversed++; return; }
                 intervals.push({ start: s, end: e });
             });
             const gross = utilUnionMinutes(intervals);
             const brk = utilUnionBreakMinutes(intervals, prof);
-            return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, actualMin: Math.round(Math.max(0, gross - brk)), grossMin: Math.round(gross), breakMin: Math.round(brk) };
+            return { key: dayKey, tasks: rows.length, timed: intervals.length, untimed, reversed, missingTime, actualMin: Math.round(Math.max(0, gross - brk)), grossMin: Math.round(gross), breakMin: Math.round(brk) };
         }
 
         // المطلوب = عدد أيام العمل × 7 ساعات صافية، من أول الشهر/الأسبوع لحد النهاردة (النهاردة يوم عمل كامل)
@@ -3307,10 +3308,15 @@
             if (src.holidaysMissing && src.holidaysMissing.length) notes.push('<span class="text-danger">مفيش إجازات رسمية مسجلة في التقويم لسنة ' + esc(src.holidaysMissing.join(' و ')) + '، فالنسب دي مش مظبوطة. ضيفها من شاشة التقويم.</span>');
             else if (src.holidaysFallback && src.holidaysFallback.length) notes.push('<span class="text-muted">التقويم مفيهوش إجازات رسمية لسنة ' + esc(src.holidaysFallback.join(' و ')) + '، فبحسب بلستة إجازات مصر الرسمية المدمجة. ضيفها من شاشة التقويم لو عندك اختلاف.</span>');
             if (!leavesLoaded) notes.push('<span class="text-danger">سجلات الإجازات لسه ما وصلتش، فالنسب مش مظبوطة.</span>');
-            if (targets.untimed) {
-                const badDays = (targets.badDays || []);
-                notes.push('<span class="text-warning">' + esc(targets.untimed) + ' مهمة من غير وقت بداية أو نهاية، مش محسوبة'
-                    + (badDays.length ? ' (أيام: ' + esc(badDays.join('، ')) + ')' : '') + ' — صلّح وقتها عشان تتحسب.</span>');
+            if (targets.reversed) {
+                const revDays = (targets.revDays || []);
+                notes.push('<span class="text-warning">' + esc(targets.reversed) + ' مهمة وقت نهايتها قبل وقت بدايتها، مش محسوبة'
+                    + (revDays.length ? ' (أيام: ' + esc(revDays.join('، ')) + ')' : '') + ' — صلّح وقتها عشان تتحسب.</span>');
+            }
+            if (targets.missingTime) {
+                const missDays = (targets.missDays || []);
+                notes.push('<span class="text-warning">' + esc(targets.missingTime) + ' مهمة ناقصة وقت بداية أو نهاية، مش محسوبة'
+                    + (missDays.length ? ' (أيام: ' + esc(missDays.join('، ')) + ')' : '') + ' — صلّح وقتها عشان تتحسب.</span>');
             }
             if (targets.pendingDays && targets.pendingDays.length) notes.push('<span class="text-warning">شغل يوم إجازة (' + esc(targets.pendingDays.join('، ')) + ') مستني موافقة الإدارة، ومش محسوب لحد ما يتوافق عليه.</span>');
             if (targets.missingPair) notes.push('<span class="text-muted">' + esc(targets.missingPair) + ' يوم من غير حضور وانصراف مسجلين، مش داخل في الحساب.</span>');
@@ -3339,6 +3345,7 @@
                     .map(r => String(r.date || '').slice(0, 10));
                 const tally = (list) => {
                     let actual = 0, expected = 0, untimed = 0, badDays = [], skipped = 0, missingPair = 0, pend = [];
+                    let reversed = 0, missingTime = 0, revDays = [], missDays = [];
                     list.forEach(d => {
                         const f = utilDayActual(tasksRaw, d, profileForUid(uid));
                         const normal = utilExpectedMin(d, src.holidays, src.leaveDays, hire, uid) > 0;
@@ -3355,14 +3362,17 @@
                         expected += UTIL_STD_MIN;
                         untimed += f.untimed;
                         if (f.untimed) badDays.push(d.slice(-2) + '/' + d.slice(5, 7));
+                        if (f.reversed) { reversed += f.reversed; revDays.push(d.slice(-2) + '/' + d.slice(5, 7)); }
+                        if (f.missingTime) { missingTime += f.missingTime; missDays.push(d.slice(-2) + '/' + d.slice(5, 7)); }
                     });
-                    return { actual, expected, untimed, badDays, skipped, missingPair, pend };
+                    return { actual, expected, untimed, badDays, reversed, missingTime, revDays, missDays, skipped, missingPair, pend };
                 };
                 const t = tally([today.key]), w = tally(weekDays), m = tally(monthDays);
                 const pct = (x) => (x.expected > 0 ? (x.actual / x.expected) * 100 : null);
                 utilRender({
                     todayPct: pct(t), weekPct: pct(w), monthPct: pct(m),
                     untimed: m.untimed, badDays: m.badDays,
+                    reversed: m.reversed, missingTime: m.missingTime, revDays: m.revDays, missDays: m.missDays,
                     noDays: (m.expected === 0),
                     missingPair: m.missingPair, pendingDays: m.pend
                 }, user, src);
@@ -4918,7 +4928,16 @@
                 if (wd !== 5 && wd !== 6 && !allYearHolidays[ds]) leaveWorkingDays++;
             });
 
-            const expectedHours = Math.max(0, actualWorkingDays - leaveWorkingDays) * shiftHours(user);
+            // المطلوب = ٧ ساعات لكل يوم عمل مستحق، بنفس منطق كارت «حصيلة وقتك»:
+            // أيام الشيفت بتاع الموظف، ناقص الإجازات الرسمية والإجازات المعتمدة، ومفيش مطلوب قبل تاريخ التعيين
+            const leaveDaysSet = new Set();
+            approvedLeaveDays.forEach(d => leaveDaysSet.add(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`));
+            let expectedMinutes = 0;
+            for (let i = 1; i <= lastDayToCount; i++) {
+                const expDayKey = `${y}-${String(m).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                if (utilExpectedMin(expDayKey, allYearHolidays, leaveDaysSet, user.hireDate || '', userId) > 0) expectedMinutes += UTIL_STD_MIN;
+            }
+            const expectedHours = round2(expectedMinutes / 60);
             const hourlyRate = expectedHours > 0 ? baseSalary / expectedHours : 0; 
 
             const monthYearStr = `${y}-${String(m).padStart(2,'0')}`;
@@ -4928,15 +4947,20 @@
             // يدعم الشكل القديم والجديد للمهام اليومية
             const userDT = await loadUserDailyTasksForMonth(userId, y, m);
             
-            let actualWorkHours = 0;
+            // أي مهمة ناقصة وقت أو وقت نهايتها ≤ بدايتها بتترمي وتتعدّ في عدّاد «مش محسوبة»،
+            // ومش بتنقص من الإجمالي (نفس قاعدة كارت «حصيلة وقتك»)
+            let actualWorkHours = 0, uncountedTasks = 0;
             Object.values(userDT).forEach(dayTasksArr => {
                 (dayTasksArr || []).forEach(t => {
-                    if (!t.startTime || !t.endTime) return;
+                    if (!t.startTime || !t.endTime) { uncountedTasks++; return; }
                     const [sh, sm] = t.startTime.split(':').map(Number);
                     const [eh, em] = t.endTime.split(':').map(Number);
-                    actualWorkHours += Number.isFinite(t.hours) ? t.hours : ((eh + em/60) - (sh + sm/60));
+                    const sMin = sh * 60 + (sm || 0), eMin = eh * 60 + (em || 0);
+                    if (!Number.isFinite(sMin) || !Number.isFinite(eMin) || eMin <= sMin) { uncountedTasks++; return; }
+                    actualWorkHours += (Number.isFinite(t.hours) && t.hours > 0) ? t.hours : ((eMin - sMin) / 60);
                 });
             });
+            actualWorkHours = round2(actualWorkHours);
 
             const ratio = expectedHours > 0 ? actualWorkHours / expectedHours : 0;
             const passed80Rule = ratio >= 0.8;
@@ -5058,7 +5082,7 @@
                     commissionTarget: commissionInfo.target, commissionLines: commissionInfo.lines,
                     commissionSource: commissionInfo.source, methodPending: isPending,
                     penaltyDays, penaltyReason, penaltyAmount, dailyRate, dayDivisor,
-                    hourlyRate, expectedHours, actualWorkHours, passed80Rule,
+                    hourlyRate, expectedHours, actualWorkHours, passed80Rule, uncountedTasks,
                     hoursRate, hoursProposal, hoursApplied,
                     lateDays, absentDays, attendedDays, leaveDays: approvedLeaveDays.size,
                     attendancePct, punctualityPct, discScores: {}, disciplineScore: 0, discAssumed: false,
@@ -5094,7 +5118,7 @@
                 penaltyDays, penaltyReason, penaltyAmount, dailyRate, dayDivisor,
                 hoursRate, hoursProposal, hoursApplied, ...hoursInfo,
                 rewardAmount, rewardReason, allowanceAmount, allowanceReason, invoiceBase, invoiceCount, salesFromInvoices: false,
-                baseSalary, hourlyRate, expectedHours, actualWorkHours, passed80Rule,
+                baseSalary, hourlyRate, expectedHours, actualWorkHours, passed80Rule, uncountedTasks,
                 lateDays, absentDays, attendedDays, leaveDays: approvedLeaveDays.size,
                 attendancePct, punctualityPct, discScores, disciplineScore, discAssumed,
                 kpiScore, kpiSource, kpiMissing, kpiRoleLabel: roleDef ? roleDef.label : '',
