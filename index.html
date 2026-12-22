@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-22-payrollfix">
+    <meta name="mozna-release" content="2026-12-22-ampmfix">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -3020,11 +3020,31 @@
             });
             return merged.reduce((sum, m) => sum + breakWindowOverlapMin(m.start, m.end, prof), 0);
         }
+        // ===== قراءة الأوقات القديمة (12 ساعة بدون AM/PM) =====
+        // القاعدة (قرار أحمد 22 ديسمبر 2026): لو وقت البداية صباحي (قبل 12:00) ووقت النهاية قبل 12:00 وقبل البداية،
+        // يبقى النهاية بعد الضهر: بنزود 12 ساعة. مثال: 08:00 → 03:12 تتحسب 08:00 → 15:12.
+        // قاعدة ثابتة: الصفوف اللي بدايتها بعد الضهر ونهايتها قبلها (زي 7/12 و2/12 عند د.مني) مبتتحولش ومبتتحسبش خالص،
+        // وبتتعدّ أيام خصم — مفيش أي تعديل على الداتا نفسها، التحويل في القراءة بس.
+        function legacyTimePair(row) {
+            if (!row || typeof row !== 'object') return row;
+            const s = String(row.startTime || ''), e = String(row.endTime || '');
+            if (!s || !e) return row;
+            const toMin = t => { const b = t.split(':'); const h = parseInt(b[0], 10), m = parseInt(b[1] || '0', 10); return (isNaN(h) || isNaN(m)) ? null : h * 60 + m; };
+            const sm = toMin(s), em = toMin(e);
+            if (sm === null || em === null) return row;
+            if (sm < 12 * 60 && em < 12 * 60 && em < sm) {
+                const shifted = em + 12 * 60;
+                const hh = String(Math.floor(shifted / 60)).padStart(2, '0'), mm = String(shifted % 60).padStart(2, '0');
+                return Object.assign({}, row, { endTime: hh + ':' + mm, legacyPmShift: true });
+            }
+            return row;
+        }
         function utilDayActual(tasksRaw, dayKey, prof) {
             const rows = dailyRowsAt(tasksRaw || {}, dayKey);
             const intervals = [];
             let untimed = 0, reversed = 0, missingTime = 0;
-            rows.forEach(r => {
+            rows.forEach(r0 => {
+                const r = legacyTimePair(r0);
                 const s = cairoWorkInstant(dayKey, String(r.startTime || ''));
                 const e = cairoWorkInstant(dayKey, String(r.endTime || ''));
                 if (!Number.isFinite(s) || !Number.isFinite(e)) { untimed++; missingTime++; return; }
@@ -4951,7 +4971,8 @@
             // ومش بتنقص من الإجمالي (نفس قاعدة كارت «حصيلة وقتك»)
             let actualWorkHours = 0, uncountedTasks = 0;
             Object.values(userDT).forEach(dayTasksArr => {
-                (dayTasksArr || []).forEach(t => {
+                (dayTasksArr || []).forEach(t0 => {
+                    const t = legacyTimePair(t0);
                     if (!t.startTime || !t.endTime) { uncountedTasks++; return; }
                     const [sh, sm] = t.startTime.split(':').map(Number);
                     const [eh, em] = t.endTime.split(':').map(Number);
