@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-22-ampmfix">
+    <meta name="mozna-release" content="2026-12-22-unionfix">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -4964,24 +4964,18 @@
             const attSnap = await db.ref(`attendance/${userId}/${monthYearStr}`).once('value');
             const monthlyAtt = attSnap.val() || {};
             
-            // يدعم الشكل القديم والجديد للمهام اليومية
-            const userDT = await loadUserDailyTasksForMonth(userId, y, m);
-            
-            // أي مهمة ناقصة وقت أو وقت نهايتها ≤ بدايتها بتترمي وتتعدّ في عدّاد «مش محسوبة»،
-            // ومش بتنقص من الإجمالي (نفس قاعدة كارت «حصيلة وقتك»)
+            // الفعلي = اتحاد فترات مهام كل يوم (المتداخل والمكرر بيتحسب مرة واحدة) ناقص تقاطع الاتحاد مع البريك الرسمي،
+            // بنفس دالة الكارت بالظبط (utilDayActual) — عشان المسارين يطلعوا نفس رقم اليوم.
+            // أي مهمة ناقصة وقت أو وقت نهايتها ≤ بدايتها بتترمي وتتعدّ في عدّاد «مش محسوبة»، ومش بتنقص من الإجمالي.
+            let rawDailyTasks = {};
+            try { const rawSnap = await db.ref('dailyTasks/' + userId).once('value'); rawDailyTasks = rawSnap.val() || {}; } catch (e) { rawDailyTasks = {}; }
             let actualWorkHours = 0, uncountedTasks = 0;
-            Object.values(userDT).forEach(dayTasksArr => {
-                (dayTasksArr || []).forEach(t0 => {
-                    const t = legacyTimePair(t0);
-                    if (!t.startTime || !t.endTime) { uncountedTasks++; return; }
-                    const [sh, sm] = t.startTime.split(':').map(Number);
-                    const [eh, em] = t.endTime.split(':').map(Number);
-                    const sMin = sh * 60 + (sm || 0), eMin = eh * 60 + (em || 0);
-                    if (!Number.isFinite(sMin) || !Number.isFinite(eMin) || eMin <= sMin) { uncountedTasks++; return; }
-                    actualWorkHours += (Number.isFinite(t.hours) && t.hours > 0) ? t.hours : ((eMin - sMin) / 60);
-                });
+            utilDaysFor('month', monthYearStr).forEach(dk => {
+                const f = utilDayActual(rawDailyTasks, dk, profileForUid(userId));
+                actualWorkHours += f.actualMin;
+                uncountedTasks += (f.reversed || 0) + (f.missingTime || 0);
             });
-            actualWorkHours = round2(actualWorkHours);
+            actualWorkHours = round2(actualWorkHours / 60);
 
             const ratio = expectedHours > 0 ? actualWorkHours / expectedHours : 0;
             const passed80Rule = ratio >= 0.8;
