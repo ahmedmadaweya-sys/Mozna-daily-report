@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الإدارة المتكامل ERP - مزنة</title>
     <meta name="theme-color" content="#0c5424">
-    <meta name="mozna-release" content="2026-12-22-dtattach">
+    <meta name="mozna-release" content="2026-12-22-dtattach2">
     <link rel="icon" href="./favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
     <link rel="icon" href="./10-mozna-favicon-16.png" type="image/png" sizes="16x16">
     <link rel="icon" href="./11-mozna-favicon-32.png" type="image/png" sizes="32x32">
@@ -2953,7 +2953,6 @@
             if(start.key!==end.key) return null;
             const out={dateStr:start.key,startTime:cairoTime(row.startAt),endTime:cairoTime(row.endAt),hours:(row.endAt-row.startAt)/3600000,details:row.details};
             if(id) out.id=id;
-            if(row.files) out.files=row.files;
             return out;
         }
         function dailyRowsAt(raw,key) {
@@ -3537,20 +3536,26 @@
             const listener=ref.on('value', snap=>{
                 if(dailyTaskWatchKey!==watchKey) return;
                 const rows=dailyRowsAt(snap.val(),day.key).sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
-                const html=rows.map(t=>`<div class="card mb-2 p-2 bg-light"><b><bdi>${esc(t.startTime)} - ${esc(t.endTime)}</bdi></b><p class="mb-0 small text-break" dir="auto">${esc(t.details || '')}</p>${dailyTaskFilesHtml(t)}</div>`).join('');
-                ['dailyTasksList','todayTasksList'].forEach(id=>{document.getElementById(id).innerHTML=html || '<p class="text-muted text-center small">لا توجد مهام مسجلة اليوم</p>';});
+                const paint=()=>{
+                    const html=rows.map(t=>`<div class="card mb-2 p-2 bg-light"><b><bdi>${esc(t.startTime)} - ${esc(t.endTime)}</bdi></b><p class="mb-0 small text-break" dir="auto">${esc(t.details || '')}</p>${dailyTaskFilesHtml(dailyFilesOf(dailyFilesIndex,t.id),uid)}</div>`).join('');
+                    ['dailyTasksList','todayTasksList'].forEach(id=>{const el=document.getElementById(id); if(el) el.innerHTML=html || '<p class="text-muted text-center small">لا توجد مهام مسجلة اليوم</p>';});
+                };
+                paint();
+                loadDailyFilesIndex(uid, rows.map(r=>r.id)).then(idx=>{ if(dailyTaskWatchKey!==watchKey) return; dailyFilesIndex=idx||{}; paint(); });
             });
             dailyTaskWatch={ref,listener};
         }
         // ================= مرفقات المهام اليومية =================
         // مفيش Cloud Storage على المشروع (تفعيله محتاج Blaze)، فالملف بيتخزن base64 في قاعدة البيانات.
-        // الميتاداتا بتتحفظ جوه صف المهمة نفسه: dailyTasks/<uid>/_verified/<taskId>/files
-        // والملف نفسه في dailyTaskFileData/<fileId> عشان قايمة مهام اليوم تفضل خفيفة.
+        // الملف نفسه: dailyTaskFileData/<uid>/<fileId> — مقفول على صاحبه والأدمن في قواعد القاعدة.
+        // الميتاداتا: dailyTaskFiles/<uid>/<taskId>/<fileId> — اسم وحجم ونوع بس.
+        // صف المهمة نفسه مش بيتغير شكله، عشان تسجيل الوقت يفضل زي ما هو.
         const DT_FILE_MAX_BYTES = 1024 * 1024;
         const DT_FILE_MAX_COUNT = 5;
         const DT_FILE_EXTS = ['xlsx', 'xls', 'pdf', 'jpg', 'jpeg', 'png', 'pptx', 'ppt'];
         const DT_FILE_TYPES_AR = 'Excel (xlsx/xls) أو PDF أو صورة (jpg/png) أو PowerPoint (pptx/ppt)';
         let dailyTaskPendingFiles = [];
+        let dailyFilesIndex = {};
         function dailyFileExt(name) { const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
         function dailyFileSize(b) {
             const n = Number(b) || 0;
@@ -3558,16 +3563,18 @@
             if (n >= 1024) return Math.round(n / 1024) + ' كيلو';
             return n + ' بايت';
         }
-        function dailyTaskFileList(t) {
-            const f = t && t.files;
-            const list = Array.isArray(f) ? f : (f && typeof f === 'object' ? Object.values(f) : []);
-            return list.filter(x => x && x.id);
+        function dailyFilesOf(index, taskId) {
+            const v = (index && taskId) ? index[taskId] : null;
+            if (!v) return [];
+            const list = Array.isArray(v) ? v : Object.values(v);
+            return list.filter(x => x && x.id).map(x => ({ id: x.id, name: x.name, size: x.size }));
         }
-        function dailyTaskFilesHtml(t) {
-            const list = dailyTaskFileList(t);
+        function dailyTaskFilesHtml(files, ownerUid) {
+            const list = (files || []).filter(f => f && f.id);
             if (!list.length) return '';
+            const own = esc(ownerUid || (currentUserData && currentUserData.id) || '');
             return '<div class="mt-1 d-flex flex-wrap gap-1">' + list.map(f =>
-                '<button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadDailyTaskFile(\'' + esc(f.id) + '\')" title="فتح أو تحميل المرفق">'
+                '<button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadDailyTaskFile(\'' + esc(f.id) + '\',\'' + own + '\')" title="فتح أو تحميل المرفق">'
                 + '<i class="fas fa-paperclip"></i> ' + esc(f.name || 'ملف') + ' <span class="text-muted" style="font-size:.7rem">(' + esc(dailyFileSize(f.size)) + ')</span></button>'
             ).join('') + '</div>';
         }
@@ -3594,12 +3601,26 @@
         }
         function removeDailyPendingFile(i) { dailyTaskPendingFiles.splice(i, 1); renderDailyPendingFiles(); }
         function clearDailyPendingFiles() { dailyTaskPendingFiles = []; renderDailyPendingFiles(); }
-        async function downloadDailyTaskFile(fileId) {
+        // ميتاداتا المرفقات لصفوف اليوم بس (قراءة صغيرة محدودة، مش النود كله)
+        async function loadDailyFilesIndex(uid, taskIds) {
+            const ids = (taskIds || []).filter(Boolean);
+            const out = {};
+            await Promise.all(ids.map(async id => {
+                try {
+                    const snap = await withTimeout(db.ref('dailyTaskFiles/' + uid + '/' + id).once('value'), 8000, 'dailyTaskFiles');
+                    const v = snap ? snap.val() : null;
+                    if (v) out[id] = v;
+                } catch (err) { console.warn('[mozna] فشل تحميل مرفقات مهمة', id, err && (err.code || err.message)); }
+            }));
+            return out;
+        }
+        async function downloadDailyTaskFile(fileId, ownerUid) {
             try {
                 toastr.info('جاري تحميل الملف…');
-                const snap = await withTimeout(db.ref('dailyTaskFileData/' + fileId).once('value'), 20000, 'dailyTaskFileData');
+                const uid = ownerUid || (currentUserData && currentUserData.id) || '';
+                const snap = await withTimeout(db.ref('dailyTaskFileData/' + uid + '/' + fileId).once('value'), 20000, 'dailyTaskFileData');
                 const v = snap ? snap.val() : null;
-                if (!v || !v.b64) return toastr.error('الملف مش موجود');
+                if (!v || !v.b64) return toastr.error('الملف مش موجود أو مش مسموح لك تشوفه');
                 const a = document.createElement('a');
                 a.href = v.b64;
                 a.download = v.name || 'file';
@@ -3611,17 +3632,20 @@
                 toastr.error('مشكلة في التحميل: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
             }
         }
-        // بيرجع الميتاداتا اللي بتتحفظ جوه صف المهمة + اللي اتكتب فعلاً (عشان يتشال لو الصف فشل)
-        async function uploadDailyTaskFiles(uid, files) {
+        // بيرفع الملفات وبيرجع اللي اتكتب فعلاً (عشان يتشال لو صف المهمة فشل)
+        async function uploadDailyTaskFiles(uid, taskId, files) {
             const metas = [], written = [];
             for (const f of files) {
                 try {
-                    const fileId = db.ref('dailyTaskFileData').push().key;
+                    const fileId = db.ref('dailyTaskFileData/' + uid).push().key;
                     toastr.info('جاري رفع ' + f.name + '…');
                     const dataUrl = await uploadFile(f);
-                    await db.ref('dailyTaskFileData/' + fileId).set({ b64: dataUrl, name: f.name, mime: f.type || '', size: f.size || 0, by: uid, byName: (currentUserData && currentUserData.name) || '', at: firebase.database.ServerValue.TIMESTAMP });
-                    written.push(fileId);
-                    metas.push({ id: fileId, name: f.name, mime: f.type || '', size: f.size || 0 });
+                    const blobPath = 'dailyTaskFileData/' + uid + '/' + fileId;
+                    const metaPath = 'dailyTaskFiles/' + uid + '/' + taskId + '/' + fileId;
+                    await db.ref(blobPath).set({ b64: dataUrl, name: f.name, mime: f.type || '', size: f.size || 0, uid: uid, by: uid, byName: (currentUserData && currentUserData.name) || '', at: firebase.database.ServerValue.TIMESTAMP });
+                    await db.ref(metaPath).set({ id: fileId, name: f.name, mime: f.type || '', size: f.size || 0, uid: uid, by: uid, at: firebase.database.ServerValue.TIMESTAMP });
+                    written.push({ blob: blobPath, meta: metaPath });
+                    metas.push({ id: fileId, name: f.name, size: f.size || 0 });
                 } catch (err) {
                     console.error('[mozna] فشل رفع مرفق المهمة', f && f.name, err && (err.code || err.message));
                     toastr.error('المهمة هتتسجل، بس الملف «' + (f.name || '') + '» مترفعش: ' + ((err && (err.code || err.message)) || 'خطأ غير معروف'));
@@ -3634,7 +3658,7 @@
             if(!currentUserData) return;
             const user=currentUserData.id;
             restoreWorkDraft('daily',dailyDraftFields);
-            clearDailyPendingFiles();
+            clearDailyPendingFiles(); dailyFilesIndex={};
             showModalSafe(document.getElementById('dailyTasksModal'));
             readErpServerTime().then(at=>{if(currentUserData?.id===user) loadDailyTasks(erpDailyTaskDate(at));}).catch(e=>toastr.error(e.message));
         }
@@ -3651,12 +3675,12 @@
                 if(shown!==erpDailyTaskDate(now).key){loadDailyTasks(erpDailyTaskDate(now)); throw new Error(shown>erpDailyTaskDate(now).key?futureWorkError(now):'تاريخ اليوم اتغيّر. راجع التاريخ والوقت واضغط إضافة تاني.');}
                 const time=checkedWorkTimes(shown,startTime,endTime,now);
                 const staged=dailyTaskPendingFiles.slice();
-                const uploads=staged.length?await uploadDailyTaskFiles(uid,staged):{metas:[],written:[]};
-                if(currentUserData?.id!==uid){for(const id of uploads.written){db.ref('dailyTaskFileData/'+id).remove().catch(()=>{});} return;}
-                const payload={...time, details, recordedAt:firebase.database.ServerValue.TIMESTAMP};
-                if(uploads.metas.length) payload.files=uploads.metas;
-                try { await db.ref(`dailyTasks/${uid}/_verified`).push(payload); }
-                catch(err){ for(const id of uploads.written){db.ref('dailyTaskFileData/'+id).remove().catch(()=>{});} throw err; }
+                const rowRef=db.ref(`dailyTasks/${uid}/_verified`).push();
+                const uploads=staged.length?await uploadDailyTaskFiles(uid,rowRef.key,staged):{metas:[],written:[]};
+                const dropUploads=()=>{for(const w of uploads.written){db.ref(w.blob).remove().catch(()=>{});db.ref(w.meta).remove().catch(()=>{});}};
+                if(currentUserData?.id!==uid){dropUploads(); return;}
+                try { await rowRef.set({...time, details, recordedAt:firebase.database.ServerValue.TIMESTAMP}); }
+                catch(err){ dropUploads(); throw err; }
                 if(currentUserData?.id===uid){toastr.success(uploads.metas.length?'تم إضافة المهمة والمرفقات':'تم إضافة المهمة'); workDraftStore('daily','clear'); dailyDraftFields.forEach(id=>document.getElementById(id).value=''); clearDailyPendingFiles();}
             } catch (e) { toastr.error(await workWriteMessage(e,'السيرفر رفض تسجيل الوقت. راجع الوقت وجرّب تاني.')); }
             finally {dailyTaskSaving=false;}
@@ -3967,9 +3991,11 @@
             });
             allRows.push(...Object.values(rawDT._verified || {}).map(verifiedDailyRow).filter(Boolean));
             allRows.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+            let hrFiles = {};
+            try { const hf = await withTimeout(db.ref('dailyTaskFiles/' + userId).once('value'), 8000, 'dailyTaskFiles'); hrFiles = (hf ? hf.val() : null) || {}; } catch (e) { hrFiles = {}; }
             let dtHtml = `<div class="d-flex justify-content-end mb-2"><button class="btn btn-success btn-sm me-2" onclick="exportUserDailyTasksExcel('${userId}')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-danger btn-sm" onclick="exportUserDailyTasksPDF('${userId}')"><i class="fas fa-file-pdf"></i> PDF</button></div><table class="table table-bordered"><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>التفاصيل</th><th>مرفقات</th></tr></thead><tbody>`;
             allRows.forEach(r => {
-                dtHtml += `<tr><td>${esc(r.dateStr)}</td><td>${esc(r.startTime)}</td><td>${esc(r.endTime)}</td><td>${esc(r.details || '')}</td><td>${dailyTaskFilesHtml(r)||'<span class="text-muted">—</span>'}</td></tr>`;
+                dtHtml += `<tr><td>${esc(r.dateStr)}</td><td>${esc(r.startTime)}</td><td>${esc(r.endTime)}</td><td>${esc(r.details || '')}</td><td>${dailyTaskFilesHtml(dailyFilesOf(hrFiles, r.id), userId)||'<span class="text-muted">—</span>'}</td></tr>`;
             });
             if (allRows.length === 0) dtHtml += `<tr><td colspan="5" class="text-center text-muted">لا توجد مهام مسجلة</td></tr>`;
             dtHtml += '</tbody></table>';
